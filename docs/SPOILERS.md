@@ -36,6 +36,12 @@ Try playing first! The pause menu's Journal gives vague hints for secrets you ha
 | Campfire Chef | Carry an apple or a fish to a lit campfire and press E |
 | Making a Splash | Fill a bucket and pour it (F) on a villager |
 | Oops | Break a clay pot (the one at the end of the farm porch has a note inside) |
+| Talk of the Town | Do something people notice (a gift, a crate to the head...) and let the gossip spread to four villagers |
+| Come On In | Become friendly with a villager, then knock on their door while they're home and awake |
+| Good Boy | On a Lost Dog day, find Biscuit out in the wilds, press E, and lead him back to Otis or Hattie |
+| Let There Be Light | During a power cut (from 8 PM), pull the fuse box lever beside the post office |
+| Lantern Night | Be in the town square when the lanterns are lit (day 4, then every 7 days, from 7 PM) |
+| We Meet At Last | After lighting the beacon, go up Lookout Hill after 9 PM and talk to the stranger in the long coat |
 | Signal Sent | Carry the fragment to the centre stone on Lookout Hill between midnight and 4 AM and place it |
 
 **Unlisted silliness:** throw non-firewood into the campfire; walk into a lit campfire; talk to

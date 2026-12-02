@@ -78,6 +78,15 @@ func _physics_process(delta: float) -> void:
 		_wait -= delta
 		moving_speed = 0.0
 
+	# Someone's scattering bread: ducks paddle over as close as the water allows.
+	if kind == Kind.DUCK and Time.get_ticks_msec() < EventBus.duck_food_until:
+		var food := EventBus.duck_food_point
+		var to_food := Vector3(food.x - _home.x, 0, food.z - _home.z)
+		if to_food.length() < 40.0:
+			_target = _home + to_food.normalized() * minf(to_food.length(), 15.0)
+			_wait = 0.0
+			moving_speed = speed * 1.5
+
 	var flat := _target - pos
 	flat.y = 0.0
 	if moving_speed > 0.0:

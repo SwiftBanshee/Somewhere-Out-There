@@ -32,6 +32,7 @@ func interact(by: Node) -> void:
 		EventBus.notify.emit("The thirteenth toll echoes for far too long. Somewhere, a dog stops barking.")
 		EventBus.lamps_flicker.emit()
 		DiscoveryManager.find_secret("bell_13")
+		EventBus.player_deed.emit("bell13", {}, get_body().global_position)
 	elif rings == 7:
 		EventBus.notify.emit("DONG. A window slams shut somewhere nearby.")
 	elif rings % 4 == 1:

@@ -37,6 +37,7 @@ func _ready() -> void:
 	_streams["step_wood"] = _wav(_thud(190.0, 140.0, 0.09))
 	_streams["step_water"] = _wav(_noise_burst(0.16, 0.35, true, 0.3))
 	_streams["smash"] = _wav(_smash())
+	_streams["festival_tune"] = _wav(_festival_tune(), true)
 	_streams["hum"] = _wav(_hum_loop(), true)
 	_streams["wind"] = _wav(_wind_loop(), true)
 	_streams["crickets"] = _wav(_cricket_loop(), true)
@@ -238,6 +239,49 @@ func _quack() -> PackedFloat32Array:
 		var sq := 1.0 if sin(phase) > 0.0 else -1.0
 		y += 0.35 * (sq - y)
 		out[i] = y * sin(PI * t / dur) * 0.25
+	return out
+
+
+## A jaunty little folk tune for Lantern Night (loops seamlessly).
+## Plucked melody over a simple oom-pah bass, in C major.
+func _festival_tune() -> PackedFloat32Array:
+	var bpm := 132.0
+	var beat := 60.0 / bpm
+	# Melody: [semitones above C5 (-99 = rest), length in beats]
+	var melody := [[0, 1], [4, 1], [7, 1], [4, 1], [5, 1], [9, 1], [7, 2],
+		[4, 1], [5, 1], [7, 1], [9, 1], [7, 1], [4, 1], [2, 2],
+		[0, 1], [4, 1], [7, 1], [12, 1], [11, 1], [9, 1], [7, 2],
+		[5, 1], [4, 1], [2, 1], [4, 1], [0, 2], [-99, 2]]
+	var bass := [0, 7, 5, 7, 0, 7, 5, 7, 0, 7, 5, 7, 5, 7, 0, 0]  # one per 2 beats
+	var total_beats := 32.0
+	var n := int(total_beats * beat * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var t0 := 0.0
+	for note in melody:
+		var semis: int = note[0]
+		var length: float = float(note[1]) * beat
+		if semis != -99:
+			var f := 523.25 * pow(2.0, semis / 12.0)
+			var start := int(t0 * RATE)
+			var count := int(length * RATE)
+			for i in count:
+				if start + i >= n:
+					break
+				var t := float(i) / RATE
+				var env := minf(t / 0.005, 1.0) * exp(-t * 5.0)
+				out[start + i] += (sin(TAU * f * t) + 0.3 * sin(TAU * f * 2.0 * t)) * env * 0.16
+		t0 += length
+	for bi in bass.size():
+		var f2 := 130.81 * pow(2.0, int(bass[bi]) / 12.0)
+		for half in 2:
+			var start2 := int((bi * 2 + half) * beat * RATE)
+			var freq := f2 if half == 0 else f2 * 1.5
+			for i in int(beat * 0.9 * RATE):
+				if start2 + i >= n:
+					break
+				var t := float(i) / RATE
+				out[start2 + i] += sin(TAU * freq * t) * exp(-t * 7.0) * 0.14
 	return out
 
 

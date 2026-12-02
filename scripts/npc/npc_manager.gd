@@ -45,6 +45,22 @@ var buildings: Dictionary = {}   ## node name -> Building
 var relationships: Dictionary = {}  ## id -> {other id -> float}
 var astar := AStar3D.new()
 var ready_done := false
+## Things that happened, which villagers can gossip about.
+## Each: {text, tone (-1..1), about ("player" or a villager id), known: {villager id: true}, told_player: {}}
+var news: Array = []
+
+## How the town talks about each kind of thing the player does.
+const DEEDS := {
+	"gift": {"tone": 0.6, "text": "the newcomer gave %s a present. How sweet is that?"},
+	"hit": {"tone": -1.0, "text": "the newcomer threw something at %s! Right at them!"},
+	"soaked": {"tone": -0.5, "text": "the newcomer tipped a whole bucket of water over %s!"},
+	"gnome": {"tone": 1.0, "text": "the newcomer found Gerald's gnome and brought it back!", "public": true},
+	"smash": {"tone": -0.3, "text": "the newcomer smashed one of the clay pots. Bits everywhere."},
+	"fish": {"tone": 0.3, "text": "the newcomer caught a fish off the dock. Gerald is furious."},
+	"bell13": {"tone": -0.3, "text": "somebody rang the bell thirteen times. THIRTEEN.", "public": true},
+	"dog": {"tone": 1.0, "text": "the newcomer found Biscuit and brought him home!", "public": true},
+	"power": {"tone": 1.0, "text": "the newcomer got the lights back on during the power cut!", "public": true},
+}
 
 var _terrain: Terrain
 
@@ -74,6 +90,7 @@ func start() -> void:
 			if other != n:
 				relationships[n.profile.id][other.profile.id] = float(n.profile.relationships.get(other.profile.id, 0.1))
 	ready_done = true
+	EventBus.player_deed.connect(_on_player_deed)
 	for n in npcs:
 		n.setup(self)
 		n.brain.replan(true)
@@ -231,14 +248,14 @@ func find_poi(kinds: Array, area: String, npc: NPC) -> POI:
 			continue
 		if area != "" and p.area != area:
 			continue
-		if area == "" and p.area == "wild" and not p.kind.begins_with("home") and p.kind != "stargaze":
+		if area == "" and p.area == "wild" and not p.kind.begins_with("home") and not p.kind in ["stargaze", "dog_search", "visitor_spot", "duck_feed"]:
 			continue
 		if not p.is_available(npc):
 			continue
 		candidates.append(p)
 		# Strongly prefer nearby places (nobody walks a mile to find a bench).
 		var closeness := 1.0 / (1.0 + p.global_position.distance_to(npc.global_position) / 20.0)
-		weights.append(closeness * closeness)
+		weights.append(closeness * closeness * _company_factor(p, npc))
 	if candidates.is_empty():
 		return null
 	var total := 0.0
@@ -250,6 +267,21 @@ func find_poi(kinds: Array, area: String, npc: NPC) -> POI:
 		if r <= 0.0:
 			return candidates[i]
 	return candidates[-1]
+
+
+## Friends like being near each other; rivals keep their distance.
+func _company_factor(p: POI, npc: NPC) -> float:
+	var f := 1.0
+	for other in npcs:
+		if other == npc or not other.active or other.hidden_indoors:
+			continue
+		if other.global_position.distance_to(p.global_position) < 10.0:
+			var rel := get_rel(npc, other)
+			if rel > 0.35:
+				f *= 1.0 + rel * 2.5
+			elif rel < -0.1:
+				f *= 0.15
+	return f
 
 
 func reserve(p: POI, npc: NPC) -> void:
@@ -278,7 +310,7 @@ func find_chat_partner(npc: NPC) -> NPC:
 	var best: NPC = null
 	var best_score := -99.0
 	for other in npcs:
-		if other == npc or other.hidden_indoors or other.current_building != null or other.talk_partner != null:
+		if other == npc or not other.active or other.lying or other.hidden_indoors or other.current_building != null or other.talk_partner != null:
 			continue
 		if ["sleep", "work", "stargaze", "deliver", "ring_bell", "socialize"].has(other.brain.current_activity_name()):
 			continue
@@ -318,3 +350,131 @@ func met_villagers() -> Array:
 		if n.memory["met"]:
 			out.append(n)
 	return out
+
+
+# --- Gossip ------------------------------------------------------------------
+
+## Someone (the player) did something. Villagers who saw it remember it, and
+## will pass it on when chatting.
+func _on_player_deed(kind: String, data: Dictionary, pos: Vector3) -> void:
+	if not DEEDS.has(kind):
+		return
+	var spec: Dictionary = DEEDS[kind]
+	var text: String = spec["text"]
+	if text.contains("%s"):
+		text = text % String(data.get("target", "someone"))
+	var item := {"text": text, "tone": float(spec["tone"]), "about": "player", "known": {}, "told_player": {}, "kind": kind}
+	var victim: Node = data.get("victim")
+	for n in npcs:
+		var saw: bool = spec.get("public", false) or n == victim
+		if not saw and n.active and not n.hidden_indoors and not n.brain.is_asleep() and n.global_position.distance_to(pos) < 18.0:
+			saw = true
+			# Watching it happen changes how they feel (the victim already reacted).
+			n.change_affinity(float(spec["tone"]) * 0.04)
+		if saw:
+			item["known"][n.profile.id] = true
+			item["told_player"][n.profile.id] = n == victim  # the victim already said their piece
+	if (item["known"] as Dictionary).is_empty():
+		return  # Nobody saw. Phew.
+	news.append(item)
+	_check_talk_of_town()
+
+
+## Pass one piece of news from a to b. Returns it, or {} if a has nothing new for b.
+func share_gossip(a: NPC, b: NPC) -> Dictionary:
+	for item in news:
+		var known: Dictionary = item["known"]
+		if known.has(a.profile.id) and not known.has(b.profile.id):
+			known[b.profile.id] = true
+			if item["about"] == "player":
+				# Hearing about it shifts their opinion too, a bit less than seeing it.
+				b.change_affinity(float(item["tone"]) * 0.03 * (0.5 + maxf(get_rel(b, a), 0.0)))
+			_check_talk_of_town()
+			return item
+	return {}
+
+
+## Something a villager heard about the player but hasn't mentioned to them yet.
+func untold_news(n: NPC) -> Dictionary:
+	for item in news:
+		if item["about"] == "player" and (item["known"] as Dictionary).has(n.profile.id) and not item["told_player"].get(n.profile.id, false):
+			item["told_player"][n.profile.id] = true
+			return item
+	return {}
+
+
+func _check_talk_of_town() -> void:
+	var heard := {}
+	for item in news:
+		if item["about"] == "player":
+			for id in item["known"]:
+				heard[id] = true
+	if heard.size() >= 4:
+		DiscoveryManager.find_secret("talk_of_town")
+
+
+# --- Homes -------------------------------------------------------------------
+
+func _find_all(node: Node, cls: String, out: Array) -> void:
+	for c in node.get_children():
+		if c.get_script() and (c.get_script() as Script).get_global_name() == cls:
+			out.append(c)
+		_find_all(c, cls, out)
+
+
+## A bed in this building nobody else is sleeping in.
+func free_bed(b: Building, npc: NPC) -> Bed:
+	var beds: Array = []
+	_find_all(b, "Bed", beds)
+	for bed: Bed in beds:
+		var sleeper = bed.get_meta("sleeper") if bed.has_meta("sleeper") else null
+		var claimed = bed.get_meta("claimed_by") if bed.has_meta("claimed_by") else null
+		if (sleeper == null or sleeper == npc) and (claimed == null or claimed == npc or not is_instance_valid(claimed)):
+			bed.set_meta("claimed_by", npc)
+			return bed
+	return null
+
+
+## An armchair or chair inside this building that's free.
+func free_seat_in(b: Building, npc: NPC) -> Seat:
+	var seats: Array = []
+	_find_all(b, "Seat", seats)
+	for s: Seat in seats:
+		if s.occupant == null or s.occupant == npc:
+			return s
+	return null
+
+
+func residents_of(b: Building) -> Array:
+	var out: Array = []
+	for n in npcs:
+		if n.profile.home_building == b.name:
+			out.append(n)
+	return out
+
+
+## The player knocks on a locked door. Returns {"open": bool, "message": String},
+## or {} if nobody lives there.
+func knock(b: Building) -> Dictionary:
+	var residents := residents_of(b)
+	if residents.is_empty():
+		return {}
+	var home: Array = []
+	for n: NPC in residents:
+		if n.active and n.current_building == b:
+			home.append(n)
+	if home.is_empty():
+		return {"open": false, "message": "You knock. Nobody's home right now."}
+	var awake: Array = home.filter(func(n: NPC) -> bool: return not n.brain.is_asleep())
+	if awake.is_empty():
+		return {"open": false, "message": "You can hear gentle snoring inside. Probably best not to wake them."}
+	var best: NPC = awake[0]
+	for n: NPC in awake:
+		if n.player_affinity > best.player_affinity:
+			best = n
+	if best.player_affinity >= 0.15:
+		DiscoveryManager.find_secret("welcome_in")
+		return {"open": true, "message": "%s: Oh, it's you! Come in, come in." % best.profile.npc_name}
+	if not best.memory["met"]:
+		return {"open": false, "message": "%s (through the door): Who is it? ...I don't think we've met. Maybe say hello outside sometime?" % best.profile.npc_name}
+	return {"open": false, "message": "%s (through the door): Ah... not right now, thanks." % best.profile.npc_name}

@@ -6,7 +6,7 @@ Each milestone leaves the game playable. ✅ done · 🔶 partly started · ⬜ 
 Milestone 3 is now being finished before moving on to 5. Small pieces of later milestones
 may appear early only when they fall out naturally from the current one.
 
-**Next up: Milestone 5 - Living World.**
+**Next up: Milestone 6 - Wildlife.**
 
 ## ✅ Milestone 1 - Playable Foundation (Phase 1 + early pieces of 2, 3, 6, 7)
 - [x] Project structure, autoload managers, input map (keyboard + gamepad)
@@ -65,14 +65,18 @@ may appear early only when they fall out naturally from the current one.
 - [x] Cheap far-away simulation; catch-up after sleeping
 - [x] Journal "People" section; 4 new secrets (27 total)
 
-## 🔶 Milestone 5 - Living World (Phase 5) - NEXT
+## ✅ Milestone 5 - Living World (Phase 5)
 - [x] Personalities, relationships, basic memories, NPC-to-NPC chats (done in M4)
-- Villagers reacting to each other's memories / gossip about the player
-- Dynamic town events (market day, a lost dog, a storm, a festival night)
-- Villagers using more of the world (reading the notice board, ringing the bell, feeding ducks)
-- Shopkeeper actually selling things (needs inventory, M8)
+- [x] Gossip: witnessed player deeds become news; villagers pass it on in chats; it shifts their opinion; they mention it in dialogue
+- [x] Relationships drive behaviour: friends favour benches near friends, rivals avoid each other
+- [x] `TownEvents`: Market Day (bunting, shopping), Lost Dog (Biscuit, search + follow + reunion), Power Cut (lights out, fuse box lever), Lantern Night (lanterns, synthesized music, dancing), the Visitor (after the beacon)
+- [x] New activities: feed_ducks (ducks swim over), fetch_water (well -> flowers), relax at home, festival, search_dog; notice board arrival lines
+- [x] Home life: furniture in every home, villagers sleep in their own beds and relax in armchairs; knocking lets friends in
+- [x] Local steering around other villagers and the player
+- [x] 6 new secrets (39 total)
+- Later: shopkeeper selling things (needs inventory, Milestone 8)
 
-## 🔶 Milestone 6 - Wildlife (Phase 6)
+## 🔶 Milestone 6 - Wildlife (Phase 6) - NEXT
 - [x] Rabbits & ducks preview
 - Modular animal behaviour system, more species (deer, fox, birds, cats, dogs)
 - Feeding, befriending, adopting

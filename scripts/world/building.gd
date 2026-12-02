@@ -69,6 +69,7 @@ func _ready() -> void:
 	if not Engine.is_editor_hint() and _light:
 		TimeManager.hour_changed.connect(func(_h: int) -> void: _update_light())
 		TimeManager.lights_changed.connect(func(_on: bool) -> void: _update_light())
+		EventBus.power_changed.connect(func(_on: bool) -> void: _update_light())
 		_update_light()
 
 
@@ -97,7 +98,7 @@ func _update_light() -> void:
 	if _light == null:
 		return
 	var shop_open := open_hour >= 0.0 and TimeManager.is_between(open_hour, close_hour)
-	_light.visible = TimeManager.should_lights_be_on() or shop_open
+	_light.visible = (TimeManager.should_lights_be_on() or shop_open) and EventBus.power_on
 
 
 func _queue_rebuild() -> void:

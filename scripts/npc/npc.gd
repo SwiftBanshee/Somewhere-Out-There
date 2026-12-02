@@ -28,6 +28,10 @@ var manager: NPCManager
 var visual: CharacterVisual
 var bubble: Label3D
 var rod: Node3D
+var props: Dictionary = {}              ## Things they can hold: "rod", "bucket", "bag".
+var active := true                      ## Inactive villagers are hidden and frozen (e.g. the Visitor by day).
+var lying := false                      ## In bed.
+var dancing := false
 
 var current_building: Building = null   ## Which building they're inside (null = outdoors).
 var hidden_indoors := false
@@ -189,6 +193,20 @@ func _build_body() -> void:
 	rod_mesh.material = _mat(Color(0.35, 0.22, 0.12))
 	rod = _part(rig.get_node("ArmR") as Node3D, "Rod", rod_mesh, Vector3(0, -1.6, -0.1))
 	rod.visible = false
+	props["rod"] = rod
+	var pail := CylinderMesh.new()
+	pail.top_radius = 0.16
+	pail.bottom_radius = 0.12
+	pail.height = 0.28
+	pail.radial_segments = 8
+	pail.material = _mat(Color(0.25, 0.27, 0.3))
+	props["bucket"] = _part(rig.get_node("ArmR") as Node3D, "Bucket", pail, Vector3(0, -0.75, 0))
+	var bag := BoxMesh.new()
+	bag.size = Vector3(0.16, 0.2, 0.1)
+	bag.material = _mat(Color(0.85, 0.78, 0.6))
+	props["bag"] = _part(rig.get_node("ArmL") as Node3D, "Bag", bag, Vector3(0, -0.7, 0))
+	for k in props:
+		(props[k] as Node3D).visible = false
 	visual.scale = Vector3(1.0, p.height, 1.0)
 	add_child(visual)
 
@@ -255,7 +273,7 @@ func _physics_process(delta: float) -> void:
 		_bubble_t -= delta
 		if _bubble_t <= 0.0:
 			bubble.visible = false
-	if hidden_indoors:
+	if hidden_indoors or not active or lying:
 		return
 
 	if talk_partner and is_instance_valid(talk_partner):
@@ -273,8 +291,11 @@ func _physics_process(delta: float) -> void:
 	var hv := moved.length() / maxf(delta, 0.0001)
 	_last_pos = global_position
 	visual.visible = dist_p < HIDE_DISTANCE
-	if dist_p < 70.0:
+	if dist_p < 70.0 and not lying:
 		visual.animate_state(minf(hv, 6.0), 4.0, true, seat != null, false, holding_pose, delta)
+		if dancing:
+			visual.rig.position.y = absf(sin(Time.get_ticks_msec() * 0.008)) * 0.15
+			visual.rotation.y += delta * 1.5
 
 	if dist_p < 14.0 and _bubble_t <= 0.0 and talk_partner == null and not profile.mutters.is_empty():
 		_mutter_t -= delta
@@ -346,6 +367,7 @@ func _walk_to(target: Vector3, delta: float, far: bool) -> bool:
 		global_position = p
 		velocity = Vector3.ZERO
 		return dist - step < 0.3
+	dir = _avoid(dir)
 	velocity.x = dir.x * speed
 	velocity.z = dir.z * speed
 	if not is_on_floor():
@@ -406,6 +428,84 @@ func stand_up() -> void:
 	_shape.disabled = false
 
 
+## Show one held prop ("rod", "bucket", "bag") or none ("").
+func show_prop(prop_name: String) -> void:
+	for k in props:
+		(props[k] as Node3D).visible = (k == prop_name)
+	holding_pose = prop_name == "rod"
+
+
+## Lie down in a bed (on our back, head on the pillow).
+func lie_on(bed: Bed) -> void:
+	var b := bed.get_body()
+	bed.set_meta("sleeper", self)
+	lying = true
+	_shape.disabled = true
+	stop_travel()
+	var bx := b.global_basis.x.normalized()
+	var bz := b.global_basis.z.normalized()
+	global_position = b.global_position + bz * 0.95 + Vector3(0, 0.8, 0)
+	visual.global_basis = Basis(-bx, -bz, Vector3.DOWN)
+	visual.scale = Vector3(1.0, profile.height, 1.0)
+	bubble.position = Vector3(0, 0.9, 0)
+
+
+func get_up() -> void:
+	if not lying:
+		return
+	lying = false
+	for bed in get_tree().get_nodes_in_group("bed"):
+		if bed.has_meta("sleeper") and bed.get_meta("sleeper") == self:
+			bed.remove_meta("sleeper")
+			global_position = (bed as Bed).get_body().global_position + (bed as Bed).get_body().global_basis.x * 0.95 + Vector3(0, 0.1, 0)
+	visual.rotation = Vector3(0, visual.rotation.y, 0)
+	visual.basis = Basis(Vector3.UP, visual.rotation.y)
+	visual.scale = Vector3(1.0, profile.height, 1.0)
+	bubble.position = Vector3(0, 2.25 * profile.height, 0)
+	_shape.disabled = false
+
+
+## Turn the villager on or off entirely (used for special visitors).
+func set_active(on: bool) -> void:
+	active = on
+	visible = on
+	_shape.disabled = not on
+	if not on:
+		stop_travel()
+		bubble.visible = false
+
+
+func player_nearby(dist: float) -> bool:
+	return _player != null and _player.global_position.distance_to(global_position) < dist
+
+
+## Gently steer around other villagers and the player.
+func _avoid(dir: Vector3) -> Vector3:
+	var push := Vector3.ZERO
+	var others: Array = manager.npcs if manager else []
+	for o in others:
+		if o == self or not (o as NPC).visible:
+			continue
+		var away: Vector3 = global_position - (o as NPC).global_position
+		away.y = 0.0
+		var d := away.length()
+		if d < 1.3 and d > 0.01:
+			push += away / d * (1.3 - d)
+	if _player:
+		var away_p := global_position - _player.global_position
+		away_p.y = 0.0
+		var dp := away_p.length()
+		if dp < 1.5 and dp > 0.01:
+			push += away_p / dp * (1.5 - dp) * 1.5
+	if push.length_squared() < 0.0001:
+		return dir
+	# Sidestep: mostly sideways, so we still make progress.
+	var side := Vector3(-dir.z, 0, dir.x)
+	if side.dot(push) < 0.0:
+		side = -side
+	return (dir + side * push.length() * 1.6 + push * 0.6).normalized()
+
+
 func hide_indoors() -> void:
 	hidden_indoors = true
 	visible = false
@@ -427,6 +527,7 @@ func unhide() -> void:
 ## Someone poured a bucket of water over us.
 func get_soaked() -> void:
 	DiscoveryManager.find_secret("soaked")
+	EventBus.player_deed.emit("soaked", {"target": profile.npc_name, "victim": self}, global_position)
 	if profile.id == "toby":
 		say("Ahh. Refreshing, actually. Saves me a bath.", 4.0)
 		change_affinity(0.02)
@@ -440,7 +541,7 @@ func get_soaked() -> void:
 # --- Talking with the player ------------------------------------------------
 
 func can_talk() -> bool:
-	return not hidden_indoors and visible
+	return active and not hidden_indoors and visible and not lying
 
 
 func begin_talk(p: Node3D) -> void:
@@ -491,6 +592,7 @@ func receive_gift(item: Carryable) -> void:
 	say(text, 5.0)
 	EventBus.notify.emit("%s: \"%s\"" % [profile.npc_name, text])
 	DiscoveryManager.find_secret("generous")
+	EventBus.player_deed.emit("gnome" if item.item_id == "gnome" else "gift", {"target": profile.npc_name, "victim": self}, global_position)
 	if reaction.size() > 3:
 		DiscoveryManager.find_secret(String(reaction[3]))
 	if item.item_id == "gnome":
@@ -521,6 +623,7 @@ func _on_physics_impact(pos: Vector3, strength: float, source: Node) -> void:
 			memory["hits"] += 1
 			change_affinity(-0.15)
 			DiscoveryManager.find_secret("rude")
+			EventBus.player_deed.emit("hit", {"target": profile.npc_name, "victim": self}, global_position)
 			say(["OW! Hey!", "Was that really necessary?!", "Right in the ear!", "I'm telling everyone about this."][randi() % 4], 3.0)
 			if _player:
 				visual.set_facing(_player.global_position - global_position)

@@ -29,7 +29,11 @@ func is_closed_for_hours() -> bool:
 
 
 func get_prompt(_by: Node) -> String:
-	if locked or (is_closed_for_hours() and not is_open):
+	if is_open:
+		return "Close %s" % display_name
+	if locked and _knock_target():
+		return "Knock on %s" % display_name
+	if locked or is_closed_for_hours():
 		return "Try %s" % display_name
 	return ("Close %s" if is_open else "Open %s") % display_name
 
@@ -37,9 +41,21 @@ func get_prompt(_by: Node) -> String:
 func interact(by: Node) -> void:
 	super(by)
 	var body := get_body()
+	if locked and not is_open and _is_inside(by):
+		set_open(true, by)  # you can always let yourself out
+		return
+	if locked and is_open:
+		set_open(false, by)
+		return
 	if locked:
-		EventBus.notify.emit(locked_message)
 		SoundBank.play("knock", body.global_position, -4.0)
+		var answer := _knock()
+		if answer.is_empty():
+			EventBus.notify.emit(locked_message)
+		else:
+			EventBus.notify.emit(answer["message"])
+			if answer["open"]:
+				set_open(true, by)
 		return
 	if is_closed_for_hours() and not is_open:
 		EventBus.notify.emit(closed_message)
@@ -90,3 +106,28 @@ func use_item(by: Node, _item: Carryable) -> void:
 	if unlock_secret != "":
 		DiscoveryManager.find_secret(unlock_secret)
 	set_open(true, by)
+
+
+## Is `who` on the inside of this door?
+func _is_inside(who: Node) -> bool:
+	if not who is Node3D:
+		return false
+	var body := get_body()
+	var hinge_parent := body.get_parent() as Node3D
+	return hinge_parent.to_local((who as Node3D).global_position).z < body.position.z
+
+
+## Does somebody live behind this door?
+func _knock_target() -> bool:
+	var building := get_body().get_parent().get_parent() as Building
+	var manager := get_tree().get_first_node_in_group("npc_manager") as NPCManager
+	return building != null and manager != null and not manager.residents_of(building).is_empty()
+
+
+## Ask whoever lives here to open up (see NPCManager.knock).
+func _knock() -> Dictionary:
+	var building := get_body().get_parent().get_parent() as Building
+	var manager := get_tree().get_first_node_in_group("npc_manager") as NPCManager
+	if building == null or manager == null:
+		return {}
+	return manager.knock(building)

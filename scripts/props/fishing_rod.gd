@@ -103,6 +103,7 @@ func _catch() -> void:
 		(item.get_node("Carryable") as Carryable).display_name = fish_name
 		EventBus.notify.emit("You caught a %s!" % fish_name)
 		DiscoveryManager.find_secret("angler")
+		EventBus.player_deed.emit("fish", {}, _cast_pos)
 	item.global_position = front
 	SoundBank.play("splash", _cast_pos, -2.0, 1.2)
 	_reset("")

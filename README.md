@@ -10,7 +10,7 @@ There's no quest line telling you what to do. Explore, meet the villagers, pick 
 and throw them, find hidden places, and, if you want to, piece together what's really going on
 up on Lookout Hill.
 
-> **Status:** early prototype (v0.5). Playable, growing one milestone at a time.
+> **Status:** early prototype (v0.6). Playable, growing one milestone at a time.
 > Every milestone leaves the game in a working state.
 
 ![Arriving at the bus stop](docs/screenshots/spawn.png)
@@ -18,7 +18,8 @@ up on Lookout Hill.
 | | |
 |---|---|
 | ![Fernhollow at night](docs/screenshots/night.png) | ![Whispering Lake at sunset](docs/screenshots/lake.png) |
-| ![Villagers in town](docs/screenshots/m4_npc_town.png) | ![Talking to Hattie](docs/screenshots/m4_npc_talk.png) |
+| ![Lantern Night in the square](docs/screenshots/m5_festival.png) | ![Talking to Hattie](docs/screenshots/m4_npc_talk.png) |
+| ![Market Day](docs/screenshots/m5_market.png) | ![Fast asleep](docs/screenshots/m5_bed.png) |
 | ![The hidden cave](docs/screenshots/m2_cave_in.png) | ![Something in the barn](docs/screenshots/m3_barn.png) |
 
 ---
@@ -75,11 +76,18 @@ up on Lookout Hill.
   a shopkeeper, a grumpy fisherman, a cheerful postman, his gardener wife, a stargazer and a very lazy camper.
 - They walk around town, go to work, sit on benches, fish, garden, deliver post, ring the
   noon bell, stargaze, chat with each other in speech bubbles, and go home to sleep.
-- They have friendships, rivalries and a marriage, and these change over time.
+- They have friendships, rivalries and a marriage, and these change over time. Friends sit near each other; rivals keep their distance.
 - Talk to them, give them gifts, and they'll remember you. They'll also remember if you throw something at them.
+- **They gossip.** If someone sees you do something nice (or not so nice), the whole town hears about it soon enough.
+- **They live at home:** relaxing in armchairs in the evening and sleeping in their own beds. Knock on a friend's door and they'll let you in.
+- They feed the ducks, fetch water for the flowers, read the notice board, and walk around you instead of through you.
+
+**Town events**
+- Something different happens most days: **Market Day**, a **lost dog** who needs finding, a **power cut** you can fix,
+  **Lantern Night** with lanterns, music and dancing in the square... and, later on, a **mysterious Visitor**.
 
 **Discover things**
-- Named places to discover and **33 hidden secrets and easter eggs**, tracked in the Journal (Esc)
+- Named places to discover and **39 hidden secrets and easter eggs**, tracked in the Journal (Esc)
   with vague hints for the ones you haven't found.
 - A light, optional mystery told through notes, rumours, a radio, a cave and the night sky.
   You can ignore it forever and just enjoy the countryside.
@@ -190,19 +198,20 @@ We build the game in milestones, **in order**. Each one ends with the game worki
 - [x] Cheap simulation for distant villagers, so the town can grow
 - [x] "People" page in the Journal; 4 more secrets (27 total)
 
-*(Built before Milestone 3 was finished. Now that 3 is done, we carry on in order from Milestone 5.)*
+*(Built before Milestone 3 was finished. Now that 3 is done, we carry on in order.)*
 
-### 🔶 Milestone 5 – Living World ← **next up**
+### ✅ Milestone 5 – Living World
 *Make Fernhollow feel alive even when you're not looking.*
 - [x] Personalities, relationships, basic memories, villager-to-villager chats *(from Milestone 4)*
-- [ ] Villagers gossiping about you and each other ("Did you hear what the newcomer did?")
-- [ ] Relationships that visibly change behaviour (friends sit together, rivals avoid each other)
-- [ ] Town events: market day, a lost dog, a power cut, a festival night, a mysterious visitor
-- [ ] Villagers using more of the world: reading the notice board, feeding ducks, fetching water
-- [ ] Villagers indoors doing things you can see, not just hidden
-- [ ] Villagers steering around each other and around you
+- [x] Gossip: villagers who see what you do tell others, it changes how the town feels about you, and they bring it up when you talk
+- [x] Relationships change behaviour: friends sit near each other, rivals keep their distance
+- [x] Town events: Market Day, a lost dog (Biscuit!), a power cut, Lantern Night, a mysterious visitor
+- [x] Villagers use more of the world: feeding ducks, fetching water for the flowers, reading the notice board
+- [x] Visible home life: relaxing in armchairs, sleeping in their own beds; knock and friends let you in
+- [x] Villagers steer around each other and around you
+- [x] 6 more secrets (39 total)
 
-### 🔶 Milestone 6 – Wildlife
+### 🔶 Milestone 6 – Wildlife ← **next up**
 *Animals that are part of the world.*
 - [x] Ambient rabbits and ducks *(from Milestone 1)*
 - [ ] A reusable animal behaviour system (wander, rest, eat, drink, flee, follow)
@@ -297,6 +306,7 @@ To make anything interactive, add a child node with one of these scripts to a ph
 | `NPCBrain` | Their mind: follows the schedule and picks activities by personality and needs |
 | `NPCManager` | Shared knowledge: walking routes, places to go, who likes whom |
 | `POI` | A place villagers use: a fishing spot, a shop counter, a stargazing point... |
+| `TownEvents` | Plans each day's event (market, lost dog, power cut, Lantern Night, the Visitor) and runs it |
 
 Schedules are plain text, for example:
 ```
@@ -377,6 +387,7 @@ godot --path . -- --world --hour=21
 | `--use=path/to/Interactable` | Use something (pull a lever, open a chest) before taking a screenshot |
 | `--npcday=24 --timescale=20` | Fast-forward a whole day and print what every villager does each hour |
 | `--talk=mabel` | Open a conversation with a villager |
+| `--event=festival,lost_dog` | Force today's town events (market, lost_dog, power_cut, festival, visitor) |
 | `--quit` | Exit when done |
 
 Every milestone is checked with the self-test, simulated villager days and screenshots before it's called done.
@@ -387,8 +398,8 @@ Every milestone is checked with the self-test, simulated villager days and scree
 
 - Nothing is saved yet: secrets, friendships and the time reset when you return to the title screen *(Milestone 8)*.
 - The player is a placeholder character *(Milestone 10)*.
-- Villagers don't steer around each other or you yet *(Milestone 5)*.
-- Villagers indoors are hidden rather than shown doing things *(Milestone 5)*.
+- Villagers' steering is simple: in tight doorways they can still bump into each other.
+- Gossip and town events reset when you return to the title screen (saving comes in Milestone 8).
 - Shops don't sell anything yet *(Milestone 8)*.
 - Items can be lost for good (for example, thrown down the well).
 - Small gaps between the cave's boulders let daylight peek through.

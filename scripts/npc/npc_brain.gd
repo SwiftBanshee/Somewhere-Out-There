@@ -3,9 +3,16 @@ extends Node
 ## A villager's MIND. Follows the daily schedule from the NPCProfile, and
 ## within each time block picks an activity using "utility" scoring:
 ## the schedule weight x personality x current needs x a bit of randomness.
+## Town events (market day, festival, a lost dog...) can add extra options.
 ## Then it runs that activity (travel -> do the thing -> finish).
 
 const TICK := 0.25
+const CHAT_COOLDOWN := 90.0     ## Game minutes between chats.
+const LINE_GAP := 3.2            ## Seconds between chat lines at normal speed.
+
+const GOSSIP_REACTIONS_GOOD := ["Oh, how lovely!", "Good for them.", "Well I never. How nice.", "See? I knew they were alright."]
+const GOSSIP_REACTIONS_BAD := ["No! Really?", "Well, I never.", "Hmph. I'll keep an eye on them.", "That's not very neighbourly."]
+const GOSSIP_REACTIONS_NEUTRAL := ["Typical.", "Nothing changes round here.", "Fancy that."]
 
 var npc: NPC
 var profile: NPCProfile
@@ -15,14 +22,12 @@ var activity: Dictionary = {} ## Current activity (empty = deciding).
 # Needs (0..1). Social rises when alone; energy falls while awake.
 var social := 0.3
 var energy := 1.0
+var last_chat_minutes := -999.0
 
 var _block := -1
 var _tick := 0.0
 var _last_minutes := 0.0
 var _hold_until := -1.0  ## Game minute until which we wait for another villager's chat.
-var last_chat_minutes := -999.0  ## For the chat cooldown.
-const CHAT_COOLDOWN := 90.0     ## Game minutes between chats.
-const LINE_GAP := 3.2            ## Seconds between chat lines at normal speed.
 
 
 func setup(n: NPC) -> void:
@@ -43,14 +48,18 @@ func _parse_schedule() -> void:
 		var range_parts := parts[0].split("-")
 		var block := {"from": float(range_parts[0]), "to": float(range_parts[1]), "options": []}
 		for i in range(1, parts.size()):
-			var tok := parts[i].split(":")
-			var name_area := tok[0].split("@")
-			block["options"].append({
-				"name": name_area[0],
-				"area": name_area[1] if name_area.size() > 1 else "",
-				"weight": float(tok[1]) if tok.size() > 1 else 1.0,
-			})
+			block["options"].append(_parse_option(parts[i]))
 		blocks.append(block)
+
+
+static func _parse_option(token: String) -> Dictionary:
+	var tok := token.split(":")
+	var name_area := tok[0].split("@")
+	return {
+		"name": name_area[0],
+		"area": name_area[1] if name_area.size() > 1 else "",
+		"weight": float(tok[1]) if tok.size() > 1 else 1.0,
+	}
 
 
 func _block_at(hour: float) -> int:
@@ -64,20 +73,36 @@ func current_activity_name() -> String:
 	return String(activity.get("name", ""))
 
 
+func is_asleep() -> bool:
+	return current_activity_name() == "sleep" and activity.get("arrived", false)
+
+
 func _block_end_minutes() -> float:
 	var b: Dictionary = blocks[_block]
 	var end_min: float = float(b["to"]) * 60.0
-	var now := TimeManager.minutes
-	var diff := end_min - now
+	var diff := end_min - TimeManager.minutes
 	if diff < 0.0:
 		diff += TimeManager.MINUTES_PER_DAY
 	return TimeManager.total_minutes() + diff
 
 
+func _events() -> TownEvents:
+	return get_tree().get_first_node_in_group("town_events") as TownEvents
+
+
+## Schedule options for this block, plus anything today's town events add.
+func _options() -> Array:
+	var opts: Array = (blocks[_block]["options"] as Array).duplicate()
+	var ev := _events()
+	if ev:
+		opts.append_array(ev.extra_options(npc))
+	return opts
+
+
 # --- Main loop -------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if npc == null or npc.manager == null:
+	if npc == null or npc.manager == null or not npc.active:
 		return
 	_tick += delta
 	if _tick < TICK:
@@ -88,7 +113,7 @@ func _process(delta: float) -> void:
 	_last_minutes = now
 	if npc.talk_partner is Player:
 		return  # Paused while chatting with the player.
-	if activity.get("name", "") != "sleep":
+	if current_activity_name() != "sleep":
 		energy = clampf(energy - dm * 0.0007, 0.0, 1.0)
 		social = clampf(social + dm * 0.001 * (0.5 + profile.sociable), 0.0, 1.0)
 	else:
@@ -97,7 +122,7 @@ func _process(delta: float) -> void:
 	var b := _block_at(TimeManager.get_hours())
 	if b != _block:
 		_block = b
-		if not activity.is_empty() and not _allowed_in_block(current_activity_name()):
+		if not activity.is_empty() and not _allowed_now(current_activity_name()):
 			finish_activity()
 	if activity.is_empty():
 		if TimeManager.total_minutes() < _hold_until:
@@ -107,10 +132,10 @@ func _process(delta: float) -> void:
 		_update_activity(now)
 
 
-func _allowed_in_block(act: String) -> bool:
+func _allowed_now(act: String) -> bool:
 	if act == "idle":
 		return true
-	for o in blocks[_block]["options"]:
+	for o in _options():
 		if o["name"] == act:
 			return true
 	return false
@@ -118,7 +143,7 @@ func _allowed_in_block(act: String) -> bool:
 
 ## Finish whatever we're doing and decide again (teleport = skip the walk).
 func replan(teleport: bool) -> void:
-	if npc == null or npc.manager == null:
+	if npc == null or npc.manager == null or not npc.active:
 		return
 	finish_activity()
 	_block = _block_at(TimeManager.get_hours())
@@ -133,11 +158,11 @@ func _score(option: Dictionary) -> float:
 	match String(option["name"]):
 		"socialize":
 			s *= (0.4 + profile.sociable) * (0.5 + social)
-		"sit":
+		"sit", "relax":
 			s *= (0.5 + profile.lazy) * (1.5 - energy)
-		"wander", "shop":
+		"wander", "shop", "feed_ducks":
 			s *= 0.5 + profile.curious
-		"garden", "fish":
+		"garden", "fish", "fetch_water":
 			s *= 0.8 + profile.lazy * 0.4
 	return s * randf_range(0.7, 1.3)
 
@@ -146,7 +171,7 @@ func _choose_and_start(teleport: bool) -> void:
 	if _block < 0:
 		_block = _block_at(TimeManager.get_hours())
 	var scored: Array = []
-	for o in blocks[_block]["options"]:
+	for o in _options():
 		scored.append([_score(o), o])
 	scored.sort_custom(func(a: Array, b2: Array) -> bool: return a[0] > b2[0])
 	for pair in scored:
@@ -164,71 +189,71 @@ func _start(act: String, area: String, teleport: bool) -> bool:
 	var a := {"name": act, "area": area, "poi": null, "end": now + 30.0, "arrived": false}
 	var target := Vector3.ZERO
 	var building: Building = null
+	var home := m.get_building(profile.home_building)
 	match act:
 		"sleep":
-			var home := m.get_building(profile.home_building)
+			a["end"] = _block_end_minutes()
 			if home:
-				target = home.get_door_inside() + home.global_basis.z * -1.5
 				building = home
+				var bed := m.free_bed(home, npc)
+				if bed:
+					a["bed"] = bed
+					target = bed.get_body().global_position + bed.get_body().global_basis.x * 0.95
+				else:
+					target = home.get_door_inside() + home.global_basis.z * -1.5
 			else:
 				var hp := m.find_poi([profile.home_poi_kind], "", npc)
 				if hp == null:
 					return false
 				a["poi"] = hp
-				target = hp.get_approach_point()
-			a["end"] = _block_end_minutes()
-		"work":
-			var wp := m.find_poi([profile.work_kind], "", npc)
-			if wp == null:
+		"relax":
+			if home == null:
 				return false
-			a["poi"] = wp
+			building = home
+			var seat := m.free_seat_in(home, npc)
+			if seat:
+				a["seat"] = seat
+				target = seat.get_sit_transform().origin + seat.get_body().global_basis.z * 0.7 - Vector3(0, 0.45, 0)
+			else:
+				target = home.get_door_inside() + home.global_basis.z * -1.6
+			a["end"] = minf(now + randf_range(40.0, 120.0), _block_end_minutes())
+		"work":
+			a["poi"] = m.find_poi([profile.work_kind], "", npc)
 			a["end"] = _block_end_minutes()
 		"sit":
-			var sp := m.find_poi(["bench"], area, npc)
-			if sp == null:
-				return false
-			a["poi"] = sp
+			a["poi"] = m.find_poi(["bench"], area, npc)
 			a["end"] = now + randf_range(30.0, 90.0)
 		"wander":
-			var vp := m.find_poi(["visit", "garden", "bell"], area, npc)
-			if vp == null:
-				return false
-			a["poi"] = vp
+			a["poi"] = m.find_poi(["visit", "garden", "bell"], area, npc)
 			a["end"] = now + randf_range(10.0, 25.0)
 		"shop":
-			var shp := m.find_poi(["shop"], area, npc)
-			if shp == null:
-				return false
-			a["poi"] = shp
+			a["poi"] = m.find_poi(["shop"], area, npc)
 			a["end"] = now + randf_range(10.0, 20.0)
 		"fish":
-			var fp := m.find_poi(["fish"], area, npc)
-			if fp == null:
-				return false
-			a["poi"] = fp
+			a["poi"] = m.find_poi(["fish"], area, npc)
 			a["end"] = minf(now + randf_range(60.0, 150.0), _block_end_minutes())
 		"garden":
-			var gp := m.find_poi(["garden"], area, npc)
-			if gp == null:
-				return false
-			a["poi"] = gp
+			a["poi"] = m.find_poi(["garden"], area, npc)
 			a["end"] = now + randf_range(15.0, 30.0)
+		"feed_ducks":
+			a["poi"] = m.find_poi(["duck_feed"], "", npc)
+			a["end"] = now + randf_range(20.0, 40.0)
 		"stargaze":
-			var stp := m.find_poi(["stargaze"], area, npc)
-			if stp == null:
-				return false
-			a["poi"] = stp
+			a["poi"] = m.find_poi(["stargaze"], area, npc)
 			a["end"] = _block_end_minutes()
+		"festival":
+			a["poi"] = m.find_poi(["festival"], "", npc)
+			a["end"] = _block_end_minutes()
+		"search_dog":
+			a["poi"] = m.find_poi(["dog_search"], "", npc)
+			a["end"] = now + randf_range(20.0, 40.0)
 		"ring_bell":
-			var bp := m.find_poi(["bell"], "", npc)
-			if bp == null:
-				return false
-			a["poi"] = bp
+			a["poi"] = m.find_poi(["bell"], "", npc)
 			a["end"] = now + 6.0
-		"deliver":
-			a["end"] = _block_end_minutes()
+		"deliver", "fetch_water":
+			a["end"] = _block_end_minutes() if act == "deliver" else now + 60.0
 		"socialize":
-			if teleport or npc.current_building != null or TimeManager.total_minutes() - last_chat_minutes < CHAT_COOLDOWN:
+			if teleport or npc.current_building != null or now - last_chat_minutes < CHAT_COOLDOWN:
 				return false
 			var partner := m.find_chat_partner(npc)
 			if partner == null:
@@ -241,6 +266,9 @@ func _start(act: String, area: String, teleport: bool) -> bool:
 		_:
 			return false
 
+	var needs_poi := ["work", "sit", "wander", "shop", "fish", "garden", "feed_ducks", "stargaze", "festival", "search_dog", "ring_bell"]
+	if needs_poi.has(act) and a["poi"] == null:
+		return false
 	var poi: POI = a["poi"]
 	if poi:
 		m.reserve(poi, npc)
@@ -248,22 +276,25 @@ func _start(act: String, area: String, teleport: bool) -> bool:
 		building = poi.get_building()
 	activity = a
 
-	if act == "idle":
-		a["arrived"] = true
-		return true
-	if act == "deliver":
-		_start_deliveries(teleport)
-		return true
-	if act == "socialize":
-		var partner2: NPC = a["partner"]
-		partner2.brain.hold_for(npc)
-		npc.start_steps(m.plan(npc, _chat_spot(partner2), null))
-		return true
-	if teleport:
-		npc.place_at(target, building)
-		_on_arrived()
-	else:
-		npc.start_steps(m.plan(npc, target, building))
+	match act:
+		"idle":
+			a["arrived"] = true
+		"deliver":
+			_start_deliveries(teleport)
+		"fetch_water":
+			if not _start_fetch_water(teleport):
+				activity = {}
+				return false
+		"socialize":
+			var partner2: NPC = a["partner"]
+			partner2.brain.hold_for(npc)
+			npc.start_steps(m.plan(npc, _chat_spot(partner2), null))
+		_:
+			if teleport:
+				npc.place_at(target, building)
+				_on_arrived()
+			else:
+				npc.start_steps(m.plan(npc, target, building))
 	return true
 
 
@@ -280,7 +311,6 @@ func _start_deliveries(teleport: bool) -> void:
 	var stops: Array = m.delivery_buildings()
 	stops.shuffle()
 	var steps: Array = []
-	var from_building := npc.current_building
 	for i in mini(stops.size(), 5):
 		var b: Building = stops[i]
 		if teleport and i == 0:
@@ -290,9 +320,31 @@ func _start_deliveries(teleport: bool) -> void:
 		steps.append_array(leg)
 		steps.append({"type": "say", "text": ["Post!", "Nothing for you today!", "Lovely leaflets!", "Sign here. Just kidding."][randi() % 4]})
 		steps.append({"type": "pause", "seconds": 2.5})
-	if from_building and not teleport:
-		pass  # plan() for the first leg already handles leaving the building
 	npc.start_steps(steps)
+
+
+## Walk to the well, fill a bucket, carry it to a flower box and water it.
+func _start_fetch_water(teleport: bool) -> bool:
+	var m := npc.manager
+	var well := m.find_poi(["well"], "", npc)
+	var garden := m.find_poi(["garden"], "", npc)
+	if well == null or garden == null:
+		return false
+	if teleport:
+		npc.place_at(garden.get_approach_point(), null)
+		activity["end"] = TimeManager.total_minutes() + 10.0
+		activity["arrived"] = true
+		return true
+	var steps: Array = m.plan(npc, well.get_approach_point(), null)
+	steps.append({"type": "say", "text": "Water for my flowers..."})
+	steps.append({"type": "pause", "seconds": 2.0})
+	steps.append({"type": "prop", "name": "bucket"})
+	steps.append_array(m.outdoor_walk(well.get_approach_point(), garden.get_approach_point()))
+	steps.append({"type": "say", "text": ["There you go, my lovelies.", "Drink up!", "Grow, grow, grow."][randi() % 3]})
+	steps.append({"type": "pause", "seconds": 3.0})
+	steps.append({"type": "prop", "name": ""})
+	npc.start_steps(steps)
+	return true
 
 
 # --- Arriving & doing ------------------------------------------------------
@@ -301,7 +353,7 @@ func _on_arrived() -> void:
 	if activity.is_empty():
 		return
 	var act := current_activity_name()
-	if act == "deliver":
+	if act == "deliver" or act == "fetch_water":
 		finish_activity()
 		return
 	if act == "socialize":
@@ -316,25 +368,46 @@ func _on_arrived() -> void:
 		return
 	activity["arrived"] = true
 	var poi: POI = activity.get("poi")
-	if act == "sleep":
-		npc.hide_indoors()
-		return
+	match act:
+		"sleep":
+			var bed: Bed = activity.get("bed")
+			if bed:
+				npc.lie_on(bed)
+			else:
+				npc.hide_indoors()
+			return
+		"relax":
+			var seat: Seat = activity.get("seat")
+			if seat and seat.occupant == null:
+				npc.sit_on(seat)
+			return
 	if poi:
 		var seat := poi.get_seat()
 		if seat and act == "sit":
 			npc.sit_on(seat)
 		else:
 			npc.visual.set_facing(poi.get_facing())
-	if act == "fish":
-		npc.rod.visible = true
-		npc.holding_pose = true
-	elif act == "ring_bell" and poi:
-		var bell := Interactable.find_on(poi.get_node_or_null(poi.target_path)) if not poi.target_path.is_empty() else null
-		if bell:
-			bell.interact(npc)
-		npc.say("Twelve o'clock!")
-	elif act == "work" and profile.work_kind == "stall_vendor":
-		npc.say("Apples! Fresh apples! ...Mostly fresh.")
+		if not poi.arrive_lines.is_empty() and randf() < 0.7:
+			npc.say(poi.arrive_lines[randi() % poi.arrive_lines.size()])
+	match act:
+		"fish":
+			npc.show_prop("rod")
+		"feed_ducks":
+			npc.show_prop("bag")
+			npc.say("Here, duckies! Here!")
+		"ring_bell":
+			if poi and not poi.target_path.is_empty():
+				var bell := Interactable.find_on(poi.get_node_or_null(poi.target_path))
+				if bell:
+					bell.interact(npc)
+			npc.say("Twelve o'clock!")
+		"work":
+			if profile.work_kind == "stall_vendor":
+				npc.say("Apples! Fresh apples! ...Mostly fresh.")
+		"festival":
+			npc.say(["What a night!", "I love Lantern Night.", "Has anyone seen my dancing shoes?"][randi() % 3])
+		"search_dog":
+			npc.say("Biscuit! BISCUIT! Here boy!", 4.0)
 
 
 func _update_activity(now: float) -> void:
@@ -345,11 +418,25 @@ func _update_activity(now: float) -> void:
 	if not activity.get("arrived", false):
 		return
 	if act == "sleep":
+		if npc.lying and randf() < 0.02 and npc.player_nearby(8.0):
+			npc.say("Zzz...", 2.5)
 		return  # Woken by the block change.
-	if act == "fish" and randf() < 0.01 and npc._bubble_t <= 0.0:
+	var quiet := npc._bubble_t <= 0.0
+	if act == "fish" and randf() < 0.01 and quiet:
 		npc.say(["Nothing biting.", "Come on, fishies.", "Got one! ...It's a boot.", "Patience. Patience."][randi() % 4])
-	if act == "stargaze" and randf() < 0.008 and TimeManager.is_night():
+	elif act == "stargaze" and randf() < 0.008 and TimeManager.is_night() and quiet:
 		npc.say(["Come on... show yourself.", "There! No. That's a plane.", "I know you're up there."][randi() % 3])
+	elif act == "feed_ducks":
+		EventBus.duck_food_point = npc.global_position
+		EventBus.duck_food_until = Time.get_ticks_msec() + 3000
+		if randf() < 0.02 and quiet:
+			npc.say(["Quack quack!", "Not all at once!", "That one's a greedy one."][randi() % 3])
+	elif act == "festival":
+		npc.dancing = true
+		if randf() < 0.008 and quiet:
+			npc.say(["Wheee!", "Lovely lanterns this year.", "Who's on the music?", "One more dance!"][randi() % 4])
+	elif act == "search_dog" and randf() < 0.015 and quiet:
+		npc.say(["Biscuit! Where are you?", "Has anyone seen a little brown dog?", "BISCUIT!"][randi() % 3])
 	if now >= float(activity["end"]):
 		finish_activity()
 
@@ -376,10 +463,18 @@ func _update_chat() -> void:
 		finish_activity()
 		return
 	if rounds % 2 == 0:
-		var pair: Array = npc.manager.pick_chat_pair(npc, partner)
+		var pair: Array = []
+		# Sometimes, pass on a bit of gossip instead of small talk.
+		var news: Dictionary = npc.manager.share_gossip(npc, partner) if randf() < 0.5 else {}
+		if not news.is_empty():
+			var tone: float = news["tone"]
+			var reactions: Array = GOSSIP_REACTIONS_GOOD if tone > 0.0 else (GOSSIP_REACTIONS_BAD if tone < 0.0 else GOSSIP_REACTIONS_NEUTRAL)
+			pair = ["Did you hear? " + String(news["text"]).capitalize().left(1) + String(news["text"]).substr(1), reactions[randi() % reactions.size()], "friendly"]
+		else:
+			pair = npc.manager.pick_chat_pair(npc, partner)
 		activity["pair"] = pair
 		activity["tone"] = pair[2]
-		npc.say(pair[0], 3.0)
+		npc.say(pair[0], 3.5)
 	else:
 		partner.say(activity["pair"][1], 3.0)
 	activity["rounds"] = rounds + 1
@@ -405,8 +500,10 @@ func finish_activity() -> void:
 	var act := current_activity_name()
 	if npc.seat:
 		npc.stand_up()
-	npc.rod.visible = false
-	npc.holding_pose = false
+	if npc.lying:
+		npc.get_up()
+	npc.show_prop("")
+	npc.dancing = false
 	if act == "socialize":
 		var partner: NPC = activity.get("partner")
 		if partner and is_instance_valid(partner):

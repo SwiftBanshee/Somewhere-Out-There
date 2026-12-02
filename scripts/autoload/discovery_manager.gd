@@ -42,6 +42,12 @@ const SECRETS := {
 	"chef": {"title": "Campfire Chef", "hint": "Some things taste better roasted."},
 	"soaked": {"title": "Making a Splash", "hint": "Buckets can be poured. On anything. Or anyone."},
 	"oops": {"title": "Oops", "hint": "Some things are more fragile than they look."},
+	"talk_of_town": {"title": "Talk of the Town", "hint": "Do something people will talk about. Good or bad."},
+	"welcome_in": {"title": "Come On In", "hint": "Friends open their doors. Knock."},
+	"good_boy": {"title": "Good Boy", "hint": "When a dog goes missing, someone has to find him."},
+	"electrician": {"title": "Let There Be Light", "hint": "When the lights go out, somebody has to flip the big switch."},
+	"festival": {"title": "Lantern Night", "hint": "Join the town when the lanterns are lit."},
+	"visitor": {"title": "We Meet At Last", "hint": "After the signal is sent, someone comes to the hill at night."},
 }
 
 var found: Dictionary = {}      ## secret id -> true

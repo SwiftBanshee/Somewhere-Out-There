@@ -13,6 +13,11 @@ const MOOD := {
 	"deliver": ["Delivering the post! Well, mostly leaflets.", "Neither rain nor sleet nor gnome shall stop me."],
 	"shop": ["Picking up a few bits.", "Just browsing. Mabel hates that."],
 	"socialize": ["Just catching up with the neighbours.", "You know how it is. Gossip doesn't share itself."],
+	"relax": ["Just putting my feet up. Make yourself at home.", "Ah, my favourite chair. Don't tell the other chairs."],
+	"festival": ["Isn't this wonderful? Lantern Night is the best night of the year!", "I've danced so much my feet have gone on strike."],
+	"search_dog": ["Have you seen Biscuit? Little brown dog? He's never wandered this far before...", "We've looked everywhere. He could be anywhere out there!"],
+	"feed_ducks": ["Feeding the ducks. They're terrible company, but very honest.", "Bread for the ducks. Don't tell them it's stale."],
+	"fetch_water": ["Flowers get thirsty too, you know."],
 }
 
 var _npc: NPC
@@ -163,7 +168,12 @@ func _greeting() -> String:
 		mem["met"] = true
 		_npc.change_affinity(0.05)
 		_check_met_everyone()
+		if p.meet_secret != "":
+			DiscoveryManager.find_secret(p.meet_secret)
 		return p.greeting_first
+	var heard := _gossip_line()
+	if heard != "":
+		return heard
 	var line := ""
 	if mem["hits"] > 0 and mem.get("hit_mentioned", 0) < mem["hits"]:
 		mem["hit_mentioned"] = mem["hits"]
@@ -201,6 +211,12 @@ func _ask_tip() -> void:
 
 
 func _ask_rumor() -> void:
+	var ev := get_tree().get_first_node_in_group("town_events") as TownEvents
+	if ev and randf() < 0.6:
+		var line := _event_rumor(ev)
+		if line != "":
+			_show(line)
+			return
 	var list := _npc.profile.rumors
 	if DiscoveryManager.has_secret("beacon") and not _npc.profile.rumors_late.is_empty():
 		list = _npc.profile.rumors_late
@@ -216,3 +232,38 @@ func _check_met_everyone() -> void:
 	var m := get_tree().get_first_node_in_group("npc_manager") as NPCManager
 	if m and m.met_villagers().size() == m.npcs.size():
 		DiscoveryManager.find_secret("local")
+
+
+## If they've heard something about the player through the grapevine, say so.
+func _gossip_line() -> String:
+	var m := get_tree().get_first_node_in_group("npc_manager") as NPCManager
+	if m == null:
+		return ""
+	var item := m.untold_news(_npc)
+	if item.is_empty():
+		return ""
+	var tone: float = item["tone"]
+	var text := String(item["text"]).replace("the newcomer", "you")
+	if tone > 0.0:
+		return "Oh, I heard " + text.replace("!", ".") + " That was really nice of you."
+	return "I heard " + text + " " + ["What was that about?", "I hope it was an accident.", "We don't do that sort of thing round here."][randi() % 3]
+
+
+## Something to say about today's town events.
+func _event_rumor(ev: TownEvents) -> String:
+	var id := _npc.profile.id
+	if ev.is_active("lost_dog"):
+		if id == "otis" or id == "hattie":
+			return "Biscuit's gone missing! He's never run off before. If you see a little brown dog out in the wilds... please bring him home."
+		return "Did you hear? Otis and Hattie's dog Biscuit has gone missing. Poor things are beside themselves."
+	if ev.is_active("festival"):
+		return "It's Lantern Night tonight! Lanterns go up in the square at seven, and there's music. You have to come."
+	if ev.is_active("market"):
+		return "It's Market Day! Well. Hattie's stall plus the usual. But we make a fuss about it."
+	if ev.is_active("power_cut"):
+		if not EventBus.power_on:
+			return "The power's out! The fuse box is round by the post office. Somebody ought to flip it. Somebody young."
+		return "The electricity board posted a notice. Apparently the lights might go out tonight. Exciting."
+	if ev.is_active("visitor") and TimeManager.is_night():
+		return "There's someone up on Lookout Hill tonight. Long coat. Just standing there. Looking up."
+	return ""

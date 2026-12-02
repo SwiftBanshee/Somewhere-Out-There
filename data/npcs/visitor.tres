@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "visitor"
+npc_name = "The Visitor"
+title = "a stranger in a long coat"
+bio = "Arrives on Lookout Hill some nights, after the signal was sent. Nobody sees them come or go."
+meet_secret = "visitor"
+skin_color = Color(0.86, 0.88, 0.9, 1)
+shirt_color = Color(0.16, 0.18, 0.24, 1)
+pants_color = Color(0.1, 0.1, 0.12, 1)
+hair_color = Color(0.1, 0.1, 0.12, 1)
+hair_style = "hat"
+hat_color = Color(0.12, 0.12, 0.16, 1)
+height = 1.15
+build = 0.9
+sociable = 0.0
+curious = 1.0
+lazy = 0.0
+grumpy = 0.0
+cheerful = 0.5
+work_kind = "visitor_spot"
+schedule = PackedStringArray("0-24 work")
+walk_speed = 1.0
+greeting_first = "...You heard us. Of course you did. You were always going to. Hello. I've come a long way to say that."
+greetings = PackedStringArray("Hello again. The sky is very clear tonight.", "You came back. Good.", "...Listen. Can you hear it? No? You will.")
+about_me = "I'm a traveller. Like you. You took a bus that never comes back; I took something a little further. We're not so different."
+town_tips = PackedStringArray("The cabin in the woods is yours now. R. wanted you to have it.", "Keep the fragment's stone warm. Visit it, sometimes.", "Be kind to Juniper. She saw us first, and nobody believed her.")
+rumors = PackedStringArray("R. is safe. R. is with us now, out there. R. says: the radio was never broken. It was listening.", "The lights are not stars. You knew that already.", "One day the bus will come back for you, if you want it to. You may find you don't.")
+mutters = PackedStringArray("...", "So many stars from down here.", "Hm hm hm.")

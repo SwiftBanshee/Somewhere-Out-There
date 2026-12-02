@@ -65,7 +65,7 @@ func _update() -> void:
 	_env.ambient_light_energy = _sample_f(AMBIENT, h)
 	_env.fog_light_color = horizon.lerp(top, 0.3)
 	if window_glow:
-		window_glow.emission_energy_multiplier = night * 2.2
+		window_glow.emission_energy_multiplier = night * 2.2 * (1.0 if EventBus.power_on else 0.0)
 
 
 func _sample(table: Array, h: float) -> Color:

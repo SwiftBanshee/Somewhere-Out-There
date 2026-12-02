@@ -1,5 +1,38 @@
 # Development Log
 
+## 2026-12-02 - Milestone 5: Living World
+
+**Built**
+- Gossip (`NPCManager`): player deeds (gift, hit, soaked, gnome, smash, fish, bell13, dog, power) become
+  news known by witnesses within 18 m (or everyone, for public ones). Chats pass news on and shift
+  opinions; villagers bring up what they've heard in dialogue.
+- Relationship-aware place choice: friends nearby make a bench more attractive, rivals make it unattractive.
+- `TownEvents`: daily planning (days 1-4 show each event in turn, then a cycle plus chance), morning
+  announcements and notice board updates, bunting and lanterns built in code, a synthesized festival
+  tune, power cut wired into lamps, house lights and window glow, a fuse box lever, the Visitor (an NPC
+  that only exists at night after the beacon).
+- Biscuit the dog (`Dog`): home / lost / follow states and a reunion with Otis or Hattie.
+- Brain: new activities (relax, feed_ducks, fetch_water, festival, search_dog), sleeping in real beds
+  (lying pose), event-driven extra options, gossip in chats, held props (rod, bucket, crumb bag), dancing.
+- Homes furnished; doors knock-able (residents decide based on friendship); you can always let yourself out.
+- Simple local steering around villagers and the player. 6 new secrets (39 total).
+
+**Tested**
+- Simulated full days at 20x: Market Day shopping, home relaxing, beds, duck feeding, Juniper stargazing.
+- Forced evening with all events: dog searches, Lantern Night gathering, the Visitor at 9 PM.
+- Self-test: gossip spreads and is mentioned, knocking (refused / welcomed), dog reunion, power cut +
+  fuse box, festival secret, Visitor met, villagers in bed at 23:00. All pass; editor loads cleanly.
+- Screenshots: Lantern Night, power cut, Market Day bunting, a villager asleep in bed.
+
+**Bugs found & fixed**
+- PowerShell variable-name clash scrambled furniture parent paths (caught on load, fixed).
+- New places were placed before their parent node in the scene file (moved).
+- Godot treats `null` as "no default" for metadata - reads now check `has_meta` first.
+
+**Known issues**
+- Steering is simple; villagers can still bump in narrow doorways.
+- Villagers already doing something when an event starts finish that first (e.g. Gerald fishes into Lantern Night).
+
 ## 2026-12-02 - Milestone 3: Interaction Systems
 
 (Order note: Milestone 4 was built before this one was finished. From now on, milestones are done strictly in order.)

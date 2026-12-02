@@ -15,6 +15,8 @@ extends Marker3D
 @export var area := ""
 ## Optional: something to use on arrival (e.g. the bell).
 @export var target_path: NodePath
+## Optional: things a villager might say when they get here.
+@export var arrive_lines: PackedStringArray = []
 
 var seat: Seat = null          ## Set for automatic bench POIs.
 var reserved_by: Node = null

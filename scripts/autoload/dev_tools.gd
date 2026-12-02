@@ -199,6 +199,90 @@ func _test_items(world: Node, player: Player) -> void:
 	print("SELFTEST: footsteps ok")
 	await _test_npcs(world, player)
 	await _test_m3(world, player)
+	await _test_m5(world, player)
+
+
+## Milestone 5: gossip, knocking, the lost dog, the power cut, the festival, the visitor, beds.
+func _test_m5(world: Node, player: Player) -> void:
+	if player.interactor.is_carrying():
+		player.interactor.drop()
+	var m := world.get_node("NPCManager") as NPCManager
+	var ev := world.get_node("TownEvents") as TownEvents
+	var v := func(id: String) -> NPC: return world.get_node("Villagers/" + id) as NPC
+	var gerald: NPC = v.call("Gerald")
+	var hattie: NPC = v.call("Hattie")
+	var toby: NPC = v.call("Toby")
+	var mabel: NPC = v.call("Mabel")
+	for n: NPC in [gerald, hattie, toby, mabel]:
+		n.brain.finish_activity()
+		if n.hidden_indoors:
+			n.unhide()
+	# Gossip: Gerald sees the player give Hattie a gift, then tells Toby.
+	hattie.place_at(Vector3(0, 2.1, 22), null)
+	gerald.place_at(Vector3(3, 2.1, 22), null)
+	toby.place_at(Vector3(-30, 1.2, -44), null)
+	EventBus.player_deed.emit("gift", {"target": "Hattie", "victim": hattie}, hattie.global_position)
+	var shared := m.share_gossip(gerald, toby)
+	print("SELFTEST: gossip - news items %d, Gerald told Toby: %s" % [m.news.size(), not shared.is_empty()])
+	var ui := world.get_node("DialogueUI")
+	ui.set("_npc", toby)
+	print("SELFTEST:   Toby mentions it: ", String(ui.call("_gossip_line")).left(60))
+	# Knocking: Mabel at home. A stranger gets turned away; a friend is let in.
+	var house_a := m.get_building("HouseA")
+	mabel.place_at(house_a.get_door_inside(), house_a)
+	mabel.memory["met"] = true
+	mabel.player_affinity = 0.0
+	print("SELFTEST: knock (acquaintance): ", String(m.knock(house_a).get("message", "")).left(60))
+	mabel.player_affinity = 0.5
+	print("SELFTEST: knock (friend): open = ", m.knock(house_a).get("open", false))
+	# Lost dog: find Biscuit, he follows, bring him to Otis.
+	var dog := world.get_node("Locations/Snapped/Biscuit") as Dog
+	ev.active["lost_dog"] = true
+	dog.get_lost(player.global_position + Vector3(2, 0, 0))
+	dog.call("_on_pet", player)
+	var otis: NPC = v.call("Otis")
+	otis.brain.finish_activity()
+	if otis.hidden_indoors:
+		otis.unhide()
+	otis.place_at(Vector3(10, 2.1, 30), null)
+	player.global_position = Vector3(10, 2.2, 33)
+	dog.global_position = Vector3(10, 2.0, 34)
+	await _frames(20)
+	print("SELFTEST: Biscuit home = %s, good_boy = %s, event resolved = %s" % [dog.state == Dog.State.HOME, DiscoveryManager.has_secret("good_boy"), not ev.is_active("lost_dog")])
+	# Power cut, fixed at the fuse box.
+	ev.active["power_cut"] = true
+	ev.call("_set_power", false)
+	print("SELFTEST: power cut -> power on = ", EventBus.power_on)
+	(world.get_node("Locations/Fernhollow/FuseBox/Switch") as Switch).interact(player)
+	print("SELFTEST: fuse box -> power on = %s, electrician = %s" % [EventBus.power_on, DiscoveryManager.has_secret("electrician")])
+	# Lantern Night: be in the square at 8 PM.
+	ev.active["festival"] = true
+	TimeManager.minutes = 20.0 * 60.0
+	TimeManager.advance(0.0)
+	ev.call("_update")
+	player.global_position = Vector3(4, 2.2, 15)
+	await get_tree().create_timer(1.5).timeout
+	print("SELFTEST: festival lanterns = %s, festival secret = %s" % [ev.get("_lanterns").visible, DiscoveryManager.has_secret("festival")])
+	# The Visitor, at night.
+	ev.active["visitor"] = true
+	TimeManager.minutes = 22.0 * 60.0
+	TimeManager.advance(0.0)
+	ev.call("_update")
+	var visitor: NPC = v.call("Visitor")
+	await _frames(5)
+	ui.call("close")
+	ui.call("open", visitor)
+	ui.call("close")
+	print("SELFTEST: visitor active = %s, met secret = %s" % [visitor.active, DiscoveryManager.has_secret("visitor")])
+	# Bedtime: everyone replans at 23:00 (teleport) - who's in bed?
+	TimeManager.minutes = 23.0 * 60.0
+	TimeManager.advance(0.0)
+	var in_bed: Array = []
+	for n in get_tree().get_nodes_in_group("npc"):
+		(n as NPC).brain.replan(true)
+		if (n as NPC).lying:
+			in_bed.append((n as NPC).profile.id)
+	print("SELFTEST: in bed at 23:00: ", in_bed)
 
 
 func _frames(n: int) -> void:

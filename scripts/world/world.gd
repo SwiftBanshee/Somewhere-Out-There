@@ -24,6 +24,7 @@ func _ready() -> void:
 	sp.y = terrain.sample_height(sp.x, sp.z) + 0.1
 	player.spawn_at(sp, spawn.global_rotation.y)
 	($NPCManager as NPCManager).start()
+	($TownEvents as TownEvents).start()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	DevTools.on_world_ready(self)
 	if DevTools.args.is_empty():

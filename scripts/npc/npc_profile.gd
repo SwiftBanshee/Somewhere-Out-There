@@ -16,6 +16,8 @@ extends Resource
 ## How the player refers to them before being introduced ("the shopkeeper").
 @export var title := "a villager"
 @export_multiline var bio := ""
+## Optional secret unlocked the first time the player talks to them.
+@export var meet_secret := ""
 
 @export_group("Look")
 @export var skin_color := Color(0.96, 0.78, 0.62)

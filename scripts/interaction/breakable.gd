@@ -82,6 +82,7 @@ func smash() -> void:
 	if break_message != "":
 		EventBus.notify.emit(break_message)
 	DiscoveryManager.find_secret("oops")
+	EventBus.player_deed.emit("smash", {}, pos)
 	var c := Interactable.find_on(b) as Carryable
 	if c and c.is_carried():
 		c.consume()

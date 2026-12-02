@@ -3,6 +3,7 @@ extends Interactable
 ## Sleep to skip the night (or take a short nap during the day).
 
 func _ready() -> void:
+	add_to_group("bed")
 	if action_text == "Use":
 		action_text = "Sleep in"
 	if display_name == "Object":
