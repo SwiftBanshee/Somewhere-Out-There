@@ -1,0 +1,136 @@
+[gd_scene format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_red.tres" id="c0"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_blue.tres" id="c1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_yellow.tres" id="c2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_green.tres" id="c3"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cream.tres" id="c4"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/orange.tres" id="c5"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/pink.tres" id="c6"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/white.tres" id="c7"]
+
+[sub_resource type="BoxMesh" id="side"]
+material = ExtResource("m1")
+size = Vector3(0.06, 1.9, 0.45)
+
+[sub_resource type="BoxMesh" id="board"]
+material = ExtResource("m1")
+size = Vector3(2.0, 0.05, 0.45)
+
+[sub_resource type="BoxMesh" id="back"]
+material = ExtResource("m1")
+size = Vector3(2.0, 1.9, 0.03)
+
+[sub_resource type="BoxMesh" id="item0"]
+material = ExtResource("c0")
+size = Vector3(0.2, 0.26, 0.22)
+
+[sub_resource type="BoxMesh" id="item1"]
+material = ExtResource("c1")
+size = Vector3(0.23, 0.3, 0.22)
+
+[sub_resource type="BoxMesh" id="item2"]
+material = ExtResource("c2")
+size = Vector3(0.26, 0.26, 0.22)
+
+[sub_resource type="BoxMesh" id="item3"]
+material = ExtResource("c3")
+size = Vector3(0.2, 0.3, 0.22)
+
+[sub_resource type="BoxMesh" id="item4"]
+material = ExtResource("c4")
+size = Vector3(0.23, 0.26, 0.22)
+
+[sub_resource type="BoxMesh" id="item5"]
+material = ExtResource("c5")
+size = Vector3(0.26, 0.3, 0.22)
+
+[sub_resource type="BoxMesh" id="item6"]
+material = ExtResource("c6")
+size = Vector3(0.2, 0.26, 0.22)
+
+[sub_resource type="BoxMesh" id="item7"]
+material = ExtResource("c7")
+size = Vector3(0.23, 0.3, 0.22)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(2.0, 1.9, 0.45)
+
+[node name="Shelf" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.95, 0)
+shape = SubResource("s1")
+
+[node name="SideL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.97, 0.95, 0)
+mesh = SubResource("side")
+
+[node name="SideR" type="MeshInstance3D" parent="."]
+position = Vector3(0.97, 0.95, 0)
+mesh = SubResource("side")
+
+[node name="Back" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.95, -0.21)
+mesh = SubResource("back")
+
+[node name="Board1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("board")
+
+[node name="Board2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.85, 0)
+mesh = SubResource("board")
+
+[node name="Board3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.45, 0)
+mesh = SubResource("board")
+
+[node name="Item1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.7, 0.42, 0)
+mesh = SubResource("item1")
+
+[node name="Item2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.25, 0.42, 0)
+mesh = SubResource("item2")
+
+[node name="Item3" type="MeshInstance3D" parent="."]
+position = Vector3(0.2, 0.42, 0)
+mesh = SubResource("item3")
+
+[node name="Item4" type="MeshInstance3D" parent="."]
+position = Vector3(0.65, 0.42, 0)
+mesh = SubResource("item4")
+
+[node name="Item5" type="MeshInstance3D" parent="."]
+position = Vector3(-0.7, 1.02, 0)
+mesh = SubResource("item5")
+
+[node name="Item6" type="MeshInstance3D" parent="."]
+position = Vector3(-0.25, 1.02, 0)
+mesh = SubResource("item6")
+
+[node name="Item7" type="MeshInstance3D" parent="."]
+position = Vector3(0.2, 1.02, 0)
+mesh = SubResource("item7")
+
+[node name="Item8" type="MeshInstance3D" parent="."]
+position = Vector3(0.65, 1.02, 0)
+mesh = SubResource("item0")
+
+[node name="Item9" type="MeshInstance3D" parent="."]
+position = Vector3(-0.7, 1.62, 0)
+mesh = SubResource("item1")
+
+[node name="Item10" type="MeshInstance3D" parent="."]
+position = Vector3(-0.25, 1.62, 0)
+mesh = SubResource("item2")
+
+[node name="Item11" type="MeshInstance3D" parent="."]
+position = Vector3(0.2, 1.62, 0)
+mesh = SubResource("item3")
+
+[node name="Item12" type="MeshInstance3D" parent="."]
+position = Vector3(0.65, 1.62, 0)
+mesh = SubResource("item4")

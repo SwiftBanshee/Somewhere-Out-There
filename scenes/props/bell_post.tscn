@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/bell.gd" id="c_bell"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_yellow.tres" id="m2"]
+
+[sub_resource type="BoxMesh" id="post"]
+material = ExtResource("m1")
+size = Vector3(0.2, 3.2, 0.2)
+
+[sub_resource type="BoxMesh" id="beam"]
+material = ExtResource("m1")
+size = Vector3(1.8, 0.18, 0.2)
+
+[sub_resource type="CylinderMesh" id="bell"]
+material = ExtResource("m2")
+top_radius = 0.18
+bottom_radius = 0.38
+height = 0.55
+radial_segments = 10
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(1.8, 3.4, 0.4)
+
+[node name="BellPost" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.7, 0)
+shape = SubResource("s1")
+
+[node name="PostL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.8, 1.6, 0)
+mesh = SubResource("post")
+
+[node name="PostR" type="MeshInstance3D" parent="."]
+position = Vector3(0.8, 1.6, 0)
+mesh = SubResource("post")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+position = Vector3(0, 3.2, 0)
+mesh = SubResource("beam")
+
+[node name="BellPivot" type="Node3D" parent="."]
+position = Vector3(0, 3.1, 0)
+
+[node name="Bell" type="MeshInstance3D" parent="BellPivot"]
+position = Vector3(0, -0.35, 0)
+mesh = SubResource("bell")
+
+[node name="BellInteract" type="Node" parent="."]
+script = ExtResource("c_bell")

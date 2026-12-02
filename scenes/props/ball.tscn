@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_red.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/white.tres" id="m2"]
+
+[sub_resource type="PhysicsMaterial" id="pm"]
+bounce = 0.75
+friction = 0.6
+
+[sub_resource type="SphereShape3D" id="s1"]
+radius = 0.35
+
+[sub_resource type="SphereMesh" id="b1"]
+material = ExtResource("m1")
+radius = 0.35
+height = 0.7
+radial_segments = 12
+rings = 6
+
+[sub_resource type="CylinderMesh" id="b2"]
+material = ExtResource("m2")
+top_radius = 0.352
+bottom_radius = 0.352
+height = 0.12
+radial_segments = 12
+
+[node name="Ball" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.6
+physics_material_override = SubResource("pm")
+angular_damp = 0.5
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("b1")
+
+[node name="Stripe" type="MeshInstance3D" parent="."]
+mesh = SubResource("b2")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Ball"
+impact_sound = "boing"

@@ -1,0 +1,205 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://scripts/player/player_visual.gd" id="2_vis"]
+[ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="3_cam"]
+[ext_resource type="Script" path="res://scripts/player/interactor.gd" id="4_int"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_yellow.tres" id="5_jacket"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/skin.tres" id="6_skin"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/denim.tres" id="7_pants"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_red.tres" id="8_hat"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/black.tres" id="9_black"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cream.tres" id="10_cream"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="11_boot"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_green.tres" id="12_pack"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_body"]
+radius = 0.35
+height = 1.75
+
+[sub_resource type="CapsuleMesh" id="Mesh_torso"]
+material = ExtResource("5_jacket")
+radius = 0.3
+height = 0.88
+radial_segments = 10
+rings = 4
+
+[sub_resource type="SphereMesh" id="Mesh_head"]
+material = ExtResource("6_skin")
+radius = 0.22
+height = 0.44
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SphereMesh" id="Mesh_eye"]
+material = ExtResource("9_black")
+radius = 0.035
+height = 0.07
+radial_segments = 6
+rings = 3
+
+[sub_resource type="SphereMesh" id="Mesh_nose"]
+material = ExtResource("6_skin")
+radius = 0.045
+height = 0.09
+radial_segments = 6
+rings = 3
+
+[sub_resource type="CylinderMesh" id="Mesh_hat"]
+material = ExtResource("8_hat")
+top_radius = 0.16
+bottom_radius = 0.235
+height = 0.2
+radial_segments = 10
+
+[sub_resource type="SphereMesh" id="Mesh_pompom"]
+material = ExtResource("10_cream")
+radius = 0.075
+height = 0.15
+radial_segments = 6
+rings = 3
+
+[sub_resource type="CapsuleMesh" id="Mesh_arm"]
+material = ExtResource("5_jacket")
+radius = 0.08
+height = 0.62
+radial_segments = 6
+rings = 2
+
+[sub_resource type="SphereMesh" id="Mesh_hand"]
+material = ExtResource("6_skin")
+radius = 0.075
+height = 0.15
+radial_segments = 6
+rings = 3
+
+[sub_resource type="CapsuleMesh" id="Mesh_leg"]
+material = ExtResource("7_pants")
+radius = 0.1
+height = 0.78
+radial_segments = 6
+rings = 2
+
+[sub_resource type="BoxMesh" id="Mesh_boot"]
+material = ExtResource("11_boot")
+size = Vector3(0.17, 0.11, 0.28)
+
+[sub_resource type="BoxMesh" id="Mesh_pack"]
+material = ExtResource("12_pack")
+size = Vector3(0.4, 0.46, 0.2)
+
+[sub_resource type="SphereShape3D" id="Shape_cam"]
+radius = 0.2
+
+[node name="Player" type="CharacterBody3D" groups=["player"]]
+collision_layer = 2
+collision_mask = 37
+floor_max_angle = 0.872665
+floor_snap_length = 0.35
+script = ExtResource("1_ctrl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.875, 0)
+shape = SubResource("Shape_body")
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("2_vis")
+
+[node name="Rig" type="Node3D" parent="Visual"]
+
+[node name="Torso" type="MeshInstance3D" parent="Visual/Rig"]
+position = Vector3(0, 1.08, 0)
+mesh = SubResource("Mesh_torso")
+
+[node name="Backpack" type="MeshInstance3D" parent="Visual/Rig"]
+position = Vector3(0, 1.14, 0.3)
+mesh = SubResource("Mesh_pack")
+
+[node name="Head" type="Node3D" parent="Visual/Rig"]
+position = Vector3(0, 1.68, 0)
+
+[node name="HeadMesh" type="MeshInstance3D" parent="Visual/Rig/Head"]
+mesh = SubResource("Mesh_head")
+
+[node name="EyeL" type="MeshInstance3D" parent="Visual/Rig/Head"]
+position = Vector3(-0.08, 0.03, -0.195)
+mesh = SubResource("Mesh_eye")
+
+[node name="EyeR" type="MeshInstance3D" parent="Visual/Rig/Head"]
+position = Vector3(0.08, 0.03, -0.195)
+mesh = SubResource("Mesh_eye")
+
+[node name="Nose" type="MeshInstance3D" parent="Visual/Rig/Head"]
+position = Vector3(0, -0.03, -0.215)
+mesh = SubResource("Mesh_nose")
+
+[node name="Hat" type="MeshInstance3D" parent="Visual/Rig/Head"]
+position = Vector3(0, 0.13, 0)
+mesh = SubResource("Mesh_hat")
+
+[node name="PomPom" type="MeshInstance3D" parent="Visual/Rig/Head"]
+position = Vector3(0, 0.26, 0)
+mesh = SubResource("Mesh_pompom")
+
+[node name="ArmL" type="Node3D" parent="Visual/Rig"]
+position = Vector3(-0.37, 1.4, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/Rig/ArmL"]
+position = Vector3(0, -0.27, 0)
+mesh = SubResource("Mesh_arm")
+
+[node name="Hand" type="MeshInstance3D" parent="Visual/Rig/ArmL"]
+position = Vector3(0, -0.58, 0)
+mesh = SubResource("Mesh_hand")
+
+[node name="ArmR" type="Node3D" parent="Visual/Rig"]
+position = Vector3(0.37, 1.4, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/Rig/ArmR"]
+position = Vector3(0, -0.27, 0)
+mesh = SubResource("Mesh_arm")
+
+[node name="Hand" type="MeshInstance3D" parent="Visual/Rig/ArmR"]
+position = Vector3(0, -0.58, 0)
+mesh = SubResource("Mesh_hand")
+
+[node name="LegL" type="Node3D" parent="Visual/Rig"]
+position = Vector3(-0.14, 0.78, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/Rig/LegL"]
+position = Vector3(0, -0.36, 0)
+mesh = SubResource("Mesh_leg")
+
+[node name="Boot" type="MeshInstance3D" parent="Visual/Rig/LegL"]
+position = Vector3(0, -0.73, -0.04)
+mesh = SubResource("Mesh_boot")
+
+[node name="LegR" type="Node3D" parent="Visual/Rig"]
+position = Vector3(0.14, 0.78, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual/Rig/LegR"]
+position = Vector3(0, -0.36, 0)
+mesh = SubResource("Mesh_leg")
+
+[node name="Boot" type="MeshInstance3D" parent="Visual/Rig/LegR"]
+position = Vector3(0, -0.73, -0.04)
+mesh = SubResource("Mesh_boot")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_cam")
+
+[node name="Pitch" type="Node3D" parent="CameraRig"]
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig/Pitch"]
+collision_mask = 1
+shape = SubResource("Shape_cam")
+spring_length = 4.5
+margin = 0.1
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/Pitch/SpringArm3D"]
+current = true
+fov = 72.0
+far = 700.0
+
+[node name="Interactor" type="Node" parent="."]
+script = ExtResource("4_int")

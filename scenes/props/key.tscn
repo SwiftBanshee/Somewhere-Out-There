@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_yellow.tres" id="m1"]
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.3, 0.06, 0.12)
+
+[sub_resource type="CylinderMesh" id="ring"]
+material = ExtResource("m1")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.03
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="shaft"]
+material = ExtResource("m1")
+size = Vector3(0.2, 0.03, 0.03)
+
+[sub_resource type="BoxMesh" id="teeth"]
+material = ExtResource("m1")
+size = Vector3(0.03, 0.03, 0.06)
+
+[node name="Key" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+position = Vector3(-0.1, 0, 0)
+mesh = SubResource("ring")
+
+[node name="Shaft" type="MeshInstance3D" parent="."]
+position = Vector3(0.05, 0, 0)
+mesh = SubResource("shaft")
+
+[node name="Teeth" type="MeshInstance3D" parent="."]
+position = Vector3(0.12, 0, 0.03)
+mesh = SubResource("teeth")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Corner House Key"
+hold_distance = 0.9
+impact_sound = "click"
+item_id = "key_corner_house"

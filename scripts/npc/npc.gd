@@ -1,0 +1,509 @@
+class_name NPC
+extends CharacterBody3D
+## A villager's BODY: looks, walking, doors, sitting, speech bubbles,
+## memory of the player and reactions. Decisions live in NPCBrain;
+## routes and shared knowledge live in NPCManager.
+##
+## To add a villager: create an NPCProfile (.tres in data/npcs/), instance
+## scenes/npc/npc.tscn in the world and drag the profile into `profile`.
+
+signal arrived
+
+const FAR_DISTANCE := 55.0      ## Beyond this, simplified movement (no physics/animation).
+const HIDE_DISTANCE := 150.0
+const NPC_LAYER := 32           ## Physics layer 6 "NPCs".
+
+@export var profile: NPCProfile
+
+var brain: NPCBrain
+var manager: NPCManager
+var visual: CharacterVisual
+var bubble: Label3D
+var rod: Node3D
+
+var current_building: Building = null   ## Which building they're inside (null = outdoors).
+var hidden_indoors := false
+var seat: Seat = null
+var talk_partner: Node3D = null         ## Player or NPC they've stopped to talk to.
+var holding_pose := false               ## Arms forward (fishing rod etc).
+
+## What this villager remembers about the player.
+var memory := {"met": false, "talks": 0, "hits": 0, "gifts": 0, "last_chat_day": -1, "tip_i": 0, "rumor_i": 0}
+var player_affinity := 0.0              ## -1 .. 1
+
+var _steps: Array = []
+var _step_i := 0
+var _wait := 0.0
+var _last_pos := Vector3.ZERO
+var _stuck_t := 0.0
+var _bubble_t := 0.0
+var _mutter_t := 30.0
+var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _terrain: Terrain
+var _player: Player
+var _shape: CollisionShape3D
+
+
+func _ready() -> void:
+	add_to_group("npc")
+	collision_layer = NPC_LAYER
+	collision_mask = 1 | 4
+	floor_max_angle = deg_to_rad(50.0)
+	floor_snap_length = 0.4
+	_shape = $CollisionShape3D
+	_build_body()
+	brain = NPCBrain.new()
+	brain.name = "Brain"
+	add_child(brain)
+	_terrain = get_tree().get_first_node_in_group("terrain") as Terrain
+	_last_pos = global_position
+	_mutter_t = randf_range(15.0, 60.0)
+	EventBus.physics_impact.connect(_on_physics_impact)
+
+
+func setup(m: NPCManager) -> void:
+	manager = m
+	brain.setup(self)
+
+
+# --- Look -----------------------------------------------------------------
+
+func _mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.85
+	return m
+
+
+func _part(parent: Node3D, part_name: String, mesh: Mesh, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	mi.mesh = mesh
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+func _sphere(r: float, h: float, mat: Material, seg := 10) -> SphereMesh:
+	var s := SphereMesh.new()
+	s.radius = r
+	s.height = h
+	s.radial_segments = seg
+	s.rings = maxi(seg / 2, 2)
+	s.material = mat
+	return s
+
+
+func _capsule(r: float, h: float, mat: Material) -> CapsuleMesh:
+	var c := CapsuleMesh.new()
+	c.radius = r
+	c.height = h
+	c.radial_segments = 8
+	c.rings = 3
+	c.material = mat
+	return c
+
+
+func _build_body() -> void:
+	var p := profile if profile else NPCProfile.new()
+	var skin := _mat(p.skin_color)
+	var shirt := _mat(p.shirt_color)
+	var pants := _mat(p.pants_color)
+	var hair := _mat(p.hair_color)
+	var dark := _mat(Color(0.08, 0.08, 0.09))
+	var boots := _mat(p.pants_color.darkened(0.5))
+
+	visual = CharacterVisual.new()
+	visual.name = "Visual"
+	var rig := Node3D.new()
+	rig.name = "Rig"
+	visual.add_child(rig)
+	_part(rig, "Torso", _capsule(0.3 * p.build, 0.88, shirt), Vector3(0, 1.08, 0))
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0, 1.68, 0)
+	rig.add_child(head)
+	_part(head, "HeadMesh", _sphere(0.22, 0.44, skin, 12), Vector3.ZERO)
+	_part(head, "EyeL", _sphere(0.035, 0.07, dark, 6), Vector3(-0.08, 0.03, -0.195))
+	_part(head, "EyeR", _sphere(0.035, 0.07, dark, 6), Vector3(0.08, 0.03, -0.195))
+	_part(head, "Nose", _sphere(0.045, 0.09, skin, 6), Vector3(0, -0.03, -0.215))
+	match p.hair_style:
+		"hair":
+			_part(head, "Hair", _sphere(0.235, 0.36, hair, 10), Vector3(0, 0.08, 0.03))
+		"bun":
+			_part(head, "Hair", _sphere(0.235, 0.36, hair, 10), Vector3(0, 0.08, 0.03))
+			_part(head, "Bun", _sphere(0.1, 0.2, hair, 8), Vector3(0, 0.25, 0.12))
+		"hat":
+			var hat := CylinderMesh.new()
+			hat.top_radius = 0.17
+			hat.bottom_radius = 0.235
+			hat.height = 0.22
+			hat.radial_segments = 10
+			hat.material = _mat(p.hat_color)
+			_part(head, "Hat", hat, Vector3(0, 0.14, 0))
+			var brim := CylinderMesh.new()
+			brim.top_radius = 0.34
+			brim.bottom_radius = 0.34
+			brim.height = 0.03
+			brim.radial_segments = 12
+			brim.material = _mat(p.hat_color.darkened(0.15))
+			_part(head, "Brim", brim, Vector3(0, 0.05, 0))
+		"cap":
+			_part(head, "Cap", _sphere(0.235, 0.3, _mat(p.hat_color), 10), Vector3(0, 0.1, 0.0))
+			var visor := BoxMesh.new()
+			visor.size = Vector3(0.26, 0.03, 0.16)
+			visor.material = _mat(p.hat_color.darkened(0.2))
+			_part(head, "Visor", visor, Vector3(0, 0.08, -0.25))
+	if p.beard:
+		_part(head, "Beard", _sphere(0.16, 0.22, hair, 8), Vector3(0, -0.12, -0.1))
+	for side in [-1.0, 1.0]:
+		var arm := Node3D.new()
+		arm.name = "ArmL" if side < 0 else "ArmR"
+		arm.position = Vector3(side * 0.37 * p.build, 1.4, 0)
+		rig.add_child(arm)
+		_part(arm, "Mesh", _capsule(0.08, 0.62, shirt), Vector3(0, -0.27, 0))
+		_part(arm, "Hand", _sphere(0.075, 0.15, skin, 6), Vector3(0, -0.58, 0))
+		var leg := Node3D.new()
+		leg.name = "LegL" if side < 0 else "LegR"
+		leg.position = Vector3(side * 0.14, 0.78, 0)
+		rig.add_child(leg)
+		_part(leg, "Mesh", _capsule(0.1, 0.78, pants), Vector3(0, -0.36, 0))
+		var boot := BoxMesh.new()
+		boot.size = Vector3(0.17, 0.11, 0.28)
+		boot.material = boots
+		_part(leg, "Boot", boot, Vector3(0, -0.73, -0.04))
+	# Fishing rod (hidden until needed), held in the right hand.
+	var rod_mesh := CylinderMesh.new()
+	rod_mesh.top_radius = 0.012
+	rod_mesh.bottom_radius = 0.025
+	rod_mesh.height = 2.2
+	rod_mesh.radial_segments = 5
+	rod_mesh.material = _mat(Color(0.35, 0.22, 0.12))
+	rod = _part(rig.get_node("ArmR") as Node3D, "Rod", rod_mesh, Vector3(0, -1.6, -0.1))
+	rod.visible = false
+	visual.scale = Vector3(1.0, p.height, 1.0)
+	add_child(visual)
+
+	bubble = Label3D.new()
+	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bubble.font_size = 40
+	bubble.outline_size = 10
+	bubble.pixel_size = 0.005
+	bubble.position = Vector3(0, 2.25 * p.height, 0)
+	bubble.modulate = Color(1, 0.98, 0.9)
+	bubble.width = 420.0
+	bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bubble.visible = false
+	add_child(bubble)
+
+
+# --- Speech ----------------------------------------------------------------
+
+func say(text: String, seconds := 3.5) -> void:
+	bubble.text = text
+	bubble.visible = true
+	_bubble_t = seconds
+
+
+func display_label() -> String:
+	return profile.npc_name if memory["met"] else profile.title
+
+
+# --- Movement --------------------------------------------------------------
+
+func start_steps(steps: Array) -> void:
+	_steps = steps
+	_step_i = 0
+	_wait = 0.0
+	_stuck_t = 0.0
+	if _steps.is_empty():
+		arrived.emit.call_deferred()
+
+
+func stop_travel() -> void:
+	_steps = []
+	_step_i = 0
+
+
+func is_traveling() -> bool:
+	return _step_i < _steps.size()
+
+
+func place_at(pos: Vector3, building: Building) -> void:
+	stop_travel()
+	current_building = building
+	global_position = pos + Vector3(0, 0.05, 0)
+	velocity = Vector3.ZERO
+	_last_pos = global_position
+
+
+func _physics_process(delta: float) -> void:
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("player") as Player
+	var dist_p := global_position.distance_to(_player.global_position) if _player else 999.0
+	var far := dist_p > FAR_DISTANCE or TimeManager.effective_speed() > 3.0
+
+	if _bubble_t > 0.0:
+		_bubble_t -= delta
+		if _bubble_t <= 0.0:
+			bubble.visible = false
+	if hidden_indoors:
+		return
+
+	if talk_partner and is_instance_valid(talk_partner):
+		var to := talk_partner.global_position - global_position
+		visual.face_direction(to, 8.0, delta)
+		if seat == null and not far:
+			_idle_physics(delta)
+	elif is_traveling():
+		_process_travel(delta, far)
+	elif seat == null and not far:
+		_idle_physics(delta)
+
+	var moved := global_position - _last_pos
+	moved.y = 0.0
+	var hv := moved.length() / maxf(delta, 0.0001)
+	_last_pos = global_position
+	visual.visible = dist_p < HIDE_DISTANCE
+	if dist_p < 70.0:
+		visual.animate_state(minf(hv, 6.0), 4.0, true, seat != null, false, holding_pose, delta)
+
+	if dist_p < 14.0 and _bubble_t <= 0.0 and talk_partner == null and not profile.mutters.is_empty():
+		_mutter_t -= delta
+		if _mutter_t <= 0.0:
+			_mutter_t = randf_range(25.0, 70.0)
+			say(profile.mutters[randi() % profile.mutters.size()])
+
+
+func _idle_physics(delta: float) -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	move_and_slide()
+
+
+func _process_travel(delta: float, far: bool) -> void:
+	if _wait > 0.0:
+		_wait -= delta * maxf(1.0, TimeManager.effective_speed())
+		return
+	var s: Dictionary = _steps[_step_i]
+	match String(s["type"]):
+		"walk":
+			if _walk_to(s["pos"], delta, far):
+				_step_i += 1
+		"door_open":
+			var door := s["door"] as Door
+			if door and not door.is_open:
+				door.set_open(true, self)
+				_wait = 0.5
+			_step_i += 1
+		"door_close":
+			var door := s["door"] as Door
+			if door and door.is_open and (_player == null or _player.global_position.distance_to(door.get_body().global_position) > 2.5):
+				door.set_open(false, self)
+			_step_i += 1
+		"inside":
+			current_building = s["building"]
+			_step_i += 1
+		"say":
+			say(s["text"])
+			_step_i += 1
+		"pause":
+			_wait = s["seconds"]
+			_step_i += 1
+		_:
+			_step_i += 1
+	if not is_traveling():
+		arrived.emit()
+
+
+## Moves towards `target`. Returns true once there.
+func _walk_to(target: Vector3, delta: float, far: bool) -> bool:
+	var speed := profile.walk_speed * clampf(TimeManager.effective_speed(), 1.0, 40.0)
+	var flat := Vector3(target.x - global_position.x, 0, target.z - global_position.z)
+	var dist := flat.length()
+	if dist < 0.3:
+		return true
+	var dir := flat / dist
+	visual.face_direction(dir, 10.0, delta)
+	if far:
+		var step := minf(speed * delta, dist)
+		var p := global_position + dir * step
+		if current_building:
+			p.y = current_building.get_floor_y() + 0.02
+		elif _terrain:
+			var ground := _terrain.sample_height(p.x, p.z)
+			p.y = lerpf(ground, target.y, clampf(1.0 - (dist - step) / 3.0, 0.0, 1.0))
+		global_position = p
+		velocity = Vector3.ZERO
+		return dist - step < 0.3
+	velocity.x = dir.x * speed
+	velocity.z = dir.z * speed
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	var before := global_position
+	move_and_slide()
+	_push_bodies()
+	if (global_position - before).length() < speed * delta * 0.25:
+		_stuck_t += delta
+	else:
+		_stuck_t = maxf(_stuck_t - delta, 0.0)
+	if _stuck_t > 2.0:
+		# Fallback: hop past whatever we're stuck on.
+		_stuck_t = 0.0
+		global_position = target + Vector3(0, 0.1, 0)
+		return true
+	return false
+
+
+func _push_bodies() -> void:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var b := c.get_collider() as RigidBody3D
+		if b == null:
+			continue
+		var dir := -c.get_normal()
+		dir.y = 0.0
+		if dir.length_squared() > 0.01:
+			b.apply_central_impulse(dir.normalized() * minf(b.mass * 0.5, 3.0) * 0.1)
+
+
+# --- Sitting & hiding ------------------------------------------------------
+
+func sit_on(s: Seat) -> void:
+	if s.occupant != null:
+		return
+	seat = s
+	s.on_sat(self)
+	_shape.disabled = true
+	var t := s.get_sit_transform()
+	var fwd := t.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	global_position = t.origin - Vector3(0, 0.74, 0) - fwd * 0.08
+	visual.set_facing(fwd)
+
+
+func stand_up() -> void:
+	if seat == null:
+		return
+	var t := seat.get_sit_transform()
+	var fwd := t.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	seat.on_stood(self)
+	seat = null
+	global_position = t.origin + fwd * 0.8 - Vector3(0, 0.35, 0)
+	_shape.disabled = false
+
+
+func hide_indoors() -> void:
+	hidden_indoors = true
+	visible = false
+	_shape.disabled = true
+	bubble.visible = false
+
+
+func unhide() -> void:
+	if not hidden_indoors:
+		return
+	hidden_indoors = false
+	visible = true
+	_shape.disabled = false
+	if current_building:
+		global_position = current_building.get_door_inside()
+	_last_pos = global_position
+
+
+# --- Talking with the player ------------------------------------------------
+
+func can_talk() -> bool:
+	return not hidden_indoors and visible
+
+
+func begin_talk(p: Node3D) -> void:
+	talk_partner = p
+	bubble.visible = false
+
+
+func end_talk() -> void:
+	talk_partner = null
+	var today := TimeManager.day
+	if memory["last_chat_day"] != today:
+		memory["last_chat_day"] = today
+		change_affinity(0.05)
+
+
+func change_affinity(delta: float) -> void:
+	player_affinity = clampf(player_affinity + delta, -1.0, 1.0)
+
+
+static func relationship_label(value: float, met: bool) -> String:
+	if not met:
+		return "Stranger"
+	if value < -0.3:
+		return "Not a fan"
+	if value < 0.15:
+		return "Acquaintance"
+	if value < 0.4:
+		return "Friendly"
+	if value < 0.7:
+		return "Friend"
+	return "Good friend"
+
+
+# --- Gifts -------------------------------------------------------------------
+
+func accepts_gift(item: Carryable) -> bool:
+	return can_talk() and (item.item_id == "apple" or profile.gift_reactions.has(item.item_id))
+
+
+func receive_gift(item: Carryable) -> void:
+	var reaction: Array = profile.gift_reactions.get(item.item_id, ["Ooh, an apple! Thank you, that's very kind.", 0.08, true])
+	var text: String = reaction[0]
+	var change: float = reaction[1] if reaction.size() > 1 else 0.05
+	var consume: bool = reaction[2] if reaction.size() > 2 else true
+	memory["met"] = true
+	memory["gifts"] += 1
+	change_affinity(change)
+	say(text, 5.0)
+	EventBus.notify.emit("%s: \"%s\"" % [profile.npc_name, text])
+	DiscoveryManager.find_secret("generous")
+	if reaction.size() > 3:
+		DiscoveryManager.find_secret(String(reaction[3]))
+	if item.item_id == "gnome":
+		# The gnome goes home... for now.
+		var body := item.get_rigid_body()
+		if item.carrier is Player:
+			(item.carrier as Player).interactor.drop()
+		var home := manager.get_building(profile.home_building) if manager else null
+		if home:
+			body.global_position = home.get_door_outside() + home.global_basis.x * 2.0 + Vector3(0, 0.5, 0)
+	elif consume:
+		item.consume()
+
+
+# --- Reactions ---------------------------------------------------------------
+
+func _on_physics_impact(pos: Vector3, strength: float, source: Node) -> void:
+	if hidden_indoors or strength < 3.5:
+		return
+	var d := pos.distance_to(global_position + Vector3(0, 1.0, 0))
+	if d > 3.0:
+		return
+	var by_player := false
+	if source and source.has_meta("thrown_at"):
+		by_player = Time.get_ticks_msec() - int(source.get_meta("thrown_at")) < 5000
+	if d < 1.3:
+		if by_player:
+			memory["hits"] += 1
+			change_affinity(-0.15)
+			DiscoveryManager.find_secret("rude")
+			say(["OW! Hey!", "Was that really necessary?!", "Right in the ear!", "I'm telling everyone about this."][randi() % 4], 3.0)
+			if _player:
+				visual.set_facing(_player.global_position - global_position)
+		else:
+			say("Ow!", 2.0)
+	elif strength > 6.0 and _bubble_t <= 0.0:
+		say(["Whoa!", "Careful!", "Eek!"][randi() % 3], 2.0)

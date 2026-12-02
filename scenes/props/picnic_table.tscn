@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/seat.gd" id="c_seat"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_light.tres" id="m1"]
+
+[sub_resource type="BoxMesh" id="top"]
+material = ExtResource("m1")
+size = Vector3(2.0, 0.07, 0.9)
+
+[sub_resource type="BoxMesh" id="bench"]
+material = ExtResource("m1")
+size = Vector3(2.0, 0.06, 0.3)
+
+[sub_resource type="BoxMesh" id="leg"]
+material = ExtResource("m1")
+size = Vector3(0.08, 0.75, 1.6)
+
+[sub_resource type="BoxShape3D" id="s_top"]
+size = Vector3(2.0, 0.8, 0.9)
+
+[sub_resource type="BoxShape3D" id="s_bench"]
+size = Vector3(2.0, 0.47, 0.3)
+
+[node name="PicnicTable" type="StaticBody3D" groups=["scatter_blocker"]]
+metadata/blocker_radius = 2.0
+
+[node name="TopShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.4, 0)
+shape = SubResource("s_top")
+
+[node name="BenchShapeA" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.23, 0.7)
+shape = SubResource("s_bench")
+
+[node name="BenchShapeB" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.23, -0.7)
+shape = SubResource("s_bench")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.76, 0)
+mesh = SubResource("top")
+
+[node name="BenchA" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.45, 0.7)
+mesh = SubResource("bench")
+
+[node name="BenchB" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.45, -0.7)
+mesh = SubResource("bench")
+
+[node name="LegL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.85, 0.37, 0)
+mesh = SubResource("leg")
+
+[node name="LegR" type="MeshInstance3D" parent="."]
+position = Vector3(0.85, 0.37, 0)
+mesh = SubResource("leg")
+
+[node name="SeatInteract" type="Node" parent="."]
+script = ExtResource("c_seat")
+display_name = "Picnic Table"
+sit_offset = Vector3(0, 0.48, -0.7)

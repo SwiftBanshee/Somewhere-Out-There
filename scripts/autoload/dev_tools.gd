@@ -1,0 +1,262 @@
+extends Node
+## Developer helpers driven by command-line arguments (autoload "DevTools").
+##
+## Normal players never trigger any of this. It lets automated tests launch
+## straight into the world, set the time, move the camera and take screenshots:
+##   Godot --path . -- --world --hour=21 --pos=0,0,40 --shot=C:/tmp/a.png --quit
+## Supported: --world --hour=H --pos=x,z[,y] --yaw=deg --pitch=deg --dist=m
+##            --cam=x,y,z --look=x,y,z --frames=N --shot=path --selftest --quit
+
+var args: Dictionary = {}
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--"):
+			var kv := a.substr(2).split("=", true, 1)
+			args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	if args.has("world"):
+		get_tree().change_scene_to_file.call_deferred("res://scenes/world/world.tscn")
+	elif args.has("shot"):
+		_menu_shot.call_deferred()
+
+
+func _menu_shot() -> void:
+	for i in int(args.get("frames", "60")):
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(String(args["shot"]))
+	if args.has("quit"):
+		get_tree().quit()
+
+
+func on_world_ready(world: Node) -> void:
+	if args.is_empty():
+		return
+	var player: Player = world.get_node("Player")
+	var terrain: Terrain = world.get_node("Terrain")
+	if args.has("hour"):
+		TimeManager.minutes = float(args["hour"]) * 60.0
+		TimeManager.advance(0.0)
+	if args.has("freeze") or args.has("shot"):
+		TimeManager.running = false
+	if args.has("pos"):
+		var p: PackedStringArray = String(args["pos"]).split(",")
+		var x := float(p[0])
+		var z := float(p[1])
+		var y := terrain.sample_height(x, z) + 0.1 if p.size() < 3 else float(p[2])
+		player.global_position = Vector3(x, y, z)
+	if args.has("yaw"):
+		player.camera_rig.yaw = float(args["yaw"])
+	if args.has("pitch"):
+		player.camera_rig.pitch = float(args["pitch"])
+	if args.has("dist"):
+		player.camera_rig.set_distance(float(args["dist"]))
+	if args.has("cam"):
+		var c: PackedStringArray = String(args["cam"]).split(",")
+		var cam := Camera3D.new()
+		cam.far = 1000.0
+		world.add_child(cam)
+		cam.global_position = Vector3(float(c[0]), float(c[1]), float(c[2]))
+		var l: PackedStringArray = String(args.get("look", "0,0,0")).split(",")
+		cam.look_at(Vector3(float(l[0]), float(l[1]), float(l[2])))
+		cam.make_current()
+	if args.has("selftest"):
+		await _selftest(world, player)
+	if args.has("npcday"):
+		await _npc_day()
+	if args.has("talk"):
+		var manager := world.get_node("NPCManager") as NPCManager
+		while not manager.ready_done:
+			await get_tree().process_frame
+		await get_tree().create_timer(0.5).timeout
+		var npc := world.get_node("Villagers/" + String(args["talk"]).capitalize()) as NPC
+		var front := npc.global_position + npc.visual.global_basis.z * -2.2
+		player.global_position = front + Vector3(0, 0.2, 0)
+		player.camera_rig.yaw = rad_to_deg(atan2(front.x - npc.global_position.x, front.z - npc.global_position.z))
+		player.camera_rig.pitch = -8.0
+		player.camera_rig.set_distance(3.0)
+		await get_tree().create_timer(0.3).timeout
+		world.get_node("DialogueUI").open(npc)
+	var frames := int(args.get("frames", "60"))
+	for i in frames:
+		await get_tree().process_frame
+	if args.has("shot"):
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		img.save_png(String(args["shot"]))
+		print("DevTools: saved screenshot ", args["shot"])
+	if args.has("quit"):
+		get_tree().quit()
+
+
+func _selftest(world: Node, player: Player) -> void:
+	print("SELFTEST: start")
+	var interactables: Array = []
+	_collect(world, interactables)
+	print("SELFTEST: %d interactables" % interactables.size())
+	for it: Interactable in interactables:
+		var prompt := it.get_prompt(player)
+		if prompt == "":
+			push_warning("Empty prompt on " + str(it.get_path()))
+	# Carry + throw a crate
+	var crate: Carryable = null
+	for it in interactables:
+		if it is Carryable and it.get_body().name.begins_with("Crate"):
+			crate = it
+			break
+	if crate:
+		var body := crate.get_body() as RigidBody3D
+		var terrain: Terrain = world.get_node("Terrain")
+		body.global_position = Vector3(0, terrain.sample_height(0, 60) + 1.0, 60)
+		player.global_position = Vector3(0, terrain.sample_height(0, 62) + 0.1, 62)
+		player.camera_rig.yaw = 0.0
+		await get_tree().physics_frame
+		player.interactor.pick_up(crate)
+		for i in 30:
+			await get_tree().physics_frame
+		var before := body.global_position
+		player.interactor.throw_carried(1.0)
+		for i in 60:
+			await get_tree().physics_frame
+		print("SELFTEST: crate thrown %.1f m" % before.distance_to(body.global_position))
+	# Doors, seats, readables, misc
+	for it in interactables:
+		if it is Door and not it.locked:
+			it.interact(player)
+			print("SELFTEST: opened door ", it.get_path())
+			break
+	for it in interactables:
+		if it is Seat:
+			it.interact(player)
+			await get_tree().physics_frame
+			print("SELFTEST: sitting = ", player.state == Player.State.SITTING)
+			player.stand_up()
+			break
+	for it in interactables:
+		if it is Readable or it is Radio or it is MessageInteractable or it is Bell:
+			it.interact(player)
+	EventBus.input_locked = false
+	await _test_items(world, player)
+	EventBus.input_locked = false
+	print("SELFTEST: found secrets ", DiscoveryManager.found.keys())
+	print("SELFTEST: done")
+
+
+## Uses carried items on things, the same way the player's E key does.
+func _use(player: Player, item_node: Node, target: Node, label: String) -> bool:
+	var item := Interactable.find_on(item_node) as Carryable
+	if item == null:
+		print("SELFTEST: %s - no carryable" % label)
+		return false
+	if player.interactor.is_carrying():
+		player.interactor.drop()
+	player.interactor.pick_up(item)
+	await get_tree().physics_frame
+	var recv := Interactable.find_receiver(target, item)
+	if recv == null:
+		print("SELFTEST: %s - FAILED (not accepted)" % label)
+		return false
+	recv.use_item(player, item)
+	await get_tree().physics_frame
+	print("SELFTEST: %s - ok" % label)
+	return true
+
+
+func _test_items(world: Node, player: Player) -> void:
+	var town := world.get_node("Locations/Fernhollow")
+	var key := town.get_node("GeneralStore/Key")
+	var door_body := town.get_node("HouseForSale/Generated/Door")
+	await _use(player, key, door_body, "key unlocks corner house")
+	print("SELFTEST:   door locked now = ", (door_body.get_node("DoorInteract") as Door).locked)
+	var bucket := world.get_node("Props/Bucket")
+	await _use(player, bucket, town.get_node("Well"), "fill bucket at well")
+	print("SELFTEST:   bucket is now ", (Interactable.find_on(bucket) as Carryable).item_id)
+	var camp := world.get_node("Locations/Campsite/Campfire")
+	await _use(player, bucket, camp, "water puts out campfire")
+	print("SELFTEST:   campfire lit = ", camp.lit)
+	await _use(player, world.get_node("Locations/Campsite/Firewood1"), camp, "firewood relights campfire")
+	print("SELFTEST:   campfire lit = ", camp.lit)
+	TimeManager.minutes = 60.0
+	TimeManager.advance(0.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await _use(player, world.get_node("Locations/HiddenCave/Fragment"), world.get_node("Locations/LookoutHill/StandingStones/CenterStone"), "fragment into stones at 1 AM")
+	if player.interactor.is_carrying():
+		player.interactor.drop()
+	# Footsteps on terrain, road and a wooden floor.
+	for p in [Vector3(30, 3, 50), Vector3(0, 3, 50), Vector3(-14, 2.3, 4)]:
+		player.global_position = p
+		await get_tree().physics_frame
+		player._on_footstep()
+	print("SELFTEST: footsteps ok")
+	await _test_npcs(world, player)
+
+
+func _test_npcs(world: Node, player: Player) -> void:
+	var manager := world.get_node("NPCManager") as NPCManager
+	while not manager.ready_done:
+		await get_tree().process_frame
+	var gerald := world.get_node("Villagers/Gerald") as NPC
+	var hattie := world.get_node("Villagers/Hattie") as NPC
+	# Gift: the gnome to Gerald, an apple to Hattie.
+	await _use(player, world.get_node("Props/Gnome"), gerald, "give gnome to Gerald")
+	await _use(player, world.get_node("Locations/Fernhollow/StallApple1"), hattie, "give apple to Hattie")
+	print("SELFTEST:   Gerald likes you: %.2f, Hattie: %.2f" % [gerald.player_affinity, hattie.player_affinity])
+	# Conversation through the real dialogue window.
+	var ui := world.get_node("DialogueUI")
+	ui.open(gerald)
+	for opt in ["_ask_mood", "_ask_about", "_ask_tip", "_ask_rumor"]:
+		ui.call(opt)
+		print("SELFTEST:   Gerald says: ", (ui.get("_text") as Label).text.left(70))
+	ui.close()
+	print("SELFTEST: dialogue ok, input unlocked = ", not EventBus.input_locked)
+	# Throw something at Hattie.
+	var crate := world.get_node("Props/Crate1") as RigidBody3D
+	crate.set_meta("thrown_at", Time.get_ticks_msec())
+	EventBus.physics_impact.emit(hattie.global_position + Vector3(0, 1, 0), 8.0, crate)
+	print("SELFTEST:   Hattie after being hit: %.2f, hits remembered: %d" % [hattie.player_affinity, hattie.memory["hits"]])
+
+
+## Runs the clock fast and prints what every villager is doing each hour.
+func _npc_day() -> void:
+	TimeManager.running = true
+	TimeManager.time_scale = float(args.get("timescale", "20"))
+	var hours := int(args.get("npcday", "24"))
+	if hours <= 1:
+		hours = 24
+	var last := -1
+	var seen := 0
+	while seen < hours:
+		await get_tree().process_frame
+		var h := TimeManager.get_hour()
+		if h != last:
+			last = h
+			seen += 1
+			_npc_report()
+	TimeManager.time_scale = 1.0
+
+
+func _npc_report() -> void:
+	var line := "NPCS %s |" % TimeManager.get_clock_text()
+	for n in get_tree().get_nodes_in_group("npc"):
+		var npc := n as NPC
+		var where := "inside " + str(npc.current_building.name) if npc.current_building else npc.manager.area_of(npc.global_position) if npc.manager else "?"
+		var state := npc.brain.current_activity_name()
+		if npc.hidden_indoors:
+			state += "(zzz)"
+		elif npc.is_traveling():
+			state += "(walking)"
+		elif npc.seat:
+			state += "(seated)"
+		elif npc.talk_partner:
+			state += "(chatting)"
+		line += " %s:%s@%s |" % [npc.profile.id, state, where]
+	print(line)
+
+
+func _collect(node: Node, out: Array) -> void:
+	if node is Interactable:
+		out.append(node)
+	for c in node.get_children():
+		_collect(c, out)

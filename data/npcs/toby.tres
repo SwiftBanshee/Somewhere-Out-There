@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "toby"
+npc_name = "Toby Finch"
+title = "the camper"
+bio = "Lives in a tent by the campsite. Professional napper. Wrote the campsite logbook."
+skin_color = Color(0.85, 0.66, 0.5, 1)
+shirt_color = Color(0.85, 0.45, 0.2, 1)
+pants_color = Color(0.35, 0.33, 0.25, 1)
+hair_color = Color(0.55, 0.38, 0.2, 1)
+hair_style = "hair"
+beard = true
+height = 1.05
+build = 1.0
+sociable = 0.6
+curious = 0.4
+lazy = 0.95
+grumpy = 0.2
+cheerful = 0.7
+home_poi_kind = "home_toby"
+schedule = PackedStringArray("0-9 sleep", "9-11 sit@camp:2 wander@camp:1", "11-17 sit:3 socialize:2 wander:1 fish:1 shop:1", "17-19 wander:1 socialize:1 sit:1", "19-24 sit@camp:3")
+walk_speed = 1.2
+relationships = {"gerald": -0.4, "hattie": 0.2, "juniper": 0.6, "mabel": 0.1, "otis": 0.3}
+greeting_first = "Oh, hey. Toby. I live in a tent by the lake. Well, near the lake. Lake-adjacent. It's a whole lifestyle."
+greetings = PackedStringArray("Heyyy.", "Oh, hey. Just resting my eyes.", "Hey! Got any firewood? No pressure. Bit of pressure.")
+about_me = "Came for a weekend camping trip. That was three years ago. Never left. Why would I? Free lake, free stars, and nobody minds if I nap on their bench."
+town_tips = PackedStringArray("If you throw firewood on my campfire, it really roars. There's a pile by my tent.", "Gerald says the end of the dock is HIS spot. It is a dock. It belongs to the dock.", "A bucket of water will put the campfire out. Please don't. I live there.")
+rumors = PackedStringArray("I wrote in the campsite logbook about the lights. Then I tore the pages out. I didn't like what I'd written. Didn't like what I'd seen.", "Something hovered over Lookout Hill for ten whole minutes one night. Not a star. Not a plane. Juniper believes me. Nobody else does.")
+rumors_late = PackedStringArray("Since the beam, the campfire burns green sometimes. Just for a second. I've decided that's fine.")
+mutters = PackedStringArray("Five more minutes...", "Is it nap o'clock? It's always nap o'clock.", "*yawn*")
+gift_reactions = {"firewood": ["Firewood! You absolute legend. I'll save it for tonight.", 0.12, true], "apple": ["Ooh, snack. Cheers.", 0.08, true]}

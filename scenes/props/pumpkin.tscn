@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/pumpkin.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_green.tres" id="m2"]
+
+[sub_resource type="SphereShape3D" id="s1"]
+radius = 0.3
+
+[sub_resource type="SphereMesh" id="b1"]
+material = ExtResource("m1")
+radius = 0.32
+height = 0.48
+radial_segments = 10
+rings = 5
+
+[sub_resource type="CylinderMesh" id="b2"]
+material = ExtResource("m2")
+top_radius = 0.03
+bottom_radius = 0.04
+height = 0.12
+radial_segments = 5
+
+[node name="Pumpkin" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 5.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("b1")
+
+[node name="Stem" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.27, 0)
+mesh = SubResource("b2")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Pumpkin"

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "mabel"
+npc_name = "Mabel Thorn"
+title = "the shopkeeper"
+bio = "Runs the General Store. Officially on holiday. Unofficially bored."
+skin_color = Color(0.93, 0.74, 0.6, 1)
+shirt_color = Color(0.72, 0.32, 0.38, 1)
+pants_color = Color(0.3, 0.25, 0.35, 1)
+hair_color = Color(0.75, 0.74, 0.72, 1)
+hair_style = "bun"
+height = 0.92
+build = 1.1
+sociable = 0.9
+curious = 0.8
+lazy = 0.3
+grumpy = 0.1
+cheerful = 0.8
+home_building = "HouseA"
+work_kind = "work_store"
+schedule = PackedStringArray("0-6.5 sleep", "6.5-8 wander:2 socialize:3", "8-18 work", "18-20.5 socialize:3 sit@town:2 wander:1", "20.5-24 sleep")
+walk_speed = 1.3
+relationships = {"gerald": 0.5, "hattie": 0.5, "juniper": 0.3, "otis": 0.4, "toby": 0.1}
+greeting_first = "Oh! A new face! Hello, hello! I'm Mabel - I run the General Store. Well. I'm on holiday. But the store's open, because what else would I do? Welcome to Fernhollow, dear."
+greetings = PackedStringArray("Hello, dear! Lovely to see you.", "Oh, it's you! Come to buy something? Everything's on the honour system. Even me.", "Ah, my favourite newcomer. My only newcomer, but still.")
+about_me = "Forty years behind that counter. I left a note saying 'back in 5 minutes' once and nobody ever took it down. I'm technically retired. The shop doesn't seem to know."
+town_tips = PackedStringArray("The corner house is for sale. Key's on my counter - help yourself. I trust you. Mostly.", "Hattie sells apples at her stall in the mornings. Give one to someone - folk round here love a gift.", "Gerald's lost his garden gnome. Again. If you find it, he'd be ever so grateful. Don't tell him I said that.", "Don't jump in the well. People do. I don't know why.")
+rumors = PackedStringArray("Juniper's always going on about lights over Lookout Hill. Says they're getting closer. I say she's had too much coffee.", "Old R. from the forest cabin went up that hill one night and never came back down. Well. Never came back to settle their tab, at any rate.", "That radio of R.'s used to pick up numbers. Just numbers, read out in the middle of the night. Gave me the shivers.")
+rumors_late = PackedStringArray("Did you see that great beam of light up on the hill? Half the town did. The other half was asleep, lucky things.", "Ever since that light went up, my till's been humming. It's never hummed before. It's a till.")
+mutters = PackedStringArray("Now where did I put my glasses...", "Honour system. Honour system.", "Lovely day for business. Not that there is any.")
+gift_reactions = {"key_corner_house": ["Oh, you brought the key back! Keep it, dear. Honestly, if you like the place, just move in.", 0.1, false]}

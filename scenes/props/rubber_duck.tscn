@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/rubber_yellow.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/orange.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/black.tres" id="m3"]
+
+[sub_resource type="SphereShape3D" id="s1"]
+radius = 0.17
+
+[sub_resource type="SphereMesh" id="body"]
+material = ExtResource("m1")
+radius = 0.17
+height = 0.26
+radial_segments = 10
+rings = 5
+
+[sub_resource type="SphereMesh" id="head"]
+material = ExtResource("m1")
+radius = 0.1
+height = 0.2
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxMesh" id="beak"]
+material = ExtResource("m2")
+size = Vector3(0.08, 0.04, 0.09)
+
+[sub_resource type="SphereMesh" id="eye"]
+material = ExtResource("m3")
+radius = 0.018
+height = 0.036
+radial_segments = 4
+rings = 2
+
+[node name="RubberDuck" type="RigidBody3D" groups=["rubber_duck"]]
+collision_layer = 4
+collision_mask = 7
+mass = 0.3
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+mesh = SubResource("body")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.15, -0.08)
+mesh = SubResource("head")
+
+[node name="Beak" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.13, -0.19)
+mesh = SubResource("beak")
+
+[node name="EyeL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.05, 0.18, -0.16)
+mesh = SubResource("eye")
+
+[node name="EyeR" type="MeshInstance3D" parent="."]
+position = Vector3(0.05, 0.18, -0.16)
+mesh = SubResource("eye")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Rubber Duck"
+hold_distance = 1.0
+impact_sound = "quack"

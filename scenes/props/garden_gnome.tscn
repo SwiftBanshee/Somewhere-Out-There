@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/gnome.gd" id="c_gnome"]
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_red.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_blue.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/skin.tres" id="m3"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/white.tres" id="m4"]
+
+[sub_resource type="CapsuleShape3D" id="s1"]
+radius = 0.17
+height = 0.75
+
+[sub_resource type="CylinderMesh" id="body"]
+material = ExtResource("m2")
+top_radius = 0.12
+bottom_radius = 0.18
+height = 0.35
+radial_segments = 8
+
+[sub_resource type="SphereMesh" id="head"]
+material = ExtResource("m3")
+radius = 0.1
+height = 0.2
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CylinderMesh" id="hat"]
+material = ExtResource("m1")
+top_radius = 0.0
+bottom_radius = 0.12
+height = 0.3
+radial_segments = 8
+
+[sub_resource type="SphereMesh" id="beard"]
+material = ExtResource("m4")
+radius = 0.09
+height = 0.16
+radial_segments = 8
+rings = 4
+
+[node name="GardenGnome" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 3.0
+script = ExtResource("c_gnome")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.37, 0)
+shape = SubResource("s1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.18, 0)
+mesh = SubResource("body")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.44, 0)
+mesh = SubResource("head")
+
+[node name="Beard" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.38, -0.07)
+mesh = SubResource("beard")
+
+[node name="Hat" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.62, 0)
+mesh = SubResource("hat")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Garden Gnome"
+item_id = "gnome"
+
+[node name="VisibleOnScreenNotifier3D" type="VisibleOnScreenNotifier3D" parent="."]
+aabb = AABB(-0.2, 0, -0.2, 0.4, 0.8, 0.4)

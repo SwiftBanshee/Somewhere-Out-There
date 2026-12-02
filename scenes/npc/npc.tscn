@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc.gd" id="1_npc"]
+[ext_resource type="Script" path="res://scripts/npc/npc_talk.gd" id="2_talk"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_body"]
+radius = 0.32
+height = 1.75
+
+[node name="NPC" type="CharacterBody3D"]
+collision_layer = 32
+collision_mask = 5
+script = ExtResource("1_npc")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.875, 0)
+shape = SubResource("Shape_body")
+
+[node name="Talk" type="Node" parent="."]
+script = ExtResource("2_talk")
+display_name = "Villager"
+action_text = "Talk to"

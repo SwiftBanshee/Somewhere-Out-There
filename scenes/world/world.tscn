@@ -1,0 +1,1101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/world.gd" id="s_world"]
+[ext_resource type="Script" path="res://scripts/world/terrain.gd" id="s_terrain"]
+[ext_resource type="Script" path="res://scripts/world/nature.gd" id="s_nature"]
+[ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="s_dnc"]
+[ext_resource type="Script" path="res://scripts/world/building.gd" id="s_building"]
+[ext_resource type="Script" path="res://scripts/world/ground_snap.gd" id="s_snap"]
+[ext_resource type="Script" path="res://scripts/world/discovery_zone.gd" id="s_zone"]
+[ext_resource type="Script" path="res://scripts/world/ambience.gd" id="s_amb"]
+[ext_resource type="Script" path="res://scripts/world/fireflies.gd" id="s_ff"]
+[ext_resource type="Script" path="res://scripts/world/sky_light.gd" id="s_sky"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="s_hud"]
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="s_pause"]
+[ext_resource type="Shader" path="res://assets/shaders/sky.gdshader" id="sh_sky"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/window_glow.tres" id="m_glow"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="p_player"]
+[ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="p_crate"]
+[ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="p_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/props/ball.tscn" id="p_ball"]
+[ext_resource type="PackedScene" path="res://scenes/props/bucket.tscn" id="p_bucket"]
+[ext_resource type="PackedScene" path="res://scenes/props/rubber_duck.tscn" id="p_rubber_duck"]
+[ext_resource type="PackedScene" path="res://scenes/props/garden_gnome.tscn" id="p_garden_gnome"]
+[ext_resource type="PackedScene" path="res://scenes/props/suitcase.tscn" id="p_suitcase"]
+[ext_resource type="PackedScene" path="res://scenes/props/pumpkin.tscn" id="p_pumpkin"]
+[ext_resource type="PackedScene" path="res://scenes/props/traffic_cone.tscn" id="p_traffic_cone"]
+[ext_resource type="PackedScene" path="res://scenes/props/firewood.tscn" id="p_firewood"]
+[ext_resource type="PackedScene" path="res://scenes/props/chair.tscn" id="p_chair"]
+[ext_resource type="PackedScene" path="res://scenes/props/bench.tscn" id="p_bench"]
+[ext_resource type="PackedScene" path="res://scenes/props/lamp_post.tscn" id="p_lamp_post"]
+[ext_resource type="PackedScene" path="res://scenes/props/fence.tscn" id="p_fence"]
+[ext_resource type="PackedScene" path="res://scenes/props/note.tscn" id="p_note"]
+[ext_resource type="PackedScene" path="res://scenes/props/sign_post.tscn" id="p_sign_post"]
+[ext_resource type="PackedScene" path="res://scenes/props/mailbox.tscn" id="p_mailbox"]
+[ext_resource type="PackedScene" path="res://scenes/props/fountain.tscn" id="p_fountain"]
+[ext_resource type="PackedScene" path="res://scenes/props/well.tscn" id="p_well"]
+[ext_resource type="PackedScene" path="res://scenes/props/bell_post.tscn" id="p_bell_post"]
+[ext_resource type="PackedScene" path="res://scenes/props/scarecrow.tscn" id="p_scarecrow"]
+[ext_resource type="PackedScene" path="res://scenes/props/campfire.tscn" id="p_campfire"]
+[ext_resource type="PackedScene" path="res://scenes/props/tent.tscn" id="p_tent"]
+[ext_resource type="PackedScene" path="res://scenes/props/dock.tscn" id="p_dock"]
+[ext_resource type="PackedScene" path="res://scenes/props/standing_stones.tscn" id="p_standing_stones"]
+[ext_resource type="PackedScene" path="res://scenes/props/bouncy_mushroom.tscn" id="p_bouncy_mushroom"]
+[ext_resource type="PackedScene" path="res://scenes/props/bed.tscn" id="p_bed"]
+[ext_resource type="PackedScene" path="res://scenes/props/table.tscn" id="p_table"]
+[ext_resource type="PackedScene" path="res://scenes/props/armchair.tscn" id="p_armchair"]
+[ext_resource type="PackedScene" path="res://scenes/props/radio.tscn" id="p_radio"]
+[ext_resource type="PackedScene" path="res://scenes/props/table_lamp.tscn" id="p_table_lamp"]
+[ext_resource type="PackedScene" path="res://scenes/props/rabbit.tscn" id="p_rabbit"]
+[ext_resource type="PackedScene" path="res://scenes/props/duck.tscn" id="p_duck"]
+[ext_resource type="PackedScene" path="res://scenes/props/bus_stop.tscn" id="p_bus_stop"]
+[ext_resource type="PackedScene" path="res://scenes/props/key.tscn" id="p_key"]
+[ext_resource type="PackedScene" path="res://scenes/props/apple.tscn" id="p_apple"]
+[ext_resource type="PackedScene" path="res://scenes/props/shelf.tscn" id="p_shelf"]
+[ext_resource type="PackedScene" path="res://scenes/props/shop_counter.tscn" id="p_shop_counter"]
+[ext_resource type="PackedScene" path="res://scenes/props/market_stall.tscn" id="p_market_stall"]
+[ext_resource type="PackedScene" path="res://scenes/props/picnic_table.tscn" id="p_picnic_table"]
+[ext_resource type="PackedScene" path="res://scenes/props/flower_box.tscn" id="p_flower_box"]
+[ext_resource type="PackedScene" path="res://scenes/props/notice_board.tscn" id="p_notice_board"]
+[ext_resource type="PackedScene" path="res://scenes/props/strange_fragment.tscn" id="p_strange_fragment"]
+[ext_resource type="Script" path="res://scripts/world/cave.gd" id="s_cave"]
+[ext_resource type="Script" path="res://scripts/npc/npc_manager.gd" id="s_npcman"]
+[ext_resource type="Script" path="res://scripts/npc/poi.gd" id="s_poi"]
+[ext_resource type="Script" path="res://scripts/ui/dialogue_ui.gd" id="s_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/npc/npc.tscn" id="p_npc"]
+[ext_resource type="Resource" path="res://data/npcs/mabel.tres" id="npc_mabel"]
+[ext_resource type="Resource" path="res://data/npcs/gerald.tres" id="npc_gerald"]
+[ext_resource type="Resource" path="res://data/npcs/otis.tres" id="npc_otis"]
+[ext_resource type="Resource" path="res://data/npcs/hattie.tres" id="npc_hattie"]
+[ext_resource type="Resource" path="res://data/npcs/juniper.tres" id="npc_juniper"]
+[ext_resource type="Resource" path="res://data/npcs/toby.tres" id="npc_toby"]
+
+[sub_resource type="ShaderMaterial" id="sky_mat"]
+shader = ExtResource("sh_sky")
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.62, 0.62, 0.55, 1)
+ambient_light_sky_contribution = 0.55
+tonemap_mode = 2
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.5
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.05
+fog_enabled = true
+fog_light_color = Color(0.75, 0.82, 0.9, 1)
+fog_density = 0.0022
+adjustment_enabled = true
+adjustment_saturation = 1.15
+adjustment_contrast = 1.05
+fog_sky_affect = 0.25
+
+[sub_resource type="ParticleProcessMaterial" id="ff_ppm"]
+emission_shape = 3
+emission_box_extents = Vector3(22, 3, 22)
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.5
+gravity = Vector3(0, 0.02, 0)
+turbulence_enabled = true
+turbulence_noise_strength = 0.5
+
+[sub_resource type="StandardMaterial3D" id="ff_mat"]
+shading_mode = 0
+albedo_color = Color(0.85, 1, 0.45, 1)
+emission_enabled = true
+emission = Color(0.8, 1, 0.4, 1)
+emission_energy_multiplier = 5.0
+
+[sub_resource type="SphereMesh" id="ff_mesh"]
+material = SubResource("ff_mat")
+radius = 0.04
+height = 0.08
+radial_segments = 4
+rings = 2
+
+[sub_resource type="SphereShape3D" id="zs_Cave"]
+radius = 5.5
+
+[sub_resource type="SphereShape3D" id="zs_Fernhollow"]
+radius = 38
+
+[sub_resource type="SphereShape3D" id="zs_Lake"]
+radius = 32
+
+[sub_resource type="SphereShape3D" id="zs_Cabin"]
+radius = 14
+
+[sub_resource type="SphereShape3D" id="zs_Farm"]
+radius = 24
+
+[sub_resource type="SphereShape3D" id="zs_Campsite"]
+radius = 13
+
+[sub_resource type="SphereShape3D" id="zs_Lookout"]
+radius = 11
+
+[sub_resource type="SphereShape3D" id="zs_Grove"]
+radius = 12
+
+[node name="World" type="Node3D"]
+script = ExtResource("s_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 50, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+shadow_enabled = true
+shadow_blur = 1.5
+directional_shadow_max_distance = 110.0
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+light_color = Color(0.6, 0.7, 1, 1)
+light_energy = 0.25
+
+[node name="DayNightCycle" type="Node" parent="." node_paths=PackedStringArray("sun", "moon", "world_environment")]
+script = ExtResource("s_dnc")
+sun = NodePath("../Sun")
+moon = NodePath("../Moon")
+world_environment = NodePath("../WorldEnvironment")
+window_glow = ExtResource("m_glow")
+
+[node name="Terrain" type="Node3D" parent="." groups=["terrain"]]
+script = ExtResource("s_terrain")
+
+[node name="Nature" type="Node3D" parent="."]
+script = ExtResource("s_nature")
+
+[node name="Locations" type="Node3D" parent="."]
+
+[node name="Fernhollow" type="Node3D" parent="Locations"]
+
+[node name="GeneralStore" type="Node3D" parent="Locations/Fernhollow"]
+position = Vector3(-14, 2, 5)
+script = ExtResource("s_building")
+size = Vector3(9, 3.4, 7)
+wall_color = Color(0.95, 0.9, 0.78, 1)
+roof_color = Color(0.33, 0.45, 0.55, 1)
+door_color = Color(0.7, 0.3, 0.25, 1)
+sign_text = "GENERAL STORE"
+door_locked = false
+open_hour = 8.0
+close_hour = 18.0
+closed_message = "CLOSED. Opening hours 8:00 - 18:00. A faded note adds: Back in 5 minutes. The note is very, very old."
+
+[node name="HouseA" type="Node3D" parent="Locations/Fernhollow"]
+position = Vector3(15, 2, 6)
+script = ExtResource("s_building")
+locked_message = "Nobody answers. Inside, a TV laugh track plays to an empty room."
+
+[node name="HouseB" type="Node3D" parent="Locations/Fernhollow"]
+position = Vector3(28, 2, 4)
+script = ExtResource("s_building")
+size = Vector3(6, 2.8, 5.5)
+wall_color = Color(0.8, 0.88, 0.8, 1)
+roof_color = Color(0.3, 0.42, 0.32, 1)
+locked_message = "A muffled voice: We already have a vacuum cleaner!"
+
+[node name="HouseForSale" type="Node3D" parent="Locations/Fernhollow"]
+position = Vector3(-14, 2, 26)
+rotation = Vector3(0, 3.14159, 0)
+script = ExtResource("s_building")
+wall_color = Color(0.98, 0.84, 0.74, 1)
+roof_color = Color(0.45, 0.3, 0.25, 1)
+sign_text = "FOR SALE"
+locked_message = "Locked. A card in the window: Viewing key available at the General Store."
+key_id = "key_corner_house"
+unlock_secret = "corner_house"
+
+[node name="HouseD" type="Node3D" parent="Locations/Fernhollow"]
+position = Vector3(14, 2, 26)
+rotation = Vector3(0, 3.14159, 0)
+script = ExtResource("s_building")
+size = Vector3(6.5, 3, 6)
+wall_color = Color(0.76, 0.83, 0.93, 1)
+roof_color = Color(0.58, 0.3, 0.3, 1)
+locked_message = "Nobody is home. There is a gnome-shaped dent in the flowerbed."
+
+[node name="PostOffice" type="Node3D" parent="Locations/Fernhollow"]
+position = Vector3(12, 2, -2)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("s_building")
+size = Vector3(6, 3, 5.5)
+wall_color = Color(0.86, 0.76, 0.64, 1)
+roof_color = Color(0.32, 0.32, 0.38, 1)
+door_color = Color(0.2, 0.35, 0.6, 1)
+sign_text = "POST"
+locked_message = "Closed on days ending in Y."
+
+[node name="HouseE" type="Node3D" parent="Locations/Fernhollow"]
+position = Vector3(-28, 2, 25)
+rotation = Vector3(0, 3.14159, 0)
+script = ExtResource("s_building")
+size = Vector3(6, 2.8, 5)
+wall_color = Color(0.9, 0.92, 0.84, 1)
+roof_color = Color(0.4, 0.28, 0.22, 1)
+locked_message = "You knock. Somebody inside knocks back. Then nothing."
+
+[node name="Fountain" parent="Locations/Fernhollow" instance=ExtResource("p_fountain")]
+position = Vector3(0, 2, 15)
+
+[node name="Well" parent="Locations/Fernhollow" instance=ExtResource("p_well")]
+position = Vector3(-26, 2, 9)
+
+[node name="BellPost" parent="Locations/Fernhollow" instance=ExtResource("p_bell_post")]
+position = Vector3(7, 2, 8.5)
+
+[node name="BenchW" parent="Locations/Fernhollow" instance=ExtResource("p_bench")]
+position = Vector3(-6, 2, 15)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="BenchE" parent="Locations/Fernhollow" instance=ExtResource("p_bench")]
+position = Vector3(6, 2, 17)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="Lamp1" parent="Locations/Fernhollow" instance=ExtResource("p_lamp_post")]
+position = Vector3(4, 2, 10)
+
+[node name="Lamp2" parent="Locations/Fernhollow" instance=ExtResource("p_lamp_post")]
+position = Vector3(-4, 2, 20)
+
+[node name="Lamp3" parent="Locations/Fernhollow" instance=ExtResource("p_lamp_post")]
+position = Vector3(20, 2, 11)
+
+[node name="Lamp4" parent="Locations/Fernhollow" instance=ExtResource("p_lamp_post")]
+position = Vector3(-20, 2, 19)
+
+[node name="Lamp5" parent="Locations/Fernhollow" instance=ExtResource("p_lamp_post")]
+position = Vector3(4, 2, -3)
+
+[node name="Lamp6" parent="Locations/Fernhollow" instance=ExtResource("p_lamp_post")]
+position = Vector3(-4, 2, 31)
+
+[node name="Lamp7" parent="Locations/Fernhollow" instance=ExtResource("p_lamp_post")]
+position = Vector3(33, 2, 19)
+
+[node name="Lamp8" parent="Locations/Fernhollow" instance=ExtResource("p_lamp_post")]
+position = Vector3(-31, 2, 11)
+
+[node name="TownSign" parent="Locations/Fernhollow" instance=ExtResource("p_sign_post")]
+position = Vector3(4, 2, 38)
+label_text = "FERNHOLLOW"
+title = "Welcome to Fernhollow"
+text = "FERNHOLLOW\nPopulation: probably\n\nPlease drive slowly.\nOr at all, really. We would love a visitor."
+
+[node name="FenceD1" parent="Locations/Fernhollow" instance=ExtResource("p_fence")]
+position = Vector3(11, 2, 21.5)
+
+[node name="FenceD2" parent="Locations/Fernhollow" instance=ExtResource("p_fence")]
+position = Vector3(19.5, 2, 21.5)
+
+[node name="BusStop" type="Node3D" parent="Locations"]
+
+[node name="Shelter" parent="Locations/BusStop" instance=ExtResource("p_bus_stop")]
+position = Vector3(15, 2, 90)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="Ticket" parent="Locations/BusStop" instance=ExtResource("p_note")]
+position = Vector3(15.45, 2.51, 90.9)
+title = "Bus Ticket"
+text = "ONE WAY\nFrom: (smudged)\nTo: Somewhere Out There\n\nOn the back, in your own handwriting:\nDon't overthink it. Just go and see."
+secret_id = "one_way_ticket"
+
+[node name="ForestCabin" type="Node3D" parent="Locations"]
+position = Vector3(61, 2.5, -69)
+rotation = Vector3(0, -0.7854, 0)
+script = ExtResource("s_building")
+size = Vector3(6, 2.8, 5)
+wall_color = Color(0.56, 0.39, 0.26, 1)
+roof_color = Color(0.3, 0.36, 0.28, 1)
+trim_color = Color(0.3, 0.2, 0.12, 1)
+door_color = Color(0.45, 0.32, 0.2, 1)
+door_locked = false
+interior_light = false
+
+[node name="Bed" parent="Locations/ForestCabin" instance=ExtResource("p_bed")]
+position = Vector3(-1.6, 0.2, -1.6)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="Table" parent="Locations/ForestCabin" instance=ExtResource("p_table")]
+position = Vector3(1.5, 0.2, -1.5)
+
+[node name="Armchair" parent="Locations/ForestCabin" instance=ExtResource("p_armchair")]
+position = Vector3(1.5, 0.2, 0.4)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="Radio" parent="Locations/ForestCabin" instance=ExtResource("p_radio")]
+position = Vector3(1.85, 0.97, -1.65)
+
+[node name="TableLamp" parent="Locations/ForestCabin" instance=ExtResource("p_table_lamp")]
+position = Vector3(1.0, 0.97, -1.7)
+
+[node name="Letter" parent="Locations/ForestCabin" instance=ExtResource("p_note")]
+position = Vector3(1.45, 0.98, -1.3)
+title = "A letter on the table"
+text = "To whoever finds this cabin,\n\nIt's yours now, if you want it. The roof only leaks when it rains, and it never really rains here.\n\nI've gone up Lookout Hill to get a better look at the lights. If I'm not back, don't come looking. Do look at the sky sometimes, though.\n\nThe radio gets strange late at night. Don't let it worry you.\n\n- R."
+
+[node name="Crate" parent="Locations/ForestCabin" instance=ExtResource("p_crate")]
+position = Vector3(-2.1, 0.6, 1.5)
+
+[node name="HollowFarm" type="Node3D" parent="Locations"]
+
+[node name="Farmhouse" type="Node3D" parent="Locations/HollowFarm"]
+position = Vector3(98, 2, 26)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("s_building")
+size = Vector3(8, 3.2, 7)
+wall_color = Color(0.9, 0.85, 0.7, 1)
+abandoned = true
+door_locked = false
+chimney = false
+
+[node name="Barn" type="Node3D" parent="Locations/HollowFarm"]
+position = Vector3(96, 2, 44)
+rotation = Vector3(0, 3.14159, 0)
+script = ExtResource("s_building")
+size = Vector3(10, 4.5, 8)
+wall_color = Color(0.68, 0.22, 0.17, 1)
+roof_color = Color(0.35, 0.3, 0.28, 1)
+trim_color = Color(0.9, 0.88, 0.8, 1)
+abandoned = true
+chimney = false
+locked_message = "The barn door is jammed. Something inside shuffles, then goes very still."
+
+[node name="Crate" parent="Locations/HollowFarm/Farmhouse" instance=ExtResource("p_crate")]
+position = Vector3(-2, 0.6, -2)
+
+[node name="Chair" parent="Locations/HollowFarm/Farmhouse" instance=ExtResource("p_chair")]
+position = Vector3(1, 0.25, 1)
+
+[node name="Bucket" parent="Locations/HollowFarm/Farmhouse" instance=ExtResource("p_bucket")]
+position = Vector3(2.5, 0.5, -2)
+
+[node name="Scarecrow" parent="Locations/HollowFarm" instance=ExtResource("p_scarecrow")]
+position = Vector3(84, 2, 40)
+
+[node name="Pumpkin1" parent="Locations/HollowFarm" instance=ExtResource("p_pumpkin")]
+position = Vector3(81.5, 2.5, 37)
+
+[node name="Pumpkin2" parent="Locations/HollowFarm" instance=ExtResource("p_pumpkin")]
+position = Vector3(85, 2.5, 36)
+
+[node name="Pumpkin3" parent="Locations/HollowFarm" instance=ExtResource("p_pumpkin")]
+position = Vector3(87.5, 2.5, 39.5)
+
+[node name="Pumpkin4" parent="Locations/HollowFarm" instance=ExtResource("p_pumpkin")]
+position = Vector3(82.5, 2.5, 42)
+
+[node name="Pumpkin5" parent="Locations/HollowFarm" instance=ExtResource("p_pumpkin")]
+position = Vector3(86, 2.5, 43)
+
+[node name="Mailbox" parent="Locations/HollowFarm" instance=ExtResource("p_mailbox")]
+position = Vector3(82, 2, 24.5)
+rotation = Vector3(0, 1.5708, 0)
+title = "An unopened letter"
+text = "To: The Hollow Family. Postmarked eleven years ago. You open it. (Sorry.)\n\nDear all,\nThe strange lights were back over the hill again last night. Grandpa says they're weather balloons. Grandpa says that about everything.\n\nWe're leaving tomorrow. I'll explain when I see you. Keep the porch light on.\n\nLove, M."
+secret_id = "letter"
+
+[node name="FarmFence1" parent="Locations/HollowFarm" instance=ExtResource("p_fence")]
+position = Vector3(80, 2, 34.5)
+
+[node name="FarmFence2" parent="Locations/HollowFarm" instance=ExtResource("p_fence")]
+position = Vector3(83, 2, 34.5)
+
+[node name="FarmFence3" parent="Locations/HollowFarm" instance=ExtResource("p_fence")]
+position = Vector3(86, 2, 34.5)
+
+[node name="Lake" type="Node3D" parent="Locations"]
+
+[node name="Dock" parent="Locations/Lake" instance=ExtResource("p_dock")]
+position = Vector3(-34, 1.0, -48)
+rotation = Vector3(0, 0.6435, 0)
+
+[node name="RubberDuck" parent="Locations/Lake" instance=ExtResource("p_rubber_duck")]
+position = Vector3(-39.1, 1.5, -54.8)
+
+[node name="LakeBench" parent="Locations/Lake" instance=ExtResource("p_bench")]
+position = Vector3(-30.5, 1.0, -45.5)
+rotation = Vector3(0, -2.498, 0)
+patience_secret = "patience"
+patience_message = "You watched the ripples for an hour. Nothing happened. It was perfect."
+
+[node name="Duck1" parent="Locations/Lake" instance=ExtResource("p_duck")]
+position = Vector3(-52, 0, -72)
+
+[node name="Duck2" parent="Locations/Lake" instance=ExtResource("p_duck")]
+position = Vector3(-47, 0, -66)
+
+[node name="Duck3" parent="Locations/Lake" instance=ExtResource("p_duck")]
+position = Vector3(-58, 0, -78)
+
+[node name="Duck4" parent="Locations/Lake" instance=ExtResource("p_duck")]
+position = Vector3(-45, 0, -80)
+
+[node name="Campsite" type="Node3D" parent="Locations"]
+
+[node name="Campfire" parent="Locations/Campsite" instance=ExtResource("p_campfire")]
+position = Vector3(-18, 2, -104)
+
+[node name="Tent" parent="Locations/Campsite" instance=ExtResource("p_tent")]
+position = Vector3(-23, 2, -108.5)
+rotation = Vector3(0, 0.899, 0)
+
+[node name="LogBenchN" parent="Locations/Campsite" instance=ExtResource("p_bench")]
+position = Vector3(-18, 2, -100.6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="LogBenchE" parent="Locations/Campsite" instance=ExtResource("p_bench")]
+position = Vector3(-14.6, 2, -104)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="Firewood1" parent="Locations/Campsite" instance=ExtResource("p_firewood")]
+position = Vector3(-22, 2.3, -100.5)
+
+[node name="Firewood2" parent="Locations/Campsite" instance=ExtResource("p_firewood")]
+position = Vector3(-22, 2.3, -101.1)
+
+[node name="Firewood3" parent="Locations/Campsite" instance=ExtResource("p_firewood")]
+position = Vector3(-22, 2.6, -100.8)
+
+[node name="Logbook" parent="Locations/Campsite" instance=ExtResource("p_note")]
+position = Vector3(-15.2, 2.02, -107.5)
+title = "Campsite Logbook"
+text = "June 3 - Lovely night. Saw a shooting star. - T\n\nJune 4 - Saw it again. Same place. Shooting stars don't do that, right? - T\n\nJune 5 - It stopped and hovered over Lookout Hill for ten whole minutes. That is NOT a star. - T\n\n(The rest of the pages have been torn out.)"
+
+[node name="LookoutHill" type="Node3D" parent="Locations"]
+
+[node name="StandingStones" parent="Locations/LookoutHill" instance=ExtResource("p_standing_stones")]
+position = Vector3(-88, 18, 40)
+
+[node name="SummitRegister" parent="Locations/LookoutHill" instance=ExtResource("p_note")]
+position = Vector3(-84, 18.02, 45.5)
+title = "Summit Register"
+text = "You made it to the top of Lookout Hill! From up here you can see the whole valley: the town, the lake, the old farm.\n\nDozens of hikers have signed it. The last entry reads:\n\nWatching for the lights. They always come back. - R."
+secret_id = "summit"
+
+[node name="Snapped" type="Node3D" parent="Locations"]
+script = ExtResource("s_snap")
+
+[node name="BusSign" parent="Locations/Snapped" instance=ExtResource("p_sign_post")]
+position = Vector3(11, 0, 82)
+label_text = "Directions"
+title = "Signpost"
+text = "FERNHOLLOW - straight ahead, north\nHOLLOW FARM - through town, then east\nWHISPERING LAKE - through town, then north-west\nLOOKOUT HILL - west of town, then up\n\nSomeone has scratched underneath: WATCH THE SKY"
+
+[node name="Suitcase" parent="Locations/Snapped" instance=ExtResource("p_suitcase")]
+position = Vector3(12.5, 0.5, 91.5)
+
+[node name="Mushroom1" parent="Locations/Snapped" instance=ExtResource("p_bouncy_mushroom")]
+position = Vector3(40, 0, -90)
+
+[node name="Mushroom2" parent="Locations/Snapped" instance=ExtResource("p_bouncy_mushroom")]
+position = Vector3(46, 0, -95)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="Mushroom3" parent="Locations/Snapped" instance=ExtResource("p_bouncy_mushroom")]
+position = Vector3(35, 0, -97)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="CabinFirewood" parent="Locations/Snapped" instance=ExtResource("p_firewood")]
+position = Vector3(56, 0.4, -64)
+
+[node name="Rabbit1" parent="Locations/Snapped" instance=ExtResource("p_rabbit")]
+position = Vector3(-30, 0, 60)
+
+[node name="Rabbit2" parent="Locations/Snapped" instance=ExtResource("p_rabbit")]
+position = Vector3(30, 0, 50)
+
+[node name="Rabbit3" parent="Locations/Snapped" instance=ExtResource("p_rabbit")]
+position = Vector3(-50, 0, 70)
+
+[node name="Rabbit4" parent="Locations/Snapped" instance=ExtResource("p_rabbit")]
+position = Vector3(50, 0, 80)
+
+[node name="Rabbit5" parent="Locations/Snapped" instance=ExtResource("p_rabbit")]
+position = Vector3(-10, 0, 58)
+
+[node name="Rabbit6" parent="Locations/Snapped" instance=ExtResource("p_rabbit")]
+position = Vector3(25, 0, 112)
+
+[node name="Rabbit7" parent="Locations/Snapped" instance=ExtResource("p_rabbit")]
+position = Vector3(-62, 0, 10)
+
+[node name="Counter" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_shop_counter")]
+position = Vector3(1.6, 0.2, -1.8)
+
+[node name="ShelfBack" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_shelf")]
+position = Vector3(1.6, 0.2, -3.0)
+
+[node name="ShelfLeft1" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_shelf")]
+position = Vector3(-3.95, 0.2, -1.6)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="ShelfLeft2" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_shelf")]
+position = Vector3(-3.95, 0.2, 1.2)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="Key" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_key")]
+position = Vector3(0.6, 1.25, -1.8)
+
+[node name="KeyNote" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_note")]
+position = Vector3(0.1, 1.22, -1.75)
+title = "Note by the key"
+text = "Viewing key for the corner house (the one with the FOR SALE sign).\n\nHelp yourself. Please bring it back. Or don't - honestly, if you like the place, just stay.\n\n- Management (on holiday, indefinitely)"
+
+[node name="Apple1" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_apple")]
+position = Vector3(-0.6, 1.25, -1.8)
+
+[node name="Apple2" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_apple")]
+position = Vector3(-0.8, 1.25, -1.7)
+
+[node name="Apple3" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_apple")]
+position = Vector3(-0.7, 1.25, -1.95)
+
+[node name="StockCrate" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_crate")]
+position = Vector3(-1.8, 0.6, 1.9)
+
+[node name="StockCrate2" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_crate")]
+position = Vector3(-1.8, 1.35, 1.9)
+
+[node name="Bed" parent="Locations/Fernhollow/HouseForSale" instance=ExtResource("p_bed")]
+position = Vector3(-2.6, 0.2, -1.6)
+
+[node name="Armchair" parent="Locations/Fernhollow/HouseForSale" instance=ExtResource("p_armchair")]
+position = Vector3(2.2, 0.2, -1.8)
+
+[node name="Table" parent="Locations/Fernhollow/HouseForSale" instance=ExtResource("p_table")]
+position = Vector3(1.8, 0.2, 1.0)
+
+[node name="Lamp" parent="Locations/Fernhollow/HouseForSale" instance=ExtResource("p_table_lamp")]
+position = Vector3(2.3, 0.97, 1.15)
+
+[node name="Listing" parent="Locations/Fernhollow/HouseForSale" instance=ExtResource("p_note")]
+position = Vector3(1.5, 0.98, 0.95)
+title = "Property Listing"
+text = "THE CORNER HOUSE, FERNHOLLOW\n\nTwo rooms (one room). Cosy (small). Full of character (creaks).\nPrice: negotiable. Very negotiable. Please.\n\nTucked behind the listing is an old photograph: a family waving in front of this very house. Above them, in the sky, a small blurred light that nobody seems to have noticed."
+
+[node name="MovingBox" parent="Locations/Fernhollow/HouseForSale" instance=ExtResource("p_crate")]
+position = Vector3(-2.4, 0.6, 1.7)
+
+[node name="MarketStall" parent="Locations/Fernhollow" instance=ExtResource("p_market_stall")]
+position = Vector3(-8, 2, 21.5)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="StallApple1" parent="Locations/Fernhollow" instance=ExtResource("p_apple")]
+position = Vector3(-8.7, 3.05, 21.4)
+
+[node name="StallApple2" parent="Locations/Fernhollow" instance=ExtResource("p_apple")]
+position = Vector3(-8.3, 3.05, 21.65)
+
+[node name="StallApple3" parent="Locations/Fernhollow" instance=ExtResource("p_apple")]
+position = Vector3(-7.6, 3.05, 21.35)
+
+[node name="StallApple4" parent="Locations/Fernhollow" instance=ExtResource("p_apple")]
+position = Vector3(-7.2, 3.05, 21.6)
+
+[node name="StallApple5" parent="Locations/Fernhollow" instance=ExtResource("p_apple")]
+position = Vector3(-7.9, 3.05, 21.2)
+
+[node name="PicnicTable" parent="Locations/Fernhollow" instance=ExtResource("p_picnic_table")]
+position = Vector3(24, 2, 20)
+
+[node name="NoticeBoard" parent="Locations/Fernhollow" instance=ExtResource("p_notice_board")]
+position = Vector3(-6.5, 2, 11)
+text = "LOST: one garden gnome. Answers to Gerald. Tends to wander when you are not looking.\n\nFOUND: one garden gnome?? Was in my bathtub. Now gone again.\n\nBand practice cancelled. The tuba is missing.\n\nDoes anybody else hear humming from Lookout Hill at night? - a worried resident\n\nFOR SALE: the corner house. Viewing key at the General Store.\n\nREMINDER: the old cave trail behind the forest cabin is CLOSED. It is not safe. It is also not there. Please stop looking for it."
+
+[node name="FlowerBox1" parent="Locations/Fernhollow" instance=ExtResource("p_flower_box")]
+position = Vector3(-17.5, 2, 9.2)
+rotation = Vector3(0, 0, 0)
+
+[node name="FlowerBox2" parent="Locations/Fernhollow" instance=ExtResource("p_flower_box")]
+position = Vector3(-10.5, 2, 9.2)
+rotation = Vector3(0, 0, 0)
+
+[node name="FlowerBox3" parent="Locations/Fernhollow" instance=ExtResource("p_flower_box")]
+position = Vector3(12.5, 2, 9.4)
+rotation = Vector3(0, 0, 0)
+
+[node name="FlowerBox4" parent="Locations/Fernhollow" instance=ExtResource("p_flower_box")]
+position = Vector3(17.5, 2, 9.4)
+rotation = Vector3(0, 0, 0)
+
+[node name="FlowerBox5" parent="Locations/Fernhollow" instance=ExtResource("p_flower_box")]
+position = Vector3(12, 2, 22.6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="FlowerBox6" parent="Locations/Fernhollow" instance=ExtResource("p_flower_box")]
+position = Vector3(16.2, 2, 22.6)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="LakePicnic" parent="Locations/Snapped" instance=ExtResource("p_picnic_table")]
+position = Vector3(-26, 0, -40)
+rotation = Vector3(0, 0.6, 0)
+
+[node name="HiddenCave" type="Node3D" parent="Locations"]
+position = Vector3(74, 4.5, -36)
+rotation = Vector3(0, -2.763, 0)
+script = ExtResource("s_cave")
+
+[node name="Fragment" parent="Locations/HiddenCave" instance=ExtResource("p_strange_fragment")]
+position = Vector3(0.6, 0.35, -2.8)
+
+[node name="JournalPage" parent="Locations/HiddenCave" instance=ExtResource("p_note")]
+position = Vector3(-1.4, 0.02, -1.2)
+title = "A torn journal page"
+text = "I followed the hum down the old path and found this place. The rocks are warm. There's metal in the walls that isn't from anywhere I know.\n\nI took one small piece. It hums louder when I face Lookout Hill. The carvings on the centre stone have a hollow exactly its shape.\n\nI think it's a key. Or a doorbell.\n\nIf you're reading this - don't ring it unless you mean it.\n\n- R."
+
+
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Crate1" parent="Props" instance=ExtResource("p_crate")]
+position = Vector3(-8, 2.4, 10)
+
+[node name="Crate2" parent="Props" instance=ExtResource("p_crate")]
+position = Vector3(-8.9, 2.4, 10.5)
+
+[node name="Crate3" parent="Props" instance=ExtResource("p_crate")]
+position = Vector3(-8.4, 3.15, 10.2)
+
+[node name="Barrel" parent="Props" instance=ExtResource("p_barrel")]
+position = Vector3(-10.4, 2.55, 10)
+
+[node name="StoreChair" parent="Props" instance=ExtResource("p_chair")]
+position = Vector3(-12, 2.3, 10.4)
+
+[node name="Ball" parent="Props" instance=ExtResource("p_ball")]
+position = Vector3(5, 2.6, 21)
+
+[node name="Cone1" parent="Props" instance=ExtResource("p_traffic_cone")]
+position = Vector3(2, 2.1, 36)
+
+[node name="Cone2" parent="Props" instance=ExtResource("p_traffic_cone")]
+position = Vector3(-2.2, 2.1, 36.5)
+
+[node name="Bucket" parent="Props" instance=ExtResource("p_bucket")]
+position = Vector3(-24.2, 2.3, 11)
+
+[node name="Gnome" parent="Props" instance=ExtResource("p_garden_gnome")]
+position = Vector3(17, 2.3, 21)
+spots_path = NodePath("../../GnomeSpots")
+
+[node name="GnomeSpots" type="Node3D" parent="."]
+script = ExtResource("s_snap")
+
+[node name="Spot1" type="Marker3D" parent="GnomeSpots"]
+position = Vector3(17, 0, 21)
+
+[node name="Spot2" type="Marker3D" parent="GnomeSpots"]
+position = Vector3(-28, 0, 29)
+
+[node name="Spot3" type="Marker3D" parent="GnomeSpots"]
+position = Vector3(24, 0, -4)
+
+[node name="Spot4" type="Marker3D" parent="GnomeSpots"]
+position = Vector3(-10, 0, -12)
+
+[node name="Spot5" type="Marker3D" parent="GnomeSpots"]
+position = Vector3(63, 0, -62)
+
+[node name="Spot6" type="Marker3D" parent="GnomeSpots"]
+position = Vector3(86, 0, 38)
+
+[node name="Spot7" type="Marker3D" parent="GnomeSpots"]
+position = Vector3(-15, 0, -100)
+
+[node name="Spot8" type="Marker3D" parent="GnomeSpots"]
+position = Vector3(-36, 0, -44)
+
+[node name="DiscoveryZones" type="Node3D" parent="."]
+
+[node name="Fernhollow" type="Area3D" parent="DiscoveryZones"]
+position = Vector3(0, 2, 15)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("s_zone")
+location_id = "fernhollow"
+title = "Fernhollow"
+subtitle = "a small town that time forgot to visit"
+
+[node name="Shape" type="CollisionShape3D" parent="DiscoveryZones/Fernhollow"]
+shape = SubResource("zs_Fernhollow")
+
+[node name="Lake" type="Area3D" parent="DiscoveryZones"]
+position = Vector3(-52, 0, -72)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("s_zone")
+location_id = "lake"
+title = "Whispering Lake"
+subtitle = "the water is warmer than it looks"
+
+[node name="Shape" type="CollisionShape3D" parent="DiscoveryZones/Lake"]
+shape = SubResource("zs_Lake")
+
+[node name="Cabin" type="Area3D" parent="DiscoveryZones"]
+position = Vector3(60, 2.5, -68)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("s_zone")
+location_id = "cabin"
+title = "Old Pine Cabin"
+subtitle = "somebody left in a hurry"
+
+[node name="Shape" type="CollisionShape3D" parent="DiscoveryZones/Cabin"]
+shape = SubResource("zs_Cabin")
+
+[node name="Farm" type="Area3D" parent="DiscoveryZones"]
+position = Vector3(92, 2, 32)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("s_zone")
+location_id = "farm"
+title = "Hollow Farm"
+subtitle = "abandoned, mostly"
+
+[node name="Shape" type="CollisionShape3D" parent="DiscoveryZones/Farm"]
+shape = SubResource("zs_Farm")
+
+[node name="Campsite" type="Area3D" parent="DiscoveryZones"]
+position = Vector3(-18, 2, -104)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("s_zone")
+location_id = "campsite"
+title = "Ember Campsite"
+subtitle = "good for stories, better for marshmallows"
+
+[node name="Shape" type="CollisionShape3D" parent="DiscoveryZones/Campsite"]
+shape = SubResource("zs_Campsite")
+
+[node name="Lookout" type="Area3D" parent="DiscoveryZones"]
+position = Vector3(-88, 18, 40)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("s_zone")
+location_id = "lookout"
+title = "Lookout Hill"
+subtitle = "you can see everything from up here"
+
+[node name="Shape" type="CollisionShape3D" parent="DiscoveryZones/Lookout"]
+shape = SubResource("zs_Lookout")
+
+[node name="Grove" type="Area3D" parent="DiscoveryZones"]
+position = Vector3(41, 0, -93)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("s_zone")
+location_id = "grove"
+title = "Mushroom Grove"
+subtitle = "everything here is a little too big"
+
+[node name="Shape" type="CollisionShape3D" parent="DiscoveryZones/Grove"]
+shape = SubResource("zs_Grove")
+
+[node name="SkyLight" type="Node3D" parent="."]
+script = ExtResource("s_sky")
+
+[node name="Ambience" type="Node" parent="."]
+script = ExtResource("s_amb")
+
+[node name="Fireflies" type="GPUParticles3D" parent="."]
+amount = 80
+lifetime = 6.0
+visibility_aabb = AABB(-30, -10, -30, 60, 20, 60)
+process_material = SubResource("ff_ppm")
+draw_pass_1 = SubResource("ff_mesh")
+script = ExtResource("s_ff")
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+position = Vector3(11, 2, 90)
+
+[node name="Player" parent="." instance=ExtResource("p_player")]
+position = Vector3(11, 3, 90)
+
+[node name="PauseMenu" type="CanvasLayer" parent="."]
+script = ExtResource("s_pause")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("s_hud")
+
+[node name="Cave" type="Area3D" parent="DiscoveryZones"]
+position = Vector3(74, 5.5, -36)
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("s_zone")
+location_id = "cave"
+title = "The Humming Cave"
+subtitle = "it is definitely not there"
+secret_id = "hidden_cave"
+
+[node name="Shape" type="CollisionShape3D" parent="DiscoveryZones/Cave"]
+shape = SubResource("zs_Cave")
+
+[node name="PoiCounter" type="Marker3D" parent="Locations/Fernhollow/GeneralStore"]
+position = Vector3(1.6, 0.25, -2.65)
+rotation = Vector3(0, 3.14159, 0)
+script = ExtResource("s_poi")
+kind = "work_store"
+
+[node name="PoiBrowse" type="Marker3D" parent="Locations/Fernhollow/GeneralStore"]
+position = Vector3(-3.0, 0.25, -0.2)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("s_poi")
+kind = "shop"
+
+[node name="PoiBuy" type="Marker3D" parent="Locations/Fernhollow/GeneralStore"]
+position = Vector3(1.4, 0.25, -0.75)
+script = ExtResource("s_poi")
+kind = "shop"
+
+[node name="NPCManager" type="Node3D" parent="."]
+script = ExtResource("s_npcman")
+
+[node name="WP1" type="Marker3D" parent="NPCManager"]
+position = Vector3(-30, 0, 15)
+
+[node name="WP2" type="Marker3D" parent="NPCManager"]
+position = Vector3(-22, 0, 15)
+
+[node name="WP3" type="Marker3D" parent="NPCManager"]
+position = Vector3(-14, 0, 13)
+
+[node name="WP4" type="Marker3D" parent="NPCManager"]
+position = Vector3(-9, 0, 13)
+
+[node name="WP5" type="Marker3D" parent="NPCManager"]
+position = Vector3(-3.5, 0, 11.5)
+
+[node name="WP6" type="Marker3D" parent="NPCManager"]
+position = Vector3(3.5, 0, 11.5)
+
+[node name="WP7" type="Marker3D" parent="NPCManager"]
+position = Vector3(3.5, 0, 18.5)
+
+[node name="WP8" type="Marker3D" parent="NPCManager"]
+position = Vector3(-3.5, 0, 18.5)
+
+[node name="WP9" type="Marker3D" parent="NPCManager"]
+position = Vector3(9, 0, 13)
+
+[node name="WP10" type="Marker3D" parent="NPCManager"]
+position = Vector3(16, 0, 13.5)
+
+[node name="WP11" type="Marker3D" parent="NPCManager"]
+position = Vector3(24, 0, 15)
+
+[node name="WP12" type="Marker3D" parent="NPCManager"]
+position = Vector3(31, 0, 15)
+
+[node name="WP13" type="Marker3D" parent="NPCManager"]
+position = Vector3(38, 0, 15)
+
+[node name="WP14" type="Marker3D" parent="NPCManager"]
+position = Vector3(0, 0, -4)
+
+[node name="WP15" type="Marker3D" parent="NPCManager"]
+position = Vector3(0, 0, 4)
+
+[node name="WP16" type="Marker3D" parent="NPCManager"]
+position = Vector3(0, 0, 24)
+
+[node name="WP17" type="Marker3D" parent="NPCManager"]
+position = Vector3(0, 0, 31)
+
+[node name="WP18" type="Marker3D" parent="NPCManager"]
+position = Vector3(1, 0, 40)
+
+[node name="WP19" type="Marker3D" parent="NPCManager"]
+position = Vector3(-14, 0, 19.5)
+
+[node name="WP20" type="Marker3D" parent="NPCManager"]
+position = Vector3(12, 0, 19.5)
+
+[node name="WP21" type="Marker3D" parent="NPCManager"]
+position = Vector3(-26, 0, 19)
+
+[node name="WP22" type="Marker3D" parent="NPCManager"]
+position = Vector3(-6, 0, -18)
+
+[node name="WP23" type="Marker3D" parent="NPCManager"]
+position = Vector3(-12, 0, -26)
+
+[node name="WP24" type="Marker3D" parent="NPCManager"]
+position = Vector3(-18, 0, -34)
+
+[node name="WP25" type="Marker3D" parent="NPCManager"]
+position = Vector3(-25, 0, -40)
+
+[node name="WP26" type="Marker3D" parent="NPCManager"]
+position = Vector3(-31, 0, -44)
+
+[node name="WP27" type="Marker3D" parent="NPCManager"]
+position = Vector3(-27, 0, -56)
+
+[node name="WP28" type="Marker3D" parent="NPCManager"]
+position = Vector3(-22, 0, -70)
+
+[node name="WP29" type="Marker3D" parent="NPCManager"]
+position = Vector3(-20, 0, -82)
+
+[node name="WP30" type="Marker3D" parent="NPCManager"]
+position = Vector3(-19, 0, -94)
+
+[node name="WP31" type="Marker3D" parent="NPCManager"]
+position = Vector3(-20, 0, -99)
+
+[node name="WP32" type="Marker3D" parent="NPCManager"]
+position = Vector3(-38, 0, 18)
+
+[node name="WP33" type="Marker3D" parent="NPCManager"]
+position = Vector3(-48, 0, 21)
+
+[node name="WP34" type="Marker3D" parent="NPCManager"]
+position = Vector3(-58, 0, 26)
+
+[node name="WP35" type="Marker3D" parent="NPCManager"]
+position = Vector3(-67, 0, 31)
+
+[node name="WP36" type="Marker3D" parent="NPCManager"]
+position = Vector3(-75, 0, 35)
+
+[node name="WP37" type="Marker3D" parent="NPCManager"]
+position = Vector3(-81, 0, 39)
+
+[node name="WP38" type="Marker3D" parent="NPCManager"]
+position = Vector3(7, 0, -1)
+
+[node name="WP39" type="Marker3D" parent="NPCManager"]
+position = Vector3(-24, 0, 8)
+
+[node name="NPCPlaces" type="Node3D" parent="."]
+script = ExtResource("s_snap")
+
+[node name="Fountain" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(3.2, 0, 15.5)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("s_poi")
+kind = "visit"
+
+[node name="NoticeBoard" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-6.5, 0, 12.4)
+script = ExtResource("s_poi")
+kind = "visit"
+
+[node name="Well" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-26, 0, 11)
+script = ExtResource("s_poi")
+kind = "visit"
+
+[node name="LakeView" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-36, 0, -44.5)
+rotation = Vector3(0, 0.6435, 0)
+script = ExtResource("s_poi")
+kind = "visit"
+
+[node name="CampView" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-20.5, 0, -101.5)
+rotation = Vector3(0, -0.785, 0)
+script = ExtResource("s_poi")
+kind = "visit"
+
+[node name="Garden1" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-17.5, 0, 10.2)
+script = ExtResource("s_poi")
+kind = "garden"
+
+[node name="Garden2" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-10.5, 0, 10.2)
+script = ExtResource("s_poi")
+kind = "garden"
+
+[node name="Garden3" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(12.5, 0, 10.4)
+script = ExtResource("s_poi")
+kind = "garden"
+
+[node name="Garden4" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(17.5, 0, 10.4)
+script = ExtResource("s_poi")
+kind = "garden"
+
+[node name="StallCustomer" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-8, 0, 20.2)
+rotation = Vector3(0, 3.14159, 0)
+script = ExtResource("s_poi")
+kind = "shop"
+
+[node name="StallVendor" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-8, 0, 22.7)
+script = ExtResource("s_poi")
+kind = "stall_vendor"
+
+[node name="Bell" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(7, 0, 10.2)
+script = ExtResource("s_poi")
+kind = "bell"
+target_path = NodePath("../../Locations/Fernhollow/BellPost")
+
+[node name="ShoreFishing" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-44, 0, -46)
+rotation = Vector3(0, 0.294, 0)
+script = ExtResource("s_poi")
+kind = "fish"
+
+[node name="Stargaze" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-82, 0, 41.5)
+rotation = Vector3(0, 1.33, 0)
+script = ExtResource("s_poi")
+kind = "stargaze"
+
+[node name="TobyTent" type="Marker3D" parent="NPCPlaces"]
+position = Vector3(-21.7, 0, -107.4)
+script = ExtResource("s_poi")
+kind = "home_toby"
+
+[node name="DockFishing" type="Marker3D" parent="."]
+position = Vector3(-38.4, 1.2, -53.8)
+rotation = Vector3(0, 0.6435, 0)
+script = ExtResource("s_poi")
+kind = "fish"
+area = "lake"
+
+[node name="Villagers" type="Node3D" parent="."]
+
+[node name="Mabel" parent="Villagers" instance=ExtResource("p_npc")]
+position = Vector3(15, 3, 11)
+profile = ExtResource("npc_mabel")
+
+[node name="Gerald" parent="Villagers" instance=ExtResource("p_npc")]
+position = Vector3(14, 3, 20)
+profile = ExtResource("npc_gerald")
+
+[node name="Otis" parent="Villagers" instance=ExtResource("p_npc")]
+position = Vector3(28, 3, 9)
+profile = ExtResource("npc_otis")
+
+[node name="Hattie" parent="Villagers" instance=ExtResource("p_npc")]
+position = Vector3(27, 3, 9)
+profile = ExtResource("npc_hattie")
+
+[node name="Juniper" parent="Villagers" instance=ExtResource("p_npc")]
+position = Vector3(-28, 3, 20)
+profile = ExtResource("npc_juniper")
+
+[node name="Toby" parent="Villagers" instance=ExtResource("p_npc")]
+position = Vector3(-21, 3, -106)
+profile = ExtResource("npc_toby")
+
+[node name="DialogueUI" type="CanvasLayer" parent="."]
+script = ExtResource("s_dialogue")

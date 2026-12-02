@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/prop_config.gd" id="c_cfg"]
+[ext_resource type="Script" path="res://scripts/interaction/readable.gd" id="c_read"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_light.tres" id="m2"]
+
+[sub_resource type="BoxMesh" id="post"]
+material = ExtResource("m1")
+size = Vector3(0.14, 2.2, 0.14)
+
+[sub_resource type="BoxMesh" id="board"]
+material = ExtResource("m2")
+size = Vector3(1.6, 0.55, 0.08)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(1.6, 2.2, 0.2)
+
+[node name="SignPost" type="StaticBody3D"]
+script = ExtResource("c_cfg")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.1, 0)
+shape = SubResource("s1")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.1, 0)
+mesh = SubResource("post")
+
+[node name="Board" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.85, 0.08)
+mesh = SubResource("board")
+
+[node name="Label3D" type="Label3D" parent="."]
+position = Vector3(0, 1.85, 0.13)
+pixel_size = 0.004
+modulate = Color(0.25, 0.17, 0.1, 1)
+outline_size = 0
+font_size = 64
+text = "Sign"
+
+[node name="Readable" type="Node" parent="."]
+script = ExtResource("c_read")
+display_name = "Sign"

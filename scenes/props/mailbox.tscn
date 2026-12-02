@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/prop_config.gd" id="c_cfg"]
+[ext_resource type="Script" path="res://scripts/interaction/readable.gd" id="c_read"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_red.tres" id="m2"]
+
+[sub_resource type="BoxMesh" id="post"]
+material = ExtResource("m1")
+size = Vector3(0.1, 1.1, 0.1)
+
+[sub_resource type="BoxMesh" id="box"]
+material = ExtResource("m2")
+size = Vector3(0.3, 0.3, 0.5)
+
+[sub_resource type="BoxMesh" id="flag"]
+material = ExtResource("m2")
+size = Vector3(0.03, 0.2, 0.08)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.35, 1.3, 0.5)
+
+[node name="Mailbox" type="StaticBody3D"]
+script = ExtResource("c_cfg")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.65, 0)
+shape = SubResource("s1")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.55, 0)
+mesh = SubResource("post")
+
+[node name="Box" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.15, 0)
+mesh = SubResource("box")
+
+[node name="Flag" type="MeshInstance3D" parent="."]
+position = Vector3(0.17, 1.3, 0.1)
+mesh = SubResource("flag")
+
+[node name="Readable" type="Node" parent="."]
+script = ExtResource("c_read")
+display_name = "Mailbox"
+action_text = "Check"
+title = "A letter"

@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/prop_config.gd" id="c_cfg"]
+[ext_resource type="Script" path="res://scripts/interaction/readable.gd" id="c_read"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/paper.tres" id="m1"]
+
+[sub_resource type="BoxMesh" id="paper"]
+material = ExtResource("m1")
+size = Vector3(0.28, 0.01, 0.36)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.35, 0.08, 0.42)
+
+[node name="Note" type="StaticBody3D"]
+script = ExtResource("c_cfg")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.02, 0)
+shape = SubResource("s1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.97, 0, 0.24, 0, 1, 0, -0.24, 0, 0.97, 0, 0.005, 0)
+mesh = SubResource("paper")
+
+[node name="Readable" type="Node" parent="."]
+script = ExtResource("c_read")
+display_name = "Note"

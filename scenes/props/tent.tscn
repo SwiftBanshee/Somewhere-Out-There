@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_green.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/black.tres" id="m2"]
+
+[sub_resource type="PrismMesh" id="tent"]
+material = ExtResource("m1")
+size = Vector3(2.4, 1.6, 2.6)
+
+[sub_resource type="PrismMesh" id="door"]
+material = ExtResource("m2")
+size = Vector3(0.9, 1.1, 0.02)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(1.8, 1.2, 2.6)
+
+[node name="Tent" type="StaticBody3D" groups=["scatter_blocker"]]
+metadata/blocker_radius = 2.5
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.6, 0)
+shape = SubResource("s1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.8, 0)
+mesh = SubResource("tent")
+
+[node name="Door" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.55, 1.31)
+mesh = SubResource("door")

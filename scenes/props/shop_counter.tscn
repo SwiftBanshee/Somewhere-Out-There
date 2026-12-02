@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/message_interactable.gd" id="c_msg"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/metal_dark.tres" id="m3"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cream.tres" id="m4"]
+
+[sub_resource type="BoxMesh" id="body"]
+material = ExtResource("m1")
+size = Vector3(3.0, 0.95, 0.7)
+
+[sub_resource type="BoxMesh" id="top"]
+material = ExtResource("m2")
+size = Vector3(3.1, 0.06, 0.8)
+
+[sub_resource type="BoxMesh" id="register"]
+material = ExtResource("m3")
+size = Vector3(0.45, 0.3, 0.35)
+
+[sub_resource type="BoxMesh" id="drawer"]
+material = ExtResource("m4")
+size = Vector3(0.3, 0.08, 0.02)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(3.1, 1.0, 0.8)
+
+[sub_resource type="BoxShape3D" id="s_reg"]
+size = Vector3(0.45, 0.3, 0.35)
+
+[node name="ShopCounter" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.5, 0)
+shape = SubResource("s1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.47, 0)
+mesh = SubResource("body")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.97, 0)
+mesh = SubResource("top")
+
+[node name="Register" type="StaticBody3D" parent="."]
+position = Vector3(1.0, 1.15, -0.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Register"]
+mesh = SubResource("register")
+
+[node name="Drawer" type="MeshInstance3D" parent="Register"]
+position = Vector3(0, -0.08, 0.18)
+mesh = SubResource("drawer")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Register"]
+shape = SubResource("s_reg")
+
+[node name="Ding" type="Node" parent="Register"]
+script = ExtResource("c_msg")
+display_name = "Bell"
+action_text = "Ring the counter"
+messages = PackedStringArray("Ding! Nobody comes. A sticky note on the register reads: Honour system. Take what you need.", "Ding! Ding! Still nobody. Somewhere in the back, a cat knocks something over.", "Ding. You feel slightly silly.")
+sound = "chime"

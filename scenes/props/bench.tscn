@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/prop_config.gd" id="c_cfg"]
+[ext_resource type="Script" path="res://scripts/interaction/seat.gd" id="c_seat"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/metal_dark.tres" id="m2"]
+
+[sub_resource type="BoxMesh" id="seat"]
+material = ExtResource("m1")
+size = Vector3(1.8, 0.08, 0.5)
+
+[sub_resource type="BoxMesh" id="back"]
+material = ExtResource("m1")
+size = Vector3(1.8, 0.35, 0.06)
+
+[sub_resource type="BoxMesh" id="leg"]
+material = ExtResource("m2")
+size = Vector3(0.08, 0.45, 0.5)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(1.8, 0.5, 0.55)
+
+[sub_resource type="BoxShape3D" id="s2"]
+size = Vector3(1.8, 0.4, 0.1)
+
+[node name="Bench" type="StaticBody3D" groups=["scatter_blocker"]]
+script = ExtResource("c_cfg")
+metadata/blocker_radius = 1.5
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.25, 0)
+shape = SubResource("s1")
+
+[node name="CollisionBack" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.75, -0.24)
+shape = SubResource("s2")
+
+[node name="Seat" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.46, 0)
+mesh = SubResource("seat")
+
+[node name="Back" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.98, 0.17, 0, -0.17, 0.98, 0, 0.75, -0.24)
+mesh = SubResource("back")
+
+[node name="LegL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.78, 0.22, 0)
+mesh = SubResource("leg")
+
+[node name="LegR" type="MeshInstance3D" parent="."]
+position = Vector3(0.78, 0.22, 0)
+mesh = SubResource("leg")
+
+[node name="SeatInteract" type="Node" parent="."]
+script = ExtResource("c_seat")
+display_name = "Bench"
+sit_offset = Vector3(0, 0.5, 0.02)

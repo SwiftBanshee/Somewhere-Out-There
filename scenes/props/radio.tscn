@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/radio.gd" id="c_r"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cream.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/metal_dark.tres" id="m3"]
+
+[sub_resource type="BoxMesh" id="body"]
+material = ExtResource("m1")
+size = Vector3(0.45, 0.28, 0.2)
+
+[sub_resource type="BoxMesh" id="dial"]
+material = ExtResource("m2")
+size = Vector3(0.16, 0.12, 0.02)
+
+[sub_resource type="CylinderMesh" id="antenna"]
+material = ExtResource("m3")
+top_radius = 0.006
+bottom_radius = 0.01
+height = 0.4
+radial_segments = 4
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.45, 0.28, 0.2)
+
+[node name="Radio" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.14, 0)
+shape = SubResource("s1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.14, 0)
+mesh = SubResource("body")
+
+[node name="Dial" type="MeshInstance3D" parent="."]
+position = Vector3(0.1, 0.15, 0.105)
+mesh = SubResource("dial")
+
+[node name="Antenna" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, -0.34, 0, 0.34, 0.94, 0, 0, 0, 1, 0.12, 0.45, 0)
+mesh = SubResource("antenna")
+
+[node name="RadioInteract" type="Node" parent="."]
+script = ExtResource("c_r")

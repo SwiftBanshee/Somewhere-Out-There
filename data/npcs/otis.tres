@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "otis"
+npc_name = "Otis Bell"
+title = "the postman"
+bio = "Fernhollow's postman, bell-ringer and unofficial town cheerleader. Married to Hattie."
+skin_color = Color(0.55, 0.38, 0.27, 1)
+shirt_color = Color(0.2, 0.35, 0.65, 1)
+pants_color = Color(0.18, 0.22, 0.35, 1)
+hair_color = Color(0.12, 0.1, 0.09, 1)
+hair_style = "cap"
+hat_color = Color(0.2, 0.33, 0.62, 1)
+height = 1.08
+build = 0.95
+sociable = 0.85
+curious = 0.5
+lazy = 0.15
+grumpy = 0.05
+cheerful = 0.95
+home_building = "HouseB"
+schedule = PackedStringArray("0-6 sleep", "6-11.9 deliver", "11.9-12.3 ring_bell", "12.3-14 sit@town:2 socialize:2", "14-17 deliver:2 wander:2 socialize:1", "17-21 socialize:2 sit:2 wander:1", "21-24 sleep")
+walk_speed = 1.7
+relationships = {"gerald": 0.2, "hattie": 0.9, "juniper": 0.3, "mabel": 0.4, "toby": 0.3}
+greeting_first = "Well hello there! Otis Bell, postman! You must be the newcomer everybody's talking about. Well - Mabel's talking about. Same thing really."
+greetings = PackedStringArray("Hello hello! No post for you yet, but I live in hope!", "Afternoon! Lovely day for a walk. Every day's a lovely day for a walk.", "Ah, my favourite resident! Don't tell the others.")
+about_me = "I deliver the post, I ring the bell at noon, and I married the best gardener in the valley. Life's pretty good, all things considered. The post office is closed on days ending in Y, mind - I just do the walking part."
+town_tips = PackedStringArray("I ring the town bell at noon every day. Don't ring it thirteen times. Just... trust me on that one.", "Hattie's got the best flower boxes in Fernhollow. Don't tell Mabel I said 'best'.", "There's an old farm out east. Nobody's lived there for years. Their post still comes, though. I just leave it in the box.")
+rumors = PackedStringArray("Funny thing - there's an old trail behind the forest cabin. Official notice says it's not there. I walked it once. It's definitely there.", "The Hollow family at the farm left in a hurry eleven years ago. Their letters still come. I don't open them. Probably.")
+rumors_late = PackedStringArray("Since that beam on the hill, I've had three letters addressed to 'The Light, Lookout Hill'. No stamps. No return address. I'm holding onto them.")
+mutters = PackedStringArray("Neither rain nor sleet nor gnome...", "Hm hm hm, lovely day...", "Leaflets, leaflets, more leaflets.")

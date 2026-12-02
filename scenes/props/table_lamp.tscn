@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/light_switch.gd" id="c_ls"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/metal_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/bulb_off.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cream.tres" id="m3"]
+
+[sub_resource type="CylinderMesh" id="base"]
+material = ExtResource("m1")
+top_radius = 0.03
+bottom_radius = 0.1
+height = 0.35
+radial_segments = 6
+
+[sub_resource type="SphereMesh" id="bulb"]
+material = ExtResource("m2")
+radius = 0.06
+height = 0.12
+radial_segments = 6
+rings = 3
+
+[sub_resource type="CylinderMesh" id="shade"]
+material = ExtResource("m3")
+top_radius = 0.1
+bottom_radius = 0.2
+height = 0.2
+radial_segments = 8
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.35, 0.6, 0.35)
+
+[node name="TableLamp" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.3, 0)
+shape = SubResource("s1")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.17, 0)
+mesh = SubResource("base")
+
+[node name="Bulb" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.4, 0)
+mesh = SubResource("bulb")
+
+[node name="Shade" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.47, 0)
+mesh = SubResource("shade")
+
+[node name="Light" type="OmniLight3D" parent="."]
+position = Vector3(0, 0.45, 0)
+light_color = Color(1, 0.78, 0.5, 1)
+light_energy = 1.6
+omni_range = 6.0
+
+[node name="Switch" type="Node" parent="."]
+script = ExtResource("c_ls")
+display_name = "Lamp"
+start_on = true

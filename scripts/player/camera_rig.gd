@@ -1,0 +1,108 @@
+class_name CameraRig
+extends Node3D
+## Third-person orbit camera: mouse/right-stick look, scroll-wheel zoom,
+## collision with walls (via SpringArm3D) and smooth following.
+
+@export var height := 1.55
+@export var min_pitch := -75.0
+@export var max_pitch := 55.0
+@export var min_distance := 1.6
+@export var max_distance := 9.0
+@export var follow_sharpness := 20.0
+@export var stick_speed := 160.0  ## Degrees per second for gamepad look.
+
+@onready var pitch_node: Node3D = $Pitch
+@onready var spring: SpringArm3D = $Pitch/SpringArm3D
+@onready var camera: Camera3D = $Pitch/SpringArm3D/Camera3D
+
+var yaw := 0.0    ## Degrees.
+var pitch := -14.0  ## Degrees.
+var _target_distance := 4.5
+var _player: Player
+var _focus: Node3D = null      ## Something to look at during conversations.
+var _saved_distance := 4.5
+
+
+func _ready() -> void:
+	top_level = true
+	_player = get_parent() as Player
+	spring.add_excluded_object(_player.get_rid())
+	_target_distance = spring.spring_length
+	_apply_settings()
+	Settings.changed.connect(_apply_settings)
+	snap_to_target()
+
+
+func _apply_settings() -> void:
+	camera.fov = Settings.fov
+
+
+func set_distance(d: float) -> void:
+	_target_distance = clampf(d, min_distance, max_distance)
+	spring.spring_length = _target_distance
+
+
+func snap_to_target() -> void:
+	if _player:
+		global_position = _player.global_position + Vector3(0, height, 0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if event is InputEventMouseButton and event.pressed and not get_tree().paused and not EventBus.input_locked:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		return
+	if event is InputEventMouseMotion:
+		var m := event as InputEventMouseMotion
+		yaw -= m.relative.x * Settings.mouse_sensitivity
+		var dy := m.relative.y * Settings.mouse_sensitivity
+		pitch += dy if Settings.invert_y else -dy
+		pitch = clampf(pitch, min_pitch, max_pitch)
+	elif event is InputEventMouseButton and event.pressed:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_target_distance = clampf(_target_distance - 0.6, min_distance, max_distance)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_target_distance = clampf(_target_distance + 0.6, min_distance, max_distance)
+
+
+func _physics_process(delta: float) -> void:
+	if _focus and is_instance_valid(_focus):
+		# Over-the-shoulder view of whoever we're talking to.
+		var to := _focus.global_position - _player.global_position
+		yaw = rad_to_deg(lerp_angle(deg_to_rad(yaw), atan2(-to.x, -to.z), 1.0 - exp(-5.0 * delta)))
+		pitch = lerpf(pitch, -10.0, 1.0 - exp(-5.0 * delta))
+	spring.position.x = lerpf(spring.position.x, 0.75 if _focus else 0.0, 1.0 - exp(-6.0 * delta))
+	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	if stick.length() > 0.05:
+		yaw -= stick.x * stick_speed * delta
+		pitch = clampf(pitch - stick.y * stick_speed * 0.7 * delta * (-1.0 if Settings.invert_y else 1.0), min_pitch, max_pitch)
+
+	var target := _player.global_position + Vector3(0, height, 0)
+	if _player.state == Player.State.SITTING:
+		target.y -= 0.35
+	global_position = global_position.lerp(target, 1.0 - exp(-follow_sharpness * delta))
+	rotation = Vector3(0, deg_to_rad(yaw), 0)
+	pitch_node.rotation.x = deg_to_rad(pitch)
+	spring.spring_length = lerpf(spring.spring_length, _target_distance, 1.0 - exp(-10.0 * delta))
+	# Hide the character when the camera is pushed right up against it.
+	_player.visual.visible = spring.get_hit_length() > 0.75
+
+
+## Turn the camera towards something (or pass null to go back to normal).
+func focus_on(target: Node3D) -> void:
+	if target and _focus == null:
+		_saved_distance = _target_distance
+		_target_distance = 2.8
+	elif target == null and _focus:
+		_target_distance = _saved_distance
+	_focus = target
+
+
+## Yaw-only rotation: used to turn stick/WASD input into world directions.
+func get_flat_basis() -> Basis:
+	return Basis(Vector3.UP, deg_to_rad(yaw))
+
+
+func get_aim_direction() -> Vector3:
+	return -camera.global_basis.z

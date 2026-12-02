@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_light.tres" id="m1"]
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.5, 0.5, 0.5)
+
+[sub_resource type="BoxShape3D" id="s2"]
+size = Vector3(0.5, 0.5, 0.08)
+
+[sub_resource type="BoxMesh" id="seat"]
+material = ExtResource("m1")
+size = Vector3(0.5, 0.06, 0.5)
+
+[sub_resource type="BoxMesh" id="leg"]
+material = ExtResource("m1")
+size = Vector3(0.06, 0.45, 0.06)
+
+[sub_resource type="BoxMesh" id="back"]
+material = ExtResource("m1")
+size = Vector3(0.5, 0.5, 0.06)
+
+[node name="Chair" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 5.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.25, 0)
+shape = SubResource("s1")
+
+[node name="CollisionBack" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.73, 0.22)
+shape = SubResource("s2")
+
+[node name="Seat" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.46, 0)
+mesh = SubResource("seat")
+
+[node name="Leg1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.2, 0.22, -0.2)
+mesh = SubResource("leg")
+
+[node name="Leg2" type="MeshInstance3D" parent="."]
+position = Vector3(0.2, 0.22, -0.2)
+mesh = SubResource("leg")
+
+[node name="Leg3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.2, 0.22, 0.2)
+mesh = SubResource("leg")
+
+[node name="Leg4" type="MeshInstance3D" parent="."]
+position = Vector3(0.2, 0.22, 0.2)
+mesh = SubResource("leg")
+
+[node name="Back" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.73, 0.22)
+mesh = SubResource("back")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Chair"

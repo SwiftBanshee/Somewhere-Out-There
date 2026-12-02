@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/orange.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/white.tres" id="m2"]
+
+[sub_resource type="CylinderShape3D" id="s1"]
+height = 0.7
+radius = 0.2
+
+[sub_resource type="CylinderMesh" id="b1"]
+material = ExtResource("m1")
+top_radius = 0.03
+bottom_radius = 0.2
+height = 0.7
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="b2"]
+material = ExtResource("m2")
+top_radius = 0.105
+bottom_radius = 0.125
+height = 0.1
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="b3"]
+material = ExtResource("m1")
+size = Vector3(0.48, 0.05, 0.48)
+
+[node name="TrafficCone" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 1.5
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.35, 0)
+shape = SubResource("s1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.37, 0)
+mesh = SubResource("b1")
+
+[node name="Stripe" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.42, 0)
+mesh = SubResource("b2")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.025, 0)
+mesh = SubResource("b3")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Traffic Cone"

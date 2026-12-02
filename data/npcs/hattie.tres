@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "hattie"
+npc_name = "Hattie Bell"
+title = "the gardener"
+bio = "Grows apples and flowers, runs the market stall, keeps Otis in line."
+skin_color = Color(0.6, 0.42, 0.3, 1)
+shirt_color = Color(0.95, 0.78, 0.35, 1)
+pants_color = Color(0.3, 0.45, 0.32, 1)
+hair_color = Color(0.2, 0.14, 0.1, 1)
+hair_style = "hair"
+height = 0.95
+sociable = 0.7
+curious = 0.6
+lazy = 0.2
+grumpy = 0.15
+cheerful = 0.75
+home_building = "HouseB"
+work_kind = "stall_vendor"
+schedule = PackedStringArray("0-6 sleep", "6-9 garden:3 wander:1", "9-14 work", "14-18 garden:2 socialize:2 shop:1 sit:1", "18-21 socialize:2 sit:2", "21-24 sleep")
+walk_speed = 1.4
+relationships = {"gerald": 0.3, "juniper": 0.4, "mabel": 0.5, "otis": 0.9, "toby": 0.2}
+greeting_first = "Hello, love! Hattie Bell - I grow things. Apples, flowers, gossip. Help yourself to an apple from the stall, they're free for newcomers. And for everyone, actually. I'm terrible at business."
+greetings = PackedStringArray("Hello, love! Hungry? There's apples on the stall.", "Oh, hello! Mind the petunias.", "There you are! Otis was just asking about you.")
+about_me = "Otis and I have been married thirty years. He rings the bell, I grow the apples, and between us we keep this town ticking. Well. Ticking slowly."
+town_tips = PackedStringArray("If you're carrying an apple, give it to someone. Makes their day. Gerald pretends he doesn't like them. He does.", "The fountain water's fine for buckets. Not for drinking. Don't ask me how I know.", "Toby camps out by the lake trail. Lovely lad. Never seen him do a day's work in his life.")
+rumors = PackedStringArray("My apple trees always grow towards Lookout Hill. Every single one. Plants know things.", "Juniper says the cave behind the cabin hums. I say she should wear a scarf, it's damp in there.")
+rumors_late = PackedStringArray("Ever since that light went up, my flowers open at night. All of them. Facing the hill.")
+mutters = PackedStringArray("Grow, my darlings, grow.", "Apples! Lovely apples!", "Otis has left his cap somewhere again...")
+gift_reactions = {"apple": ["One of my own apples! Ha! You're a charmer.", 0.08, true]}

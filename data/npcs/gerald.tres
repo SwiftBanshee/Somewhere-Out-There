@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "gerald"
+npc_name = "Gerald Pike"
+title = "the old fisherman"
+bio = "Retired. Fishes every morning. Catches very little. Owns a garden gnome with a mind of its own."
+skin_color = Color(0.9, 0.72, 0.6, 1)
+shirt_color = Color(0.32, 0.45, 0.3, 1)
+pants_color = Color(0.35, 0.3, 0.22, 1)
+hair_color = Color(0.85, 0.85, 0.82, 1)
+hair_style = "hat"
+hat_color = Color(0.55, 0.5, 0.35, 1)
+beard = true
+height = 1.02
+build = 1.05
+sociable = 0.35
+curious = 0.3
+lazy = 0.6
+grumpy = 0.75
+cheerful = 0.3
+home_building = "HouseD"
+schedule = PackedStringArray("0-5.5 sleep", "5.5-11 fish", "11-13 sit@town:2 socialize:1 shop:1", "13-17 sit:3 garden:1 wander:1 socialize:1", "17-20 sit@lake:2 fish:2", "20-24 sleep")
+walk_speed = 1.1
+relationships = {"hattie": 0.3, "juniper": 0.1, "mabel": 0.5, "otis": 0.2, "toby": -0.4}
+greeting_first = "Hm? Oh. Hello. New, are you? Gerald. Gerald Pike. If you see a garden gnome about this high, wearing a red hat and a smug expression, it's mine."
+greetings = PackedStringArray("Hm. Hello.", "Oh, it's you. Fish aren't biting, before you ask.", "Morning. Or afternoon. They all blur together when you're retired.")
+about_me = "Forty years at the post office. Then Otis took over and now I fish. I'm terrible at it. I love it. Don't tell anyone that last part."
+town_tips = PackedStringArray("Best fishing's at the end of the dock. Second best is anywhere Toby Finch isn't.", "Sit on the lake bench a while. Just sit. You'd be amazed what you notice.", "If you hear humming at night, it's the stones on Lookout Hill. Don't go up there. Or do. I'm not your dad.")
+rumors = PackedStringArray("My gnome moves. I'm not mad. I put him by the roses, I turn round, he's by the well. Don't look at me like that.", "Saw lights over the hill when I was a lad. Saw them again last year. Nobody believes an old man.")
+rumors_late = PackedStringArray("That beam of light. I saw it from my bedroom window. Same colour as the lights I saw as a boy. Exactly the same.")
+mutters = PackedStringArray("Where's that blasted gnome...", "Fish. Fish fish fish.", "Back in my day, the bus stopped.")
+gift_reactions = {"gnome": ["LITTLE GERALD! Where have you BEEN? You had me worried sick. ...Thank you. Truly. I owe you one.", 0.4, false, "gnome_home"], "apple": ["An apple? Hm. Well. Thank you. That's... nice of you.", 0.1, true]}

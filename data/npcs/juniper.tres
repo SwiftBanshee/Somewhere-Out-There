@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "juniper"
+npc_name = "Juniper Hale"
+title = "the stargazer"
+bio = "Artist, night owl and Fernhollow's only believer in the lights. She's right, of course."
+skin_color = Color(0.98, 0.84, 0.72, 1)
+shirt_color = Color(0.35, 0.3, 0.6, 1)
+pants_color = Color(0.2, 0.2, 0.25, 1)
+hair_color = Color(0.85, 0.4, 0.2, 1)
+hair_style = "hair"
+height = 0.97
+build = 0.9
+sociable = 0.5
+curious = 1.0
+lazy = 0.3
+grumpy = 0.1
+cheerful = 0.6
+home_building = "HouseE"
+schedule = PackedStringArray("0-2 stargaze", "2-10 sleep", "10-14 wander:3 sit:1 shop:1 socialize:1", "14-19 wander:2 sit@lake:2 socialize:2", "19-24 stargaze")
+walk_speed = 1.6
+relationships = {"gerald": 0.1, "hattie": 0.4, "mabel": 0.3, "otis": 0.3, "toby": 0.6}
+greeting_first = "Oh. You're new. Have you seen them yet? The lights? ...Sorry. I'm Juniper. I paint, I watch the sky, and I am NOT crazy, whatever Mabel says."
+greetings = PackedStringArray("Hey! Seen anything in the sky lately?", "Oh, hi. Don't mind me, just thinking about the cosmos.", "You again! Good. You're the only one who listens.")
+about_me = "I came here to paint the hills. Then I saw the lights over Lookout Hill, and now I mostly paint those. Nobody buys them. That's fine. They're not for selling. They're evidence."
+town_tips = PackedStringArray("Go up Lookout Hill late at night. After midnight. The stones do something. Just go.", "If you see a light drifting over the hill, stare right at it. Don't blink. Trust me.", "R. left a journal page somewhere. I've looked everywhere. Have you looked behind the cabin?")
+rumors = PackedStringArray("The lights come back every year. Every year they come a little lower. I have charts.", "R. was my friend. R. understood. R. went up that hill to say hello to them. I think they said hello back.", "The radio at the cabin picks up a numbers station after midnight. Seven, four, one. Seven, four, one. What does it MEAN?")
+rumors_late = PackedStringArray("YOU lit the beacon, didn't you? I knew it. I KNEW it. Now we wait. They'll answer properly. They have to.", "I've been up the hill every night since the beam. It's waiting for something. Or someone.")
+mutters = PackedStringArray("Seven... four... one...", "Clear skies tonight. Good.", "I'm not crazy. I'm early.")
+gift_reactions = {"fragment": ["Where did you FIND that?! It's humming... It wants to go to the stones. I can feel it. Take it up the hill, after midnight. Please.", 0.25, false], "apple": ["Oh! Thanks. Space snack.", 0.08, true]}

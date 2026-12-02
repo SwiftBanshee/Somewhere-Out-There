@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood.tres" id="m1"]
+
+[sub_resource type="BoxMesh" id="top"]
+material = ExtResource("m1")
+size = Vector3(1.4, 0.08, 0.9)
+
+[sub_resource type="BoxMesh" id="leg"]
+material = ExtResource("m1")
+size = Vector3(0.08, 0.72, 0.08)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(1.4, 0.8, 0.9)
+
+[node name="Table" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.4, 0)
+shape = SubResource("s1")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.76, 0)
+mesh = SubResource("top")
+
+[node name="L1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.62, 0.36, -0.37)
+mesh = SubResource("leg")
+
+[node name="L2" type="MeshInstance3D" parent="."]
+position = Vector3(0.62, 0.36, -0.37)
+mesh = SubResource("leg")
+
+[node name="L3" type="MeshInstance3D" parent="."]
+position = Vector3(-0.62, 0.36, 0.37)
+mesh = SubResource("leg")
+
+[node name="L4" type="MeshInstance3D" parent="."]
+position = Vector3(0.62, 0.36, 0.37)
+mesh = SubResource("leg")

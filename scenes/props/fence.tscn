@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_light.tres" id="m1"]
+
+[sub_resource type="BoxMesh" id="post"]
+material = ExtResource("m1")
+size = Vector3(0.12, 1.0, 0.12)
+
+[sub_resource type="BoxMesh" id="rail"]
+material = ExtResource("m1")
+size = Vector3(3.0, 0.1, 0.05)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(3.0, 1.0, 0.15)
+
+[node name="Fence" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.5, 0)
+shape = SubResource("s1")
+
+[node name="Post1" type="MeshInstance3D" parent="."]
+position = Vector3(-1.45, 0.5, 0)
+mesh = SubResource("post")
+
+[node name="Post2" type="MeshInstance3D" parent="."]
+position = Vector3(1.45, 0.5, 0)
+mesh = SubResource("post")
+
+[node name="Rail1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.75, 0.05)
+mesh = SubResource("rail")
+
+[node name="Rail2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.4, 0.05)
+mesh = SubResource("rail")

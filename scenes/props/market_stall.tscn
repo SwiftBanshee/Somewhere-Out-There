@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_red.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cream.tres" id="m3"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_light.tres" id="m4"]
+
+[sub_resource type="BoxMesh" id="post"]
+material = ExtResource("m1")
+size = Vector3(0.1, 2.4, 0.1)
+
+[sub_resource type="BoxMesh" id="table"]
+material = ExtResource("m4")
+size = Vector3(2.4, 0.08, 1.0)
+
+[sub_resource type="BoxMesh" id="front"]
+material = ExtResource("m1")
+size = Vector3(2.4, 0.8, 0.05)
+
+[sub_resource type="BoxMesh" id="stripe_a"]
+material = ExtResource("m2")
+size = Vector3(0.4, 0.05, 1.5)
+
+[sub_resource type="BoxMesh" id="stripe_b"]
+material = ExtResource("m3")
+size = Vector3(0.4, 0.05, 1.5)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(2.4, 0.9, 1.0)
+
+[node name="MarketStall" type="StaticBody3D" groups=["scatter_blocker"]]
+metadata/blocker_radius = 2.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.45, 0)
+shape = SubResource("s1")
+
+[node name="P1" type="MeshInstance3D" parent="."]
+position = Vector3(-1.15, 1.2, -0.45)
+mesh = SubResource("post")
+
+[node name="P2" type="MeshInstance3D" parent="."]
+position = Vector3(1.15, 1.2, -0.45)
+mesh = SubResource("post")
+
+[node name="P3" type="MeshInstance3D" parent="."]
+position = Vector3(-1.15, 1.0, 0.45)
+mesh = SubResource("post")
+
+[node name="P4" type="MeshInstance3D" parent="."]
+position = Vector3(1.15, 1.0, 0.45)
+mesh = SubResource("post")
+
+[node name="Table" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.88, 0)
+mesh = SubResource("table")
+
+[node name="Front" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.45, 0.48)
+mesh = SubResource("front")
+
+[node name="Canopy" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.97, 0.24, 0, -0.24, 0.97, 0, 2.3, 0.1)
+
+[node name="S1" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-1.0, 0, 0)
+mesh = SubResource("stripe_a")
+
+[node name="S2" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.6, 0, 0)
+mesh = SubResource("stripe_b")
+
+[node name="S3" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(-0.2, 0, 0)
+mesh = SubResource("stripe_a")
+
+[node name="S4" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.2, 0, 0)
+mesh = SubResource("stripe_b")
+
+[node name="S5" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(0.6, 0, 0)
+mesh = SubResource("stripe_a")
+
+[node name="S6" type="MeshInstance3D" parent="Canopy"]
+position = Vector3(1.0, 0, 0)
+mesh = SubResource("stripe_b")
