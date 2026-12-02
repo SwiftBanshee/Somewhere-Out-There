@@ -1,25 +1,38 @@
 class_name Interactor
 extends Node
 ## Finds what the player is aiming at, shows the prompt, and handles
-## picking up / carrying / dropping / throwing objects.
+## everything to do with holding objects:
+##   carry / drop / throw            (E, hold & release Left Mouse)
+##   rotate / tip over while held    (R, G)
+##   precise placing                 (hold Right Mouse, release to place)
+##   use the held item               (F - cast a rod, pour a bucket...)
+##   drag heavy furniture            (E on something too heavy to lift)
 
 signal prompt_changed(text: String)
 signal charge_changed(value: float)  ## 0..1 while charging a throw, -1 when hidden.
 
 @export var reach := 3.2
+@export var place_reach := 4.0
 @export var hold_strength := 14.0
 @export var min_throw_speed := 5.0
 @export var max_throw_speed := 19.0
 @export var charge_time := 0.8
+@export var drag_strength := 9.0
 
 var player: Player
 var focused: Interactable = null
 var carried: Carryable = null
+var dragged: Carryable = null
 
 var _charging := false
 var _charge := 0.0
 var _prompt := ""
 var _saved_damp := 0.0
+var _yaw_offset := 0.0   ## Held object's turn relative to the camera (R).
+var _tilt := 0.0         ## Held object tipped on its side (G).
+var _placing := false
+var _place_ok := false
+var _place_pos := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -30,20 +43,29 @@ func is_carrying() -> bool:
 	return carried != null and is_instance_valid(carried) and is_instance_valid(carried.get_body())
 
 
+func is_dragging() -> bool:
+	return dragged != null and is_instance_valid(dragged) and is_instance_valid(dragged.get_body())
+
+
 func carried_body() -> RigidBody3D:
 	return carried.get_rigid_body() if is_carrying() else null
 
 
 func is_carrying_heavy() -> bool:
-	return is_carrying() and carried_body().mass > 15.0
+	return is_dragging() or (is_carrying() and carried_body().mass > 15.0)
 
 
 func _physics_process(delta: float) -> void:
 	if carried != null and not is_carrying():
 		_release()  # carried object was destroyed (e.g. thrown down a well)
+	if dragged != null and not is_dragging():
+		stop_drag()
 	if is_carrying():
-		_update_carry()
-		focused = _scan_receiver() if is_carrying() and not EventBus.input_locked else null
+		_update_carry(delta)
+		focused = _scan_receiver() if is_carrying() and not EventBus.input_locked and not _placing else null
+	elif is_dragging():
+		_update_drag()
+		focused = null
 	elif player.state == Player.State.NORMAL and not EventBus.input_locked:
 		focused = _scan()
 	else:
@@ -54,10 +76,12 @@ func _physics_process(delta: float) -> void:
 	_update_prompt()
 
 
-func _raycast() -> Dictionary:
+func _raycast(max_reach := -1.0) -> Dictionary:
+	if max_reach < 0.0:
+		max_reach = reach
 	var cam := player.camera_rig.camera
 	var from := cam.global_position
-	var to := from + player.camera_rig.get_aim_direction() * (player.camera_rig.spring.get_hit_length() + reach + 0.5)
+	var to := from + player.camera_rig.get_aim_direction() * (player.camera_rig.spring.get_hit_length() + max_reach + 0.5)
 	var exclude: Array[RID] = [player.get_rid()]
 	if is_carrying():
 		exclude.append(carried_body().get_rid())
@@ -66,7 +90,7 @@ func _raycast() -> Dictionary:
 	if hit.is_empty():
 		return {}
 	var hit_pos: Vector3 = hit["position"]
-	if hit_pos.distance_to(player.global_position + Vector3(0, 1.0, 0)) > reach + 0.4:
+	if hit_pos.distance_to(player.global_position + Vector3(0, 1.0, 0)) > max_reach + 0.4:
 		return {}
 	return hit
 
@@ -95,13 +119,18 @@ func _update_prompt() -> void:
 		text = ""
 	elif player.state == Player.State.SITTING:
 		text = "[E] Stand up"
+	elif is_dragging():
+		text = "[E] Let go of %s" % dragged.display_name
+	elif is_carrying() and _placing:
+		text = "[Release Right Mouse] Place here    [R] Turn  [G] Tip over" if _place_ok else "Can't place it there"
 	elif is_carrying() and focused:
 		text = "[E] " + focused.get_item_prompt(carried) + "    [Hold Left Mouse] Throw"
 	elif is_carrying():
-		text = "[E] Drop    [Hold Left Mouse] Throw" if carried.throwable else "[E] Drop"
+		text = "[E] Drop   [Hold LMB] Throw   [Hold RMB] Place   [R] Turn"
+		if carried.get_body().has_method("on_use"):
+			text = "[F] %s   " % carried.use_hint + text
 	elif focused:
-		var p := focused.get_prompt(player)
-		text = p if p.contains("too heavy") else "[E] " + p
+		text = "[E] " + focused.get_prompt(player)
 	if text != _prompt:
 		_prompt = text
 		prompt_changed.emit(text)
@@ -113,18 +142,41 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		if player.state == Player.State.SITTING:
 			player.stand_up()
-		elif is_carrying() and focused:
+		elif is_dragging():
+			stop_drag()
+		elif is_carrying() and focused and not _placing:
 			focused.use_item(player, carried)
 		elif is_carrying():
 			drop()
 		elif focused:
 			focused.interact(player)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("throw") and is_carrying() and carried.throwable:
+	elif not is_carrying():
+		return
+	elif event.is_action_pressed("throw") and carried.throwable and not _placing:
 		_charging = true
 		_charge = 0.0
 	elif event.is_action_released("throw") and _charging:
 		throw_carried(_charge)
+	elif event.is_action_pressed("place_item"):
+		_placing = true
+		_charging = false
+		charge_changed.emit(-1.0)
+	elif event.is_action_released("place_item") and _placing:
+		_placing = false
+		if _place_ok:
+			place_carried(_place_pos)
+	elif event.is_action_pressed("rotate_item"):
+		_yaw_offset += PI / 4.0
+		SoundBank.play("click", null, -14.0, 1.4)
+	elif event.is_action_pressed("tilt_item"):
+		_tilt = 0.0 if _tilt != 0.0 else PI / 2.0
+		SoundBank.play("click", null, -14.0, 1.2)
+	elif event.is_action_pressed("use_item"):
+		var b := carried_body()
+		if b.has_method("on_use"):
+			b.on_use(player)
+		get_viewport().set_input_as_handled()
 
 
 # --- Carrying --------------------------------------------------------------
@@ -135,6 +187,13 @@ func pick_up(c: Carryable) -> void:
 	var b := c.get_rigid_body()
 	if b == null:
 		return
+	# Items stored in drawers/chests are frozen children of the container:
+	# free them into the world when taken.
+	if b.freeze:
+		b.freeze = false
+		var scene := get_tree().current_scene
+		if b.get_parent() != scene:
+			b.reparent(scene, true)
 	carried = c
 	c.carrier = player
 	b.add_collision_exception_with(player)
@@ -142,22 +201,95 @@ func pick_up(c: Carryable) -> void:
 	_saved_damp = b.angular_damp
 	b.angular_damp = 8.0
 	b.sleeping = false
+	_yaw_offset = b.global_rotation.y - deg_to_rad(player.camera_rig.yaw)
+	_yaw_offset = snappedf(_yaw_offset, PI / 4.0)
+	_tilt = 0.0
 	c.picked_up.emit(player)
 	SoundBank.play("pickup", null, -6.0)
 
 
-func _update_carry() -> void:
+func _target_basis() -> Basis:
+	return Basis(Vector3.UP, deg_to_rad(player.camera_rig.yaw) + _yaw_offset) * Basis(Vector3.RIGHT, _tilt)
+
+
+func _update_carry(_delta: float) -> void:
 	var b := carried_body()
-	var aim := player.camera_rig.get_aim_direction()
-	var flat := Vector3(aim.x, 0, aim.z).normalized()
-	var target := player.global_position + Vector3(0, 1.15 + clampf(aim.y, -0.5, 0.8), 0) + flat * carried.hold_distance
+	var target: Vector3
+	if _placing:
+		_update_place_target(b)
+		target = _place_pos if _place_ok else _hold_point()
+	else:
+		target = _hold_point()
 	var to := target - b.global_position
-	if to.length() > 2.8:
+	if to.length() > (place_reach + 1.5 if _placing else 2.8):
 		drop()  # snagged on something
 		return
 	var v := player.velocity + to * hold_strength
 	b.linear_velocity = v.limit_length(25.0)
-	b.angular_velocity = b.angular_velocity.lerp(Vector3.ZERO, 0.2)
+	_steer_rotation(b, _target_basis())
+
+
+func _hold_point() -> Vector3:
+	var aim := player.camera_rig.get_aim_direction()
+	var flat := Vector3(aim.x, 0, aim.z).normalized()
+	return player.global_position + Vector3(0, 1.15 + clampf(aim.y, -0.5, 0.8), 0) + flat * carried.hold_distance
+
+
+## Turns a physics body smoothly towards a target orientation.
+func _steer_rotation(b: RigidBody3D, target: Basis) -> void:
+	var cur := b.global_basis.orthonormalized().get_rotation_quaternion()
+	var diff := target.get_rotation_quaternion() * cur.inverse()
+	if diff.w < 0.0:
+		diff = -diff
+	var angle := 2.0 * acos(clampf(diff.w, -1.0, 1.0))
+	var axis := Vector3(diff.x, diff.y, diff.z)
+	if axis.length() < 0.0001 or angle < 0.001:
+		b.angular_velocity = Vector3.ZERO
+	else:
+		b.angular_velocity = (axis.normalized() * angle * 10.0).limit_length(14.0)
+
+
+## Where would the held object sit if placed where we're aiming?
+func _update_place_target(b: RigidBody3D) -> void:
+	var hit := _raycast(place_reach)
+	_place_ok = false
+	if hit.is_empty():
+		return
+	var n: Vector3 = hit["normal"]
+	if n.y < 0.55:
+		return  # walls and steep slopes: no
+	var bottom := _lowest_point_offset(b, _target_basis())
+	_place_pos = (hit["position"] as Vector3) + Vector3(0, -bottom + 0.015, 0)
+	_place_ok = true
+
+
+## How far below its origin the body's collision shapes reach, when rotated by `basis`.
+func _lowest_point_offset(b: RigidBody3D, basis: Basis) -> float:
+	var lowest := 0.0
+	var any := false
+	for c in b.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape:
+			var cs := c as CollisionShape3D
+			var aabb := cs.shape.get_debug_mesh().get_aabb()
+			for i in 8:
+				var corner := aabb.get_endpoint(i)
+				var y := (basis * (cs.transform * corner)).y
+				if not any or y < lowest:
+					lowest = y
+					any = true
+	return lowest
+
+
+## Put the held object down exactly at `pos`, upright and still.
+func place_carried(pos: Vector3) -> void:
+	if not is_carrying():
+		return
+	var b := carried_body()
+	b.global_transform = Transform3D(_target_basis(), pos)
+	b.linear_velocity = Vector3.ZERO
+	b.angular_velocity = Vector3.ZERO
+	SoundBank.play("thud", pos, -10.0, 1.4)
+	_release()
 
 
 func drop() -> void:
@@ -188,6 +320,7 @@ func _release() -> void:
 		carried.dropped.emit(player)
 	carried = null
 	_charging = false
+	_placing = false
 	charge_changed.emit(-1.0)
 	if b and is_instance_valid(b):
 		b.angular_damp = _saved_damp
@@ -200,3 +333,43 @@ func _release() -> void:
 				body.remove_collision_exception_with(player)
 				player.remove_collision_exception_with(body)
 		)
+
+
+# --- Dragging heavy things --------------------------------------------------
+
+func start_drag(c: Carryable) -> void:
+	if is_carrying() or is_dragging():
+		return
+	dragged = c
+	c.carrier = player
+	var b := c.get_rigid_body()
+	b.sleeping = false
+	_saved_damp = b.angular_damp
+	b.angular_damp = 6.0
+	SoundBank.play("door", b.global_position, -6.0, 0.6)
+
+
+func _update_drag() -> void:
+	var b := dragged.get_rigid_body()
+	var aim := player.camera_rig.get_flat_basis() * Vector3.FORWARD
+	var gap := dragged.hold_distance + 0.4
+	var target := player.global_position + aim * gap
+	var to := target - b.global_position
+	to.y = 0.0
+	if to.length() > 3.5:
+		stop_drag()
+		return
+	var desired := to * drag_strength * 0.4 + Vector3(player.velocity.x, 0, player.velocity.z)
+	var dv := desired - Vector3(b.linear_velocity.x, 0, b.linear_velocity.z)
+	b.apply_central_impulse(dv * b.mass * 0.15)
+	b.angular_velocity.x *= 0.5
+	b.angular_velocity.z *= 0.5
+
+
+func stop_drag() -> void:
+	if dragged and is_instance_valid(dragged):
+		dragged.carrier = null
+		var b := dragged.get_rigid_body()
+		if b:
+			b.angular_damp = _saved_damp
+	dragged = null

@@ -8,6 +8,11 @@ func _ready() -> void:
 	pool.body_entered.connect(_on_body_entered)
 
 
+## Controlled by the fountain valve (a Switch).
+func on_switch(on: bool) -> void:
+	($Jet as GPUParticles3D).emitting = on
+
+
 func on_item_used(_by: Node, item: Carryable, _receiver: ItemReceiver) -> void:
 	item.become("bucket_water", "Bucket of Water", "Water")
 	SoundBank.play("splash", global_position, -6.0, 1.3)

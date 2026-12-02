@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/black.tres" id="m2"]
+
+[sub_resource type="StandardMaterial3D" id="scales"]
+albedo_color = Color(0.55, 0.68, 0.72, 1)
+roughness = 0.3
+metallic = 0.3
+
+[sub_resource type="SphereMesh" id="body"]
+material = SubResource("scales")
+radius = 0.12
+height = 0.24
+radial_segments = 8
+rings = 4
+
+[sub_resource type="PrismMesh" id="tail"]
+material = SubResource("scales")
+size = Vector3(0.18, 0.14, 0.03)
+
+[sub_resource type="SphereMesh" id="eye"]
+material = ExtResource("m2")
+radius = 0.015
+height = 0.03
+radial_segments = 4
+rings = 2
+
+[sub_resource type="CapsuleShape3D" id="s1"]
+radius = 0.08
+height = 0.5
+
+[node name="Fish" type="RigidBody3D" groups=["fish"]]
+collision_layer = 4
+collision_mask = 7
+mass = 1.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("s1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.8, 0, 0, 0, 0.8, 0, 0, 0, 0.45, 0, 0, 0)
+mesh = SubResource("body")
+
+[node name="Tail" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.27, 0, 0)
+mesh = SubResource("tail")
+
+[node name="Eye" type="MeshInstance3D" parent="."]
+position = Vector3(0.15, 0.03, 0.05)
+mesh = SubResource("eye")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Fish"
+hold_distance = 1.0
+impact_sound = "plip"
+item_id = "fish"
+floats = false

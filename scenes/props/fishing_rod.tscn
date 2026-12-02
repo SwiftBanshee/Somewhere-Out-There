@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/fishing_rod.gd" id="c_rod"]
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/metal_dark.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_red.tres" id="m3"]
+
+[sub_resource type="CylinderMesh" id="pole"]
+material = ExtResource("m1")
+top_radius = 0.012
+bottom_radius = 0.025
+height = 1.0
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="reel"]
+material = ExtResource("m2")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.04
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="grip"]
+material = ExtResource("m3")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.2
+radial_segments = 6
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(1.0, 0.08, 0.08)
+
+[node name="FishingRod" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.8
+script = ExtResource("c_rod")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Pole" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("pole")
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.38, 0, 0)
+mesh = SubResource("grip")
+
+[node name="Reel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.25, -0.04, 0)
+mesh = SubResource("reel")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Fishing Rod"
+hold_distance = 1.0
+impact_sound = "click"
+item_id = "fishing_rod"
+use_hint = "Cast / reel in"

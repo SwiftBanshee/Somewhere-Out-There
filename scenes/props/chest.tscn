@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/openable.gd" id="c_open"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/metal_dark.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m3"]
+
+[sub_resource type="BoxMesh" id="side_x"]
+material = ExtResource("m1")
+size = Vector3(1.2, 0.5, 0.06)
+
+[sub_resource type="BoxMesh" id="side_z"]
+material = ExtResource("m1")
+size = Vector3(0.06, 0.5, 0.6)
+
+[sub_resource type="BoxMesh" id="bottom"]
+material = ExtResource("m3")
+size = Vector3(1.2, 0.06, 0.6)
+
+[sub_resource type="BoxMesh" id="lid"]
+material = ExtResource("m1")
+size = Vector3(1.24, 0.1, 0.64)
+
+[sub_resource type="BoxMesh" id="band"]
+material = ExtResource("m2")
+size = Vector3(0.08, 0.12, 0.66)
+
+[sub_resource type="BoxMesh" id="lock"]
+material = ExtResource("m2")
+size = Vector3(0.12, 0.14, 0.04)
+
+[sub_resource type="BoxShape3D" id="s_x"]
+size = Vector3(1.2, 0.5, 0.06)
+
+[sub_resource type="BoxShape3D" id="s_z"]
+size = Vector3(0.06, 0.5, 0.6)
+
+[sub_resource type="BoxShape3D" id="s_bottom"]
+size = Vector3(1.2, 0.06, 0.6)
+
+[sub_resource type="BoxShape3D" id="s_lid"]
+size = Vector3(1.24, 0.1, 0.64)
+
+[node name="Chest" type="StaticBody3D"]
+
+[node name="ShapeFront" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.25, 0.27)
+shape = SubResource("s_x")
+
+[node name="ShapeBack" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.25, -0.27)
+shape = SubResource("s_x")
+
+[node name="ShapeL" type="CollisionShape3D" parent="."]
+position = Vector3(-0.57, 0.25, 0)
+shape = SubResource("s_z")
+
+[node name="ShapeR" type="CollisionShape3D" parent="."]
+position = Vector3(0.57, 0.25, 0)
+shape = SubResource("s_z")
+
+[node name="ShapeBottom" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.03, 0)
+shape = SubResource("s_bottom")
+
+[node name="Front" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.25, 0.27)
+mesh = SubResource("side_x")
+
+[node name="Back" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.25, -0.27)
+mesh = SubResource("side_x")
+
+[node name="SideL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.57, 0.25, 0)
+mesh = SubResource("side_z")
+
+[node name="SideR" type="MeshInstance3D" parent="."]
+position = Vector3(0.57, 0.25, 0)
+mesh = SubResource("side_z")
+
+[node name="Bottom" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.03, 0)
+mesh = SubResource("bottom")
+
+[node name="Lock" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.38, 0.31)
+mesh = SubResource("lock")
+
+[node name="Lid" type="AnimatableBody3D" parent="."]
+position = Vector3(0, 0.5, -0.3)
+sync_to_physics = false
+
+[node name="Mesh" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0, 0.05, 0.3)
+mesh = SubResource("lid")
+
+[node name="BandL" type="MeshInstance3D" parent="Lid"]
+position = Vector3(-0.4, 0.05, 0.3)
+mesh = SubResource("band")
+
+[node name="BandR" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0.4, 0.05, 0.3)
+mesh = SubResource("band")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Lid"]
+position = Vector3(0, 0.05, 0.3)
+shape = SubResource("s_lid")
+
+[node name="Openable" type="Node" parent="Lid"]
+script = ExtResource("c_open")
+display_name = "Chest"
+open_rotation_degrees = Vector3(-105, 0, 0)
+
+[node name="Contents" type="Node3D" parent="."]

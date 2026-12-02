@@ -32,4 +32,4 @@ town_tips = PackedStringArray("If you throw firewood on my campfire, it really r
 rumors = PackedStringArray("I wrote in the campsite logbook about the lights. Then I tore the pages out. I didn't like what I'd written. Didn't like what I'd seen.", "Something hovered over Lookout Hill for ten whole minutes one night. Not a star. Not a plane. Juniper believes me. Nobody else does.")
 rumors_late = PackedStringArray("Since the beam, the campfire burns green sometimes. Just for a second. I've decided that's fine.")
 mutters = PackedStringArray("Five more minutes...", "Is it nap o'clock? It's always nap o'clock.", "*yawn*")
-gift_reactions = {"firewood": ["Firewood! You absolute legend. I'll save it for tonight.", 0.12, true], "apple": ["Ooh, snack. Cheers.", 0.08, true]}
+gift_reactions = {"firewood": ["Firewood! You absolute legend. I'll save it for tonight.", 0.12, true], "apple": ["Ooh, snack. Cheers.", 0.08, true], "boot": ["MY BOOT! I lost that in the lake two summers ago! Legend. Absolute legend.", 0.25, true]}

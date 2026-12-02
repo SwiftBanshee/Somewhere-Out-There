@@ -36,6 +36,7 @@ func _ready() -> void:
 	_streams["step_gravel"] = _wav(_concat([_noise_burst(0.03, 0.7, false, 0.3), _noise_burst(0.07, 0.55, true, 0.25)]))
 	_streams["step_wood"] = _wav(_thud(190.0, 140.0, 0.09))
 	_streams["step_water"] = _wav(_noise_burst(0.16, 0.35, true, 0.3))
+	_streams["smash"] = _wav(_smash())
 	_streams["hum"] = _wav(_hum_loop(), true)
 	_streams["wind"] = _wav(_wind_loop(), true)
 	_streams["crickets"] = _wav(_cricket_loop(), true)
@@ -237,6 +238,28 @@ func _quack() -> PackedFloat32Array:
 		var sq := 1.0 if sin(phase) > 0.0 else -1.0
 		y += 0.35 * (sq - y)
 		out[i] = y * sin(PI * t / dur) * 0.25
+	return out
+
+
+## Pottery breaking: a sharp crack of noise plus a few tinkly bits.
+func _smash() -> PackedFloat32Array:
+	var dur := 0.6
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var y := 0.0
+	var tinkles: Array = []
+	for i in 5:
+		tinkles.append([_rng.randf_range(0.02, 0.35), _rng.randf_range(2500.0, 5000.0)])
+	for i in n:
+		var t := float(i) / RATE
+		y += 0.8 * (_rng.randf_range(-1.0, 1.0) - y)
+		var s := y * exp(-t * 18.0) * 0.6
+		for tk in tinkles:
+			var st: float = tk[0]
+			if t > st:
+				s += sin(TAU * float(tk[1]) * (t - st)) * exp(-(t - st) * 40.0) * 0.12
+		out[i] = s
 	return out
 
 

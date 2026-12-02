@@ -36,6 +36,12 @@ const SECRETS := {
 	"generous": {"title": "Thoughtful", "hint": "Villagers appreciate a little gift."},
 	"gnome_home": {"title": "Gnome Sweet Gnome", "hint": "Someone in town is missing a gnome."},
 	"rude": {"title": "Not Very Neighbourly", "hint": "Villagers do not enjoy being hit with things."},
+	"last_stop": {"title": "Last Stop", "hint": "Something is jammed shut at the old farm. Maybe there's another way in."},
+	"angler": {"title": "Gone Fishing", "hint": "Somebody left a fishing rod somewhere safe."},
+	"fashion": {"title": "Fashion Catch", "hint": "Not everything in the lake is a fish."},
+	"chef": {"title": "Campfire Chef", "hint": "Some things taste better roasted."},
+	"soaked": {"title": "Making a Splash", "hint": "Buckets can be poured. On anything. Or anyone."},
+	"oops": {"title": "Oops", "hint": "Some things are more fragile than they look."},
 }
 
 var found: Dictionary = {}      ## secret id -> true

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="Script" path="res://scripts/props/bucket.gd" id="c_bucket"]
 [ext_resource type="StandardMaterial3D" path="res://assets/materials/metal_dark.tres" id="m1"]
 [ext_resource type="Material" path="res://assets/materials/water.tres" id="m2"]
 
@@ -26,6 +27,7 @@ radial_segments = 10
 collision_layer = 4
 collision_mask = 7
 mass = 2.0
+script = ExtResource("c_bucket")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("s1")
@@ -37,6 +39,7 @@ mesh = SubResource("b1")
 script = ExtResource("c_carry")
 display_name = "Bucket"
 item_id = "bucket"
+use_hint = "Pour out"
 
 [node name="Water" type="MeshInstance3D" parent="."]
 visible = false

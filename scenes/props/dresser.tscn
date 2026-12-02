@@ -1,0 +1,145 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/openable.gd" id="c_open"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_light.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_yellow.tres" id="m3"]
+
+[sub_resource type="BoxMesh" id="side"]
+material = ExtResource("m1")
+size = Vector3(0.05, 0.9, 0.5)
+
+[sub_resource type="BoxMesh" id="top"]
+material = ExtResource("m1")
+size = Vector3(1.1, 0.05, 0.54)
+
+[sub_resource type="BoxMesh" id="back"]
+material = ExtResource("m1")
+size = Vector3(1.0, 0.9, 0.04)
+
+[sub_resource type="BoxMesh" id="front"]
+material = ExtResource("m2")
+size = Vector3(0.98, 0.36, 0.04)
+
+[sub_resource type="BoxMesh" id="knob"]
+material = ExtResource("m3")
+size = Vector3(0.12, 0.05, 0.05)
+
+[sub_resource type="BoxMesh" id="dbase"]
+material = ExtResource("m2")
+size = Vector3(0.9, 0.03, 0.44)
+
+[sub_resource type="BoxShape3D" id="s_side"]
+size = Vector3(0.05, 0.9, 0.5)
+
+[sub_resource type="BoxShape3D" id="s_top"]
+size = Vector3(1.1, 0.05, 0.54)
+
+[sub_resource type="BoxShape3D" id="s_back"]
+size = Vector3(1.0, 0.9, 0.04)
+
+[sub_resource type="BoxShape3D" id="s_front"]
+size = Vector3(0.98, 0.36, 0.04)
+
+[sub_resource type="BoxShape3D" id="s_dbase"]
+size = Vector3(0.9, 0.03, 0.44)
+
+[node name="Dresser" type="StaticBody3D"]
+
+[node name="SideL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.52, 0.45, 0)
+mesh = SubResource("side")
+
+[node name="SideR" type="MeshInstance3D" parent="."]
+position = Vector3(0.52, 0.45, 0)
+mesh = SubResource("side")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.92, 0)
+mesh = SubResource("top")
+
+[node name="Back" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.45, -0.23)
+mesh = SubResource("back")
+
+[node name="ShapeL" type="CollisionShape3D" parent="."]
+position = Vector3(-0.52, 0.45, 0)
+shape = SubResource("s_side")
+
+[node name="ShapeR" type="CollisionShape3D" parent="."]
+position = Vector3(0.52, 0.45, 0)
+shape = SubResource("s_side")
+
+[node name="ShapeTop" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.92, 0)
+shape = SubResource("s_top")
+
+[node name="ShapeBack" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.45, -0.23)
+shape = SubResource("s_back")
+[node name="DrawerTop" type="AnimatableBody3D" parent="."]
+position = Vector3(0, 0.66, 0)
+sync_to_physics = false
+
+[node name="Front" type="MeshInstance3D" parent="DrawerTop"]
+position = Vector3(0, 0, 0.24)
+mesh = SubResource("front")
+
+[node name="Knob" type="MeshInstance3D" parent="DrawerTop"]
+position = Vector3(0, 0, 0.28)
+mesh = SubResource("knob")
+
+[node name="Base" type="MeshInstance3D" parent="DrawerTop"]
+position = Vector3(0, -0.13, 0)
+mesh = SubResource("dbase")
+
+[node name="FrontShape" type="CollisionShape3D" parent="DrawerTop"]
+position = Vector3(0, 0, 0.24)
+shape = SubResource("s_front")
+
+[node name="BaseShape" type="CollisionShape3D" parent="DrawerTop"]
+position = Vector3(0, -0.13, 0)
+shape = SubResource("s_dbase")
+
+[node name="Openable" type="Node" parent="DrawerTop"]
+script = ExtResource("c_open")
+display_name = "Drawer"
+open_rotation_degrees = Vector3(0, 0, 0)
+open_offset = Vector3(0, 0, 0.38)
+open_sound = "click"
+
+[node name="Contents" type="Node3D" parent="DrawerTop"]
+position = Vector3(0, -0.09, 0)
+[node name="DrawerBottom" type="AnimatableBody3D" parent="."]
+position = Vector3(0, 0.24, 0)
+sync_to_physics = false
+
+[node name="Front" type="MeshInstance3D" parent="DrawerBottom"]
+position = Vector3(0, 0, 0.24)
+mesh = SubResource("front")
+
+[node name="Knob" type="MeshInstance3D" parent="DrawerBottom"]
+position = Vector3(0, 0, 0.28)
+mesh = SubResource("knob")
+
+[node name="Base" type="MeshInstance3D" parent="DrawerBottom"]
+position = Vector3(0, -0.13, 0)
+mesh = SubResource("dbase")
+
+[node name="FrontShape" type="CollisionShape3D" parent="DrawerBottom"]
+position = Vector3(0, 0, 0.24)
+shape = SubResource("s_front")
+
+[node name="BaseShape" type="CollisionShape3D" parent="DrawerBottom"]
+position = Vector3(0, -0.13, 0)
+shape = SubResource("s_dbase")
+
+[node name="Openable" type="Node" parent="DrawerBottom"]
+script = ExtResource("c_open")
+display_name = "Drawer"
+open_rotation_degrees = Vector3(0, 0, 0)
+open_offset = Vector3(0, 0, 0.38)
+open_sound = "click"
+
+[node name="Contents" type="Node3D" parent="DrawerBottom"]
+position = Vector3(0, -0.09, 0)

@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/readable.gd" id="c_read"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_yellow.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/black.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/glass.tres" id="m3"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/white.tres" id="m4"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_green.tres" id="m5"]
+
+[sub_resource type="BoxMesh" id="body"]
+material = ExtResource("m1")
+size = Vector3(7.0, 2.2, 2.3)
+
+[sub_resource type="BoxMesh" id="stripe"]
+material = ExtResource("m5")
+size = Vector3(7.02, 0.3, 2.32)
+
+[sub_resource type="BoxMesh" id="windows"]
+material = ExtResource("m3")
+size = Vector3(5.6, 0.7, 2.34)
+
+[sub_resource type="BoxMesh" id="windshield"]
+material = ExtResource("m3")
+size = Vector3(0.04, 0.8, 1.9)
+
+[sub_resource type="CylinderMesh" id="wheel"]
+material = ExtResource("m2")
+top_radius = 0.45
+bottom_radius = 0.45
+height = 0.3
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="sign"]
+material = ExtResource("m2")
+size = Vector3(0.05, 0.35, 1.6)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(7.0, 2.7, 2.3)
+
+[node name="OldBus" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.45, 0)
+shape = SubResource("s1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.55, 0)
+mesh = SubResource("body")
+
+[node name="Stripe" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.0, 0)
+mesh = SubResource("stripe")
+
+[node name="Windows" type="MeshInstance3D" parent="."]
+position = Vector3(-0.4, 2.05, 0)
+mesh = SubResource("windows")
+
+[node name="Windshield" type="MeshInstance3D" parent="."]
+position = Vector3(3.51, 2.0, 0)
+mesh = SubResource("windshield")
+
+[node name="SignBoard" type="MeshInstance3D" parent="."]
+position = Vector3(3.53, 2.55, 0)
+mesh = SubResource("sign")
+
+[node name="SignText" type="Label3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.57, 2.55, 0)
+pixel_size = 0.004
+modulate = Color(1, 0.7, 0.2, 1)
+outline_size = 0
+font_size = 56
+text = "SOMEWHERE OUT THERE"
+
+[node name="W1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 2.4, 0.45, 1.05)
+mesh = SubResource("wheel")
+
+[node name="W2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -2.4, 0.45, 1.05)
+mesh = SubResource("wheel")
+
+[node name="W3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 2.4, 0.45, -1.05)
+mesh = SubResource("wheel")
+
+[node name="W4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -2.4, 0.45, -1.05)
+mesh = SubResource("wheel")
+
+[node name="Readable" type="Node" parent="."]
+script = ExtResource("c_read")
+display_name = "Old Bus"
+action_text = "Look at"
+secret_id = "last_stop"
+title = "The bus"
+text = "It's the bus. YOUR bus - the one you arrived on. You'd know that dent anywhere.\n\nThe engine is stone cold, as if it's been parked here for years. Dust on the seats. A spider has moved in.\n\nThe destination board still reads: SOMEWHERE OUT THERE.\n\nThe barn door is barely wide enough for a person. You have no idea how a bus got in here.\n\nTaped to the driver's window is a note:\n'Last stop. Everybody off. - D.'"

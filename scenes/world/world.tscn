@@ -59,6 +59,17 @@
 [ext_resource type="PackedScene" path="res://scenes/props/notice_board.tscn" id="p_notice_board"]
 [ext_resource type="PackedScene" path="res://scenes/props/strange_fragment.tscn" id="p_strange_fragment"]
 [ext_resource type="Script" path="res://scripts/world/cave.gd" id="s_cave"]
+[ext_resource type="PackedScene" path="res://scenes/props/chest.tscn" id="p_chest"]
+[ext_resource type="PackedScene" path="res://scenes/props/dresser.tscn" id="p_dresser"]
+[ext_resource type="PackedScene" path="res://scenes/props/cupboard.tscn" id="p_cupboard"]
+[ext_resource type="PackedScene" path="res://scenes/props/lever.tscn" id="p_lever"]
+[ext_resource type="PackedScene" path="res://scenes/props/valve.tscn" id="p_valve"]
+[ext_resource type="PackedScene" path="res://scenes/props/old_bus.tscn" id="p_old_bus"]
+[ext_resource type="PackedScene" path="res://scenes/props/fishing_rod.tscn" id="p_fishing_rod"]
+[ext_resource type="PackedScene" path="res://scenes/props/clay_pot.tscn" id="p_clay_pot"]
+[ext_resource type="PackedScene" path="res://scenes/props/clay_pot_secret.tscn" id="p_clay_pot_secret"]
+[ext_resource type="PackedScene" path="res://scenes/props/piano.tscn" id="p_piano"]
+[ext_resource type="PackedScene" path="res://scenes/props/big_crate.tscn" id="p_big_crate"]
 [ext_resource type="Script" path="res://scripts/npc/npc_manager.gd" id="s_npcman"]
 [ext_resource type="Script" path="res://scripts/npc/poi.gd" id="s_poi"]
 [ext_resource type="Script" path="res://scripts/ui/dialogue_ui.gd" id="s_dialogue"]
@@ -370,7 +381,7 @@ roof_color = Color(0.35, 0.3, 0.28, 1)
 trim_color = Color(0.9, 0.88, 0.8, 1)
 abandoned = true
 chimney = false
-locked_message = "The barn door is jammed. Something inside shuffles, then goes very still."
+locked_message = "The barn door is jammed shut. There must be some mechanism round the side."
 
 [node name="Crate" parent="Locations/HollowFarm/Farmhouse" instance=ExtResource("p_crate")]
 position = Vector3(-2, 0.6, -2)
@@ -530,7 +541,7 @@ position = Vector3(25, 0, 112)
 
 [node name="Rabbit7" parent="Locations/Snapped" instance=ExtResource("p_rabbit")]
 position = Vector3(-62, 0, 10)
-
+
 [node name="Counter" parent="Locations/Fernhollow/GeneralStore" instance=ExtResource("p_shop_counter")]
 position = Vector3(1.6, 0.2, -1.8)
 
@@ -656,6 +667,78 @@ title = "A torn journal page"
 text = "I followed the hum down the old path and found this place. The rocks are warm. There's metal in the walls that isn't from anywhere I know.\n\nI took one small piece. It hums louder when I face Lookout Hill. The carvings on the centre stone have a hollow exactly its shape.\n\nI think it's a key. Or a doorbell.\n\nIf you're reading this - don't ring it unless you mean it.\n\n- R."
 
 
+
+[node name="Chest" parent="Locations/ForestCabin" instance=ExtResource("p_chest")]
+position = Vector3(0.15, 0.2, -1.9)
+
+[node name="FishingRod" parent="Locations/ForestCabin/Chest" instance=ExtResource("p_fishing_rod")]
+position = Vector3(0, 0.15, 0)
+rotation = Vector3(0, 0.15, 0)
+freeze = true
+
+[node name="Licence" parent="Locations/ForestCabin/Chest" instance=ExtResource("p_note")]
+position = Vector3(0.35, 0.08, -0.12)
+title = "A fishing licence"
+text = "FERNHOLLOW ANGLING SOCIETY\nMember: R.\nStatus: EXPIRED (eleven years ago)\n\nScribbled on the back: Best spot is the end of the dock. Don't tell Gerald."
+
+[node name="Dresser" parent="Locations/Fernhollow/HouseForSale" instance=ExtResource("p_dresser")]
+position = Vector3(0, 0.2, -2.45)
+
+[node name="Deed" parent="Locations/Fernhollow/HouseForSale/Dresser/DrawerTop/Contents" instance=ExtResource("p_note")]
+position = Vector3(0, 0.0, 0)
+title = "Deed to the Corner House"
+text = "DEED OF OWNERSHIP - THE CORNER HOUSE, FERNHOLLOW\n\nNew owner: ____________________\n\nThe line for the new owner's name is blank. Someone has pencilled in the margin: 'Could be you!' with a little smiley face."
+
+[node name="OldApple" parent="Locations/Fernhollow/HouseForSale/Dresser/DrawerBottom/Contents" instance=ExtResource("p_apple")]
+position = Vector3(0.2, 0.1, 0)
+freeze = true
+
+[node name="Cupboard" parent="Locations/HollowFarm/Farmhouse" instance=ExtResource("p_cupboard")]
+position = Vector3(2.5, 0.2, -2.95)
+
+[node name="Photo" parent="Locations/HollowFarm/Farmhouse/Cupboard" instance=ExtResource("p_note")]
+position = Vector3(0, 0.68, 0)
+title = "A faded photograph"
+text = "A family of four, waving in front of this farmhouse. Everyone is squinting into the sun.\n\nOn the back, in neat handwriting:\n'Our last summer here. The lights were beautiful that year. - M.'"
+
+[node name="Piano" parent="Locations/HollowFarm/Farmhouse" instance=ExtResource("p_piano")]
+position = Vector3(-2.0, 0.25, -2.6)
+
+[node name="PorchPot1" parent="Locations/HollowFarm" instance=ExtResource("p_clay_pot")]
+position = Vector3(93.4, 2.25, 23.8)
+
+[node name="PorchPot2" parent="Locations/HollowFarm" instance=ExtResource("p_clay_pot")]
+position = Vector3(93.4, 2.25, 28.2)
+
+[node name="PorchPot3" parent="Locations/HollowFarm" instance=ExtResource("p_clay_pot_secret")]
+position = Vector3(93.2, 2.25, 28.9)
+
+[node name="BarnLever" parent="Locations/HollowFarm" instance=ExtResource("p_lever")]
+position = Vector3(99.6, 2, 39.3)
+rotation = Vector3(0, 3.14159, 0)
+targets = Array[NodePath]([NodePath("../Barn/Generated/Door/DoorInteract")])
+display_name = "Rusty Lever"
+one_way = true
+on_message = "CLUNK. The lever grinds down. With a long groan, the barn door swings open."
+
+[node name="OldBus" parent="Locations/HollowFarm/Barn" instance=ExtResource("p_old_bus")]
+position = Vector3(0, 0.2, -0.8)
+
+[node name="FountainValve" parent="Locations/Fernhollow" instance=ExtResource("p_valve")]
+position = Vector3(-3.6, 2, 11.6)
+targets = Array[NodePath]([NodePath("../Fountain")])
+
+[node name="TownPot1" parent="Locations/Fernhollow" instance=ExtResource("p_clay_pot")]
+position = Vector3(-19, 2.25, 9.4)
+
+[node name="TownPot2" parent="Locations/Fernhollow" instance=ExtResource("p_clay_pot")]
+position = Vector3(11.2, 2.25, 9.6)
+
+[node name="TownPot3" parent="Locations/Fernhollow" instance=ExtResource("p_clay_pot")]
+position = Vector3(19, 2.25, 9.6)
+
+[node name="BigCrate" parent="Locations/Fernhollow" instance=ExtResource("p_big_crate")]
+position = Vector3(-16.5, 2.6, 11.4)
 
 [node name="Props" type="Node3D" parent="."]
 

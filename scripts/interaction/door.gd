@@ -66,6 +66,15 @@ func set_open(open: bool, by: Node = null) -> void:
 	SoundBank.play("door", body.global_position, -3.0, randf_range(0.9, 1.1))
 
 
+## Controlled by a Switch: on = unlock and swing open, off = close.
+func on_switch(on: bool) -> void:
+	if on:
+		locked = false
+		set_open(true)
+	else:
+		set_open(false)
+
+
 func accepts_item(item: Carryable) -> bool:
 	return locked and key_id != "" and item.item_id == key_id
 

@@ -1,5 +1,43 @@
 # Development Log
 
+## 2026-12-02 - Milestone 3: Interaction Systems
+
+(Order note: Milestone 4 was built before this one was finished. From now on, milestones are done strictly in order.)
+
+**Built**
+- Interactor rewrite: turn (R) / tip (G) while holding, precise placement with Right Mouse (the object
+  glides to the aimed surface, upright, and is set down exactly), F to use the held item, and dragging
+  for objects too heavy to lift (`Carryable.draggable`).
+- `Openable`: lids, drawers, cupboard doors. Stored items are frozen children of the container and are
+  released into the world when picked up.
+- `Switch` + `switch_config`: levers/valves calling `on_switch(on)` on their targets. Door and Fountain support it.
+- Fishing rod (cast into deep water, wait, a short bite window, catch a fish or a boot); fish dropped back
+  into the water swim away.
+- Cooking at the campfire (apple -> baked apple, fish -> cooked fish); bucket pouring (F) with effects on
+  fires, flower boxes and villagers; default gift reactions for food.
+- `Breakable` component + clay pots (one drops a note); synthesized smash sound.
+- Rabbits and ducks flee from impacts. Heavy piano and big crate. Grippier crates.
+- World: R.'s chest in the cabin (fishing rod + licence), dresser in the corner house (deed + old apple),
+  cupboard + piano in the farmhouse, pots in town and on the farm porch, the barn lever and what's in the
+  barn, the fountain valve. 6 new secrets (33 total).
+
+**Tested**
+- Self-test covers: precise placing (exact position, upright), chest + rod release, a fishing catch,
+  cooking, gifting a baked apple, filling and pouring a bucket on a villager, a pot breaking from a fall,
+  lever -> barn door, valve -> fountain, dragging the piano, rabbits fleeing. All pass, no errors.
+- Villager-day regression and the editor load check are still clean. Screenshots of the barn, chest,
+  dresser and fountain.
+
+**Bugs found & fixed**
+- A fish caught from the dock spawned over the water and instantly swam away -> catches now land at your feet.
+- The cupboard door swung into the cupboard -> hinge direction fixed.
+- Lever/valve targets couldn't be set per copy -> a root config script passes them to the inner Switch.
+
+**Known issues**
+- The bus is far bigger than the barn door. (Deliberate. Probably.)
+- Precise placing only works on fairly flat surfaces (not walls).
+- Items taken out of containers become normal objects; you can't "store" things back in yet.
+
 ## 2026-12-02 - Milestone 4: Villagers
 
 **Built**

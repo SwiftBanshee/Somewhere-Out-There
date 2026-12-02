@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/switch.gd" id="c_sw"]
+[ext_resource type="Script" path="res://scripts/props/switch_config.gd" id="c_cfg"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/metal_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_red.tres" id="m3"]
+
+[sub_resource type="BoxMesh" id="post"]
+material = ExtResource("m2")
+size = Vector3(0.3, 1.1, 0.3)
+
+[sub_resource type="BoxMesh" id="plate"]
+material = ExtResource("m1")
+size = Vector3(0.36, 0.36, 0.06)
+
+[sub_resource type="CylinderMesh" id="stick"]
+material = ExtResource("m1")
+top_radius = 0.03
+bottom_radius = 0.04
+height = 0.7
+radial_segments = 6
+
+[sub_resource type="SphereMesh" id="ball"]
+material = ExtResource("m3")
+radius = 0.07
+height = 0.14
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.4, 1.6, 0.5)
+
+[node name="Lever" type="StaticBody3D"]
+script = ExtResource("c_cfg")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.8, 0)
+shape = SubResource("s1")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.55, 0)
+mesh = SubResource("post")
+
+[node name="Plate" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.9, 0.16)
+mesh = SubResource("plate")
+
+[node name="Handle" type="Node3D" parent="."]
+position = Vector3(0, 0.9, 0.2)
+rotation = Vector3(0, 0, 0.7)
+
+[node name="Stick" type="MeshInstance3D" parent="Handle"]
+position = Vector3(0, 0.33, 0)
+mesh = SubResource("stick")
+
+[node name="Ball" type="MeshInstance3D" parent="Handle"]
+position = Vector3(0, 0.68, 0)
+mesh = SubResource("ball")
+
+[node name="Switch" type="Node" parent="."]
+script = ExtResource("c_sw")
+display_name = "Lever"
+handle_path = NodePath("../Handle")
+handle_on_rotation = Vector3(0, 0, -80)

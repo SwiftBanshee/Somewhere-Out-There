@@ -14,6 +14,10 @@ signal dropped(by: Node)
 ## Identifies what kind of item this is, for using it on other things
 ## ("key_for_sale", "bucket", "firewood"...). Empty = not usable on anything.
 @export var item_id := ""
+## Too heavy to lift? Then it can be dragged along the ground instead.
+@export var draggable := true
+## Shown as "[F] ..." when the held object's script has an on_use(player) function.
+@export var use_hint := "Use"
 
 var carrier: Node = null
 var _last_impact := 0.0
@@ -40,13 +44,17 @@ func can_interact(by: Node) -> bool:
 func get_prompt(by: Node) -> String:
 	var b := get_rigid_body()
 	if b and b.mass > max_lift_mass:
-		return "%s is too heavy to lift (try pushing it)" % display_name
+		return ("Drag %s" % display_name) if draggable else ("%s is too heavy to move" % display_name)
 	return super(by)
 
 
 func interact(by: Node) -> void:
 	var b := get_rigid_body()
-	if b == null or b.mass > max_lift_mass:
+	if b == null:
+		return
+	if b.mass > max_lift_mass:
+		if draggable and by is Player:
+			(by as Player).interactor.start_drag(self)
 		return
 	super(by)
 	if by is Player:
@@ -67,6 +75,17 @@ func become(new_item_id: String, new_name: String, show_child := "", hide_child 
 		(b.get_node(show_child) as Node3D).visible = true
 	if hide_child != "" and b.has_node(hide_child):
 		(b.get_node(hide_child) as Node3D).visible = false
+
+
+## Recolours every mesh of the item (e.g. an apple turning brown when baked).
+func tint(col: Color) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.8
+	for c in get_body().get_children():
+		if c is MeshInstance3D and c.visible:
+			(c as MeshInstance3D).material_override = m
+			break
 
 
 ## Removes the item from the world (eaten, burned, used up...).

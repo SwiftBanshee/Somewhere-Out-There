@@ -20,6 +20,13 @@ func get_surface_y() -> float:
 
 
 func _on_body_entered(body: Node3D) -> void:
+	if body.is_in_group("fish"):
+		var fc := Interactable.find_on(body) as Carryable
+		if fc and not fc.is_carried():
+			EventBus.notify.emit("The fish slips back into the water and swims off, grateful.")
+			SoundBank.play("splash", body.global_position, -6.0, 1.4)
+			body.queue_free()
+			return
 	if body is RigidBody3D:
 		var rb := body as RigidBody3D
 		var c := Interactable.find_on(rb)

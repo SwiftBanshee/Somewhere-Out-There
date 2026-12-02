@@ -14,6 +14,7 @@ var _ouch_cooldown := 0.0
 
 
 func _ready() -> void:
+	add_to_group("campfire")
 	interact.interacted.connect(_on_interacted)
 	fuel_area.body_entered.connect(_on_body_entered)
 	_apply()
@@ -31,22 +32,44 @@ func _on_interacted(_by: Node) -> void:
 	EventBus.notify.emit("The fire crackles to life." if lit else "You smother the fire. Smoke curls into the air.")
 
 
-## ItemReceiver hooks: water puts the fire out, firewood feeds it.
+## Put the fire out (water poured on it).
+func extinguish() -> void:
+	if not lit:
+		return
+	lit = false
+	_apply()
+	SoundBank.play("splash", global_position, 0.0, 0.7)
+	EventBus.notify.emit("HSSSSSS. A big cloud of steam. The fire is out.")
+	DiscoveryManager.find_secret("fire_safety")
+
+
+## ItemReceiver hooks: water puts the fire out, firewood feeds it, food cooks.
 func can_receive(item: Carryable) -> bool:
 	return item.item_id == "firewood" or lit
 
 
 func on_item_used(_by: Node, item: Carryable, _receiver: ItemReceiver) -> void:
 	if item.item_id == "bucket_water":
-		lit = false
-		_apply()
 		item.become("bucket", "Bucket", "", "Water")
-		SoundBank.play("splash", global_position, 0.0, 0.7)
-		EventBus.notify.emit("HSSSSSS. A big cloud of steam. The fire is out.")
-		DiscoveryManager.find_secret("fire_safety")
+		extinguish()
+	elif item.item_id == "apple":
+		item.become("baked_apple", "Baked Apple")
+		item.tint(Color(0.55, 0.25, 0.12))
+		_cooked("You roast the apple over the flames. It smells like autumn.")
+	elif item.item_id == "fish":
+		item.become("cooked_fish", "Cooked " + item.display_name)
+		item.tint(Color(0.7, 0.45, 0.25))
+		_cooked("You cook the fish over the fire. Sizzle sizzle.")
 	elif item.item_id == "firewood":
 		_feed()
 		item.consume()
+
+
+func _cooked(message: String) -> void:
+	_boost = 1.5
+	SoundBank.play("static", global_position, -14.0, 1.6)
+	EventBus.notify.emit(message)
+	DiscoveryManager.find_secret("chef")
 
 
 func _feed() -> void:

@@ -12,6 +12,14 @@ signal arrived
 const FAR_DISTANCE := 55.0      ## Beyond this, simplified movement (no physics/animation).
 const HIDE_DISTANCE := 150.0
 const NPC_LAYER := 32           ## Physics layer 6 "NPCs".
+## How every villager reacts to common gifts (a profile's gift_reactions overrides these).
+const DEFAULT_GIFTS := {
+	"apple": ["Ooh, an apple! Thank you, that's very kind.", 0.08, true],
+	"baked_apple": ["A baked apple! Still warm! You spoil me.", 0.15, true],
+	"fish": ["A... raw fish. Er. Thank you. I think.", 0.03, true],
+	"cooked_fish": ["Supper! Oh, that smells wonderful. Thank you!", 0.15, true],
+	"boot": ["A wet boot. For me? You shouldn't have. Really, you shouldn't have.", -0.02, true],
+}
 
 @export var profile: NPCProfile
 
@@ -416,6 +424,19 @@ func unhide() -> void:
 	_last_pos = global_position
 
 
+## Someone poured a bucket of water over us.
+func get_soaked() -> void:
+	DiscoveryManager.find_secret("soaked")
+	if profile.id == "toby":
+		say("Ahh. Refreshing, actually. Saves me a bath.", 4.0)
+		change_affinity(0.02)
+	else:
+		say(["Hey! I'm SOAKED!", "Was that really necessary?!", "My good clothes!"][randi() % 3], 3.5)
+		change_affinity(-0.06)
+	if _player:
+		visual.set_facing(_player.global_position - global_position)
+
+
 # --- Talking with the player ------------------------------------------------
 
 func can_talk() -> bool:
@@ -456,11 +477,11 @@ static func relationship_label(value: float, met: bool) -> String:
 # --- Gifts -------------------------------------------------------------------
 
 func accepts_gift(item: Carryable) -> bool:
-	return can_talk() and (item.item_id == "apple" or profile.gift_reactions.has(item.item_id))
+	return can_talk() and (DEFAULT_GIFTS.has(item.item_id) or profile.gift_reactions.has(item.item_id))
 
 
 func receive_gift(item: Carryable) -> void:
-	var reaction: Array = profile.gift_reactions.get(item.item_id, ["Ooh, an apple! Thank you, that's very kind.", 0.08, true])
+	var reaction: Array = profile.gift_reactions.get(item.item_id, DEFAULT_GIFTS.get(item.item_id, ["Oh! Thank you.", 0.05, true]))
 	var text: String = reaction[0]
 	var change: float = reaction[1] if reaction.size() > 1 else 0.05
 	var consume: bool = reaction[2] if reaction.size() > 2 else true

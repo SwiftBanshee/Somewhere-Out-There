@@ -29,6 +29,22 @@ func _ready() -> void:
 	_home = global_position
 	_time = randf() * 10.0
 	_pick_target.call_deferred()
+	EventBus.physics_impact.connect(_on_impact)
+
+
+## Something crashed nearby: bolt away from it.
+func _on_impact(pos: Vector3, strength: float, _source: Node) -> void:
+	var away := global_position - pos
+	away.y = 0.0
+	var dist := away.length()
+	if dist > 10.0 or strength < 4.0:
+		return
+	if away.length() < 0.1:
+		away = Vector3.FORWARD
+	_flee = randf_range(1.2, 2.2)
+	_target = global_position + away.normalized() * (12.0 if kind == Kind.RABBIT else 6.0)
+	if kind == Kind.DUCK:
+		SoundBank.play("quack", global_position, -6.0, randf_range(1.0, 1.2))
 
 
 func _pick_target() -> void:

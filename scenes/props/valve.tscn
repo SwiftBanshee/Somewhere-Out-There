@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/switch.gd" id="c_sw"]
+[ext_resource type="Script" path="res://scripts/props/switch_config.gd" id="c_cfg"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/metal_dark.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_red.tres" id="m2"]
+
+[sub_resource type="CylinderMesh" id="pipe"]
+material = ExtResource("m1")
+top_radius = 0.08
+bottom_radius = 0.08
+height = 0.8
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="wheel"]
+material = ExtResource("m2")
+top_radius = 0.22
+bottom_radius = 0.22
+height = 0.05
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="spoke"]
+material = ExtResource("m2")
+size = Vector3(0.42, 0.06, 0.04)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.5, 1.0, 0.4)
+
+[node name="Valve" type="StaticBody3D"]
+script = ExtResource("c_cfg")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.5, 0)
+shape = SubResource("s1")
+
+[node name="Pipe" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.4, 0)
+mesh = SubResource("pipe")
+
+[node name="Wheel" type="Node3D" parent="."]
+position = Vector3(0, 0.85, 0.1)
+
+[node name="Rim" type="MeshInstance3D" parent="Wheel"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+mesh = SubResource("wheel")
+
+[node name="Spoke" type="MeshInstance3D" parent="Wheel"]
+position = Vector3(0, 0, 0.03)
+mesh = SubResource("spoke")
+
+[node name="Switch" type="Node" parent="."]
+script = ExtResource("c_sw")
+display_name = "Fountain Valve"
+action_text = "Turn"
+start_on = true
+handle_path = NodePath("../Wheel")
+handle_on_rotation = Vector3(0, 0, -270)
+on_message = "Gurgle... whoosh! The fountain springs back to life."
+off_message = "Squeak, squeak. The fountain trickles to a stop."

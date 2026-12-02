@@ -10,7 +10,7 @@ There's no quest line telling you what to do. Explore, meet the villagers, pick 
 and throw them, find hidden places, and, if you want to, piece together what's really going on
 up on Lookout Hill.
 
-> **Status:** early prototype (v0.4). Playable, growing one milestone at a time.
+> **Status:** early prototype (v0.5). Playable, growing one milestone at a time.
 > Every milestone leaves the game in a working state.
 
 ![Arriving at the bus stop](docs/screenshots/spawn.png)
@@ -19,7 +19,7 @@ up on Lookout Hill.
 |---|---|
 | ![Fernhollow at night](docs/screenshots/night.png) | ![Whispering Lake at sunset](docs/screenshots/lake.png) |
 | ![Villagers in town](docs/screenshots/m4_npc_town.png) | ![Talking to Hattie](docs/screenshots/m4_npc_talk.png) |
-| ![The hidden cave](docs/screenshots/m2_cave_in.png) | ![Title screen](docs/screenshots/menu.png) |
+| ![The hidden cave](docs/screenshots/m2_cave_in.png) | ![Something in the barn](docs/screenshots/m3_barn.png) |
 
 ---
 
@@ -56,11 +56,18 @@ up on Lookout Hill.
 
 **Play with the world**
 - Pick up, carry, drop and **throw** objects (hold to charge), or push things by walking into them.
+- **Turn and tip** what you're holding, and **place it precisely** exactly where you aim.
+- **Drag heavy furniture** too big to lift, like an old piano or a big crate.
+- **Open containers:** a chest, dresser drawers and cupboards, with things tucked away inside.
+- **Pull levers and turn valves** that control other things: a jammed barn door, the fountain.
+- **Go fishing** with a rod (fish, or the occasional soggy boot), **cook** apples and fish over the campfire,
+  and **pour out buckets** of water (on fires, flowers... or villagers).
+- **Break things:** clay pots smash into pieces, and some have something hidden inside.
 - Things float in water, bounce, knock each other over and make sounds when they hit.
 - Open doors, sit on benches and armchairs, read notes and letters, switch lamps on and off,
   tune an old radio, ring the town bell, jump on giant bouncy mushrooms, swim in the lake.
 - **Use items on things:** unlock doors with keys, fill a bucket at the well, put out a
-  campfire with water, feed a campfire firewood.
+  campfire with water, feed a campfire firewood, roast food, give gifts.
 - Shops have opening hours.
 
 **Meet the villagers**
@@ -72,7 +79,7 @@ up on Lookout Hill.
 - Talk to them, give them gifts, and they'll remember you. They'll also remember if you throw something at them.
 
 **Discover things**
-- Named places to discover and **27 hidden secrets and easter eggs**, tracked in the Journal (Esc)
+- Named places to discover and **33 hidden secrets and easter eggs**, tracked in the Journal (Esc)
   with vague hints for the ones you haven't found.
 - A light, optional mystery told through notes, rumours, a radio, a cave and the night sky.
   You can ignore it forever and just enjoy the countryside.
@@ -110,6 +117,10 @@ scripts and update live when you change their settings in the **Inspector**.
 | Interact: use, open, sit, read, pick up, drop, talk | E | X |
 | Use the item you're carrying on something | E (while aiming at it) | X |
 | Throw what you're carrying | Hold Left Mouse, release | RB |
+| Place what you're carrying precisely | Hold Right Mouse, aim, release | LB |
+| Turn / tip over what you're carrying | R / G | D-pad right / up |
+| Use what you're carrying (cast a rod, pour a bucket) | F | Y |
+| Drag something too heavy to lift | E (again to let go) | X |
 | Pick a reply in a conversation | 1 – 5 (or click) | – |
 | Zoom camera | Scroll wheel | – |
 | Fast-forward time | Hold T | Back |
@@ -153,17 +164,19 @@ We build the game in milestones, **in order**. Each one ends with the game worki
 - [x] Footstep sounds that change on grass, gravel, wood and water
 - [x] 5 more secrets (23 total)
 
-### 🔶 Milestone 3 – Interaction Systems ← **next up**
+### ✅ Milestone 3 – Interaction Systems
 *Make physical play deeper and more satisfying.*
 - [x] Pick up, carry, throw, push, doors, seats *(from Milestone 1)*
 - [x] Using items on objects, keys, the first combinations *(from Milestone 2)*
-- [ ] Rotate held objects and place them precisely (put a mug exactly on a table)
-- [ ] Containers: drawers, cupboards, crates and chests that open and hold things
-- [ ] Switches and levers that control other things (lights, gates, a water pump)
-- [ ] More combinations: cooking simple food at the campfire, filling and pouring, a fishing rod and bait
-- [ ] Heavy furniture you can drag, and stacking that stays stable
-- [ ] Animals reacting to thrown objects and loud impacts (villagers already do)
-- [ ] Breakable objects (a pot that smashes, a crate that splinters)
+- [x] Turn and tip held objects, and place them precisely where you aim
+- [x] Containers: a chest, dresser drawers and a cupboard that open and hold things
+- [x] Switches, levers and valves that control other things (the barn door, the fountain pump)
+- [x] Fishing (with a rod from the cabin), cooking at the campfire, filling and pouring buckets
+- [x] Gifts villagers love (baked apples, cooked fish... and a few special ones)
+- [x] Dragging heavy furniture; grippier crates for steadier stacking
+- [x] Animals bolt from crashes and thrown objects (villagers already react)
+- [x] Breakable clay pots (one has a surprise inside)
+- [x] 6 more secrets (33 total)
 
 ### ✅ Milestone 4 – Villagers
 *Give the town people who live their own lives.*
@@ -177,9 +190,9 @@ We build the game in milestones, **in order**. Each one ends with the game worki
 - [x] Cheap simulation for distant villagers, so the town can grow
 - [x] "People" page in the Journal; 4 more secrets (27 total)
 
-*(Built ahead of Milestone 3, which still has work left. We'll finish 3 next, then carry on in order.)*
+*(Built before Milestone 3 was finished. Now that 3 is done, we carry on in order from Milestone 5.)*
 
-### 🔶 Milestone 5 – Living World
+### 🔶 Milestone 5 – Living World ← **next up**
 *Make Fernhollow feel alive even when you're not looking.*
 - [x] Personalities, relationships, basic memories, villager-to-villager chats *(from Milestone 4)*
 - [ ] Villagers gossiping about you and each other ("Did you hear what the newcomer did?")
@@ -256,6 +269,9 @@ To make anything interactive, add a child node with one of these scripts to a ph
 | Component | What it does |
 |---|---|
 | `Interactable` | The base: shows a prompt and runs when you press E. Can unlock a secret |
+| `Openable` | Lids, drawers and cupboard doors that open and close (items inside travel with them) |
+| `Switch` | Levers, valves and buttons that control other objects |
+| `Breakable` | Smashes into pieces on a hard hit, and can drop something |
 | `Carryable` | Pick up, carry, drop and throw. Has an `item_id` so it can be used on things |
 | `ItemReceiver` | "Use an item on me": lists the items it accepts and what happens |
 | `Door` | Hinged door with optional lock, key and opening hours |
@@ -357,7 +373,8 @@ godot --path . -- --world --hour=21
 | `--hour=H` | Start at a given hour |
 | `--pos=x,z` | Start at a position |
 | `--shot=file.png` | Save a screenshot and (with `--quit`) exit |
-| `--selftest` | Run the automatic test: carrying, throwing, doors, seats, items, gifts, dialogue |
+| `--selftest` | Run the automatic test: carrying, placing, throwing, doors, containers, switches, fishing, cooking, breaking, dragging, gifts, dialogue |
+| `--use=path/to/Interactable` | Use something (pull a lever, open a chest) before taking a screenshot |
 | `--npcday=24 --timescale=20` | Fast-forward a whole day and print what every villager does each hour |
 | `--talk=mabel` | Open a conversation with a villager |
 | `--quit` | Exit when done |

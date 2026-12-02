@@ -38,7 +38,7 @@ rings = 3
 [sub_resource type="BoxShape3D" id="s1"]
 size = Vector3(1.2, 0.35, 0.4)
 
-[node name="FlowerBox" type="StaticBody3D"]
+[node name="FlowerBox" type="StaticBody3D" groups=["flower_box"]]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.17, 0)

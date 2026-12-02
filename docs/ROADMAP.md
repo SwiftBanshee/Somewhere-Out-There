@@ -6,7 +6,7 @@ Each milestone leaves the game playable. ✅ done · 🔶 partly started · ⬜ 
 Milestone 3 is now being finished before moving on to 5. Small pieces of later milestones
 may appear early only when they fall out naturally from the current one.
 
-**Next up: Milestone 3 - Interaction Systems.**
+**Next up: Milestone 5 - Living World.**
 
 ## ✅ Milestone 1 - Playable Foundation (Phase 1 + early pieces of 2, 3, 6, 7)
 - [x] Project structure, autoload managers, input map (keyboard + gamepad)
@@ -38,17 +38,20 @@ may appear early only when they fall out naturally from the current one.
 - [x] 5 new secrets (23 total)
 - [ ] Replace placeholder character with a free rigged character - needs a download (your OK), moved to Polish
 
-## 🔶 Milestone 3 - Interaction Systems (Phase 3) - NEXT
+## ✅ Milestone 3 - Interaction Systems (Phase 3)
 - [x] Pickup / carry / throw / push / doors / seats (done in M1)
 - [x] Using items on objects, keys, first combinations (bucket + well = water) (done in M2)
 - [x] Villagers react to thrown objects (done in M4)
-- [ ] Rotate held objects, place objects precisely
-- [ ] Containers: drawers, cupboards, crates and chests that open and hold things
-- [ ] Switches and levers that control other things (lights, gates, a water pump)
-- [ ] More combinations: cooking at the campfire, filling and pouring, fishing rod + bait
-- [ ] Heavy furniture you can drag; stable stacking
-- [ ] Animals reacting to thrown objects and loud impacts
-- [ ] Breakable objects (pots, crates)
+- [x] Rotate (R) / tip (G) held objects; precise placing with Right Mouse
+- [x] Containers (`Openable`): chest, dresser drawers, cupboard - stored items are frozen children until taken
+- [x] Switches (`Switch`): barn lever opens the jammed barn, valve controls the fountain jet
+- [x] F uses the held item: fishing rod (cast / bite / reel in), bucket (pour)
+- [x] Cooking at the campfire (baked apple, cooked fish); villager gift reactions for the new items
+- [x] Dragging heavy furniture (piano, big crate); grippier crates for stacking
+- [x] Animals flee from impacts
+- [x] Breakable clay pots (`Breakable`), one drops a note
+- [x] 6 new secrets (33 total)
+- Later ideas: bait, breakable crates, more containers around town
 
 ## ✅ Milestone 4 - Villagers (Phase 4 + start of Phase 5)
 - [x] Six villagers with homes, jobs, looks and personalities (data-driven profiles)
@@ -62,7 +65,7 @@ may appear early only when they fall out naturally from the current one.
 - [x] Cheap far-away simulation; catch-up after sleeping
 - [x] Journal "People" section; 4 new secrets (27 total)
 
-## 🔶 Milestone 5 - Living World (Phase 5)
+## 🔶 Milestone 5 - Living World (Phase 5) - NEXT
 - [x] Personalities, relationships, basic memories, NPC-to-NPC chats (done in M4)
 - Villagers reacting to each other's memories / gossip about the player
 - Dynamic town events (market day, a lost dog, a storm, a festival night)

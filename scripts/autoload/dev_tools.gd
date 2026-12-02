@@ -61,6 +61,13 @@ func on_world_ready(world: Node) -> void:
 		var l: PackedStringArray = String(args.get("look", "0,0,0")).split(",")
 		cam.look_at(Vector3(float(l[0]), float(l[1]), float(l[2])))
 		cam.make_current()
+	if args.has("use"):
+		# Interact with things before a screenshot, e.g. --use=Locations/HollowFarm/BarnLever/Switch
+		for path in String(args["use"]).split(","):
+			var target := world.get_node_or_null(path) as Interactable
+			if target:
+				target.interact(player)
+		await get_tree().create_timer(1.0).timeout
 	if args.has("selftest"):
 		await _selftest(world, player)
 	if args.has("npcday"):
@@ -191,6 +198,115 @@ func _test_items(world: Node, player: Player) -> void:
 		player._on_footstep()
 	print("SELFTEST: footsteps ok")
 	await _test_npcs(world, player)
+	await _test_m3(world, player)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+## Milestone 3: placing, containers, switches, fishing, cooking, pouring, breaking, dragging.
+func _test_m3(world: Node, player: Player) -> void:
+	var it := player.interactor
+	if it.is_carrying():
+		it.drop()
+	var terrain: Terrain = world.get_node("Terrain")
+	# Precise placing, turned 45 degrees.
+	var crate := world.get_node("Props/Crate2") as RigidBody3D
+	player.global_position = Vector3(0, terrain.sample_height(0, 52) + 0.1, 52)
+	await _frames(2)
+	it.pick_up(Interactable.find_on(crate) as Carryable)
+	it.set("_yaw_offset", PI / 4.0)
+	var spot := Vector3(0, terrain.sample_height(0, 50), 50)
+	var bottom: float = it.call("_lowest_point_offset", crate, it.call("_target_basis"))
+	it.place_carried(spot + Vector3(0, -bottom + 0.015, 0))
+	await _frames(30)
+	print("SELFTEST: placed crate %.2f m from target, upright = %s" % [Vector2(crate.global_position.x - spot.x, crate.global_position.z - spot.z).length(), crate.global_basis.y.dot(Vector3.UP) > 0.98])
+	# Chest -> fishing rod (frozen inside, freed when taken).
+	var chest_lid := world.get_node("Locations/ForestCabin/Chest/Lid/Openable") as Openable
+	chest_lid.interact(player)
+	await _frames(30)
+	var rod := world.get_node("Locations/ForestCabin/Chest/FishingRod") as RigidBody3D
+	it.pick_up(Interactable.find_on(rod) as Carryable)
+	print("SELFTEST: chest open = %s, rod taken out = %s" % [chest_lid.is_open, rod.get_parent() == get_tree().current_scene and not rod.freeze])
+	# Fishing from the end of the dock.
+	it.drop()
+	player.global_position = Vector3(-38.0, 1.3, -53.2)
+	player.camera_rig.yaw = rad_to_deg(0.6435)
+	rod.global_position = player.global_position + Vector3(0, 1.2, 0)
+	await _frames(5)
+	it.pick_up(Interactable.find_on(rod) as Carryable)
+	await _frames(10)
+	rod.on_use(player)
+	print("SELFTEST: cast line, state = ", rod.state)
+	rod.set("_timer", 0.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var fish_before := get_tree().get_nodes_in_group("fish").size()
+	rod.on_use(player)
+	await _frames(3)
+	print("SELFTEST: reeled in (fish %d -> %d, secrets angler/fashion: %s/%s)" % [fish_before, get_tree().get_nodes_in_group("fish").size(), DiscoveryManager.has_secret("angler"), DiscoveryManager.has_secret("fashion")])
+	it.drop()
+	# Drawer -> apple -> cook it -> give it to Mabel.
+	var drawer := world.get_node("Locations/Fernhollow/HouseForSale/Dresser/DrawerBottom/Openable") as Openable
+	drawer.interact(player)
+	await _frames(30)
+	var apple := world.get_node("Locations/Fernhollow/HouseForSale/Dresser/DrawerBottom/Contents/OldApple")
+	var camp := world.get_node("Locations/Campsite/Campfire")
+	if not camp.lit:
+		camp.lit = true
+		camp._apply()
+	await _use(player, apple, camp, "roast apple at campfire")
+	var apple_c := Interactable.find_on(apple) as Carryable
+	print("SELFTEST:   apple is now ", apple_c.item_id)
+	var mabel := world.get_node("Villagers/Mabel") as NPC
+	var before := mabel.player_affinity
+	await _use(player, apple, mabel, "give baked apple to Mabel")
+	print("SELFTEST:   Mabel friendship %.2f -> %.2f" % [before, mabel.player_affinity])
+	# Fill a bucket at the fountain and pour it over Otis.
+	var bucket := world.get_node("Props/Bucket")
+	if not is_instance_valid(bucket):
+		bucket = null
+	var otis := world.get_node("Villagers/Otis") as NPC
+	if bucket:
+		await _use(player, bucket, world.get_node("Locations/Fernhollow/Fountain"), "fill bucket at fountain")
+		if otis.hidden_indoors:
+			otis.unhide()
+		player.global_position = otis.global_position + Vector3(0, 0.2, 1.4)
+		player.camera_rig.yaw = 0.0
+		await _frames(2)
+		bucket.on_use(player)
+		print("SELFTEST: poured bucket - soaked secret = ", DiscoveryManager.has_secret("soaked"))
+		it.drop()
+	# Smash a pot by dropping it from a height.
+	var pot := world.get_node("Locations/Fernhollow/TownPot1") as RigidBody3D
+	pot.global_position += Vector3(0, 5, 0)
+	pot.linear_velocity = Vector3(0, -2, 0)
+	await _frames(120)
+	print("SELFTEST: dropped pot broke = %s, oops secret = %s" % [not is_instance_valid(pot), DiscoveryManager.has_secret("oops")])
+	# Lever opens the jammed barn; valve turns the fountain off.
+	var barn_door := world.get_node("Locations/HollowFarm/Barn/Generated/Door/DoorInteract") as Door
+	(world.get_node("Locations/HollowFarm/BarnLever/Switch") as Switch).interact(player)
+	await _frames(40)
+	print("SELFTEST: barn lever -> door locked = %s, open = %s" % [barn_door.locked, barn_door.is_open])
+	(world.get_node("Locations/Fernhollow/FountainValve/Switch") as Switch).interact(player)
+	print("SELFTEST: valve -> fountain jet emitting = ", (world.get_node("Locations/Fernhollow/Fountain/Jet") as GPUParticles3D).emitting)
+	# Drag the piano a couple of metres.
+	var piano := world.get_node("Locations/HollowFarm/Farmhouse/Piano") as RigidBody3D
+	var start := piano.global_position
+	player.global_position = start + Vector3(0, 0.1, 1.6)
+	await _frames(3)
+	it.start_drag(Interactable.find_on(piano) as Carryable)
+	for i in 60:
+		player.global_position += Vector3(0, 0, 0.03)
+		await get_tree().physics_frame
+	it.stop_drag()
+	print("SELFTEST: dragged piano %.2f m" % start.distance_to(piano.global_position))
+	# Rabbits bolt from a nearby crash.
+	var rabbit := world.get_node("Locations/Snapped/Rabbit1") as Critter
+	EventBus.physics_impact.emit(rabbit.global_position + Vector3(2, 0, 0), 8.0, null)
+	print("SELFTEST: rabbit fleeing after crash = ", rabbit.get("_flee") > 0.0)
 
 
 func _test_npcs(world: Node, player: Player) -> void:

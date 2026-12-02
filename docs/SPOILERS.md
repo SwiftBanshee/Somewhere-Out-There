@@ -30,6 +30,12 @@ Try playing first! The pause menu's Journal gives vague hints for secrets you ha
 | Thoughtful | Give any villager a gift (an apple from the stall works) |
 | Gnome Sweet Gnome | Catch the garden gnome and give it to Gerald |
 | Not Very Neighbourly | Hit a villager with something you threw |
+| Last Stop | Pull the rusty lever beside the barn at Hollow Farm, go inside, and look at what's parked there |
+| Gone Fishing | Take the fishing rod from the chest in the forest cabin, face deep water (the dock end is best), press F, then F again when something bites |
+| Fashion Catch | Keep fishing until you reel in a boot (Toby wants it back) |
+| Campfire Chef | Carry an apple or a fish to a lit campfire and press E |
+| Making a Splash | Fill a bucket and pour it (F) on a villager |
+| Oops | Break a clay pot (the one at the end of the farm porch has a note inside) |
 | Signal Sent | Carry the fragment to the centre stone on Lookout Hill between midnight and 4 AM and place it |
 
 **Unlisted silliness:** throw non-firewood into the campfire; walk into a lit campfire; talk to

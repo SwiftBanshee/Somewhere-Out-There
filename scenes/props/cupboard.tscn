@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/openable.gd" id="c_open"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cream.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m2"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_blue.tres" id="m3"]
+
+[sub_resource type="BoxMesh" id="side"]
+material = ExtResource("m1")
+size = Vector3(0.05, 1.8, 0.5)
+
+[sub_resource type="BoxMesh" id="plank"]
+material = ExtResource("m1")
+size = Vector3(0.9, 0.05, 0.5)
+
+[sub_resource type="BoxMesh" id="back"]
+material = ExtResource("m1")
+size = Vector3(0.9, 1.8, 0.04)
+
+[sub_resource type="BoxMesh" id="door"]
+material = ExtResource("m3")
+size = Vector3(0.94, 1.76, 0.04)
+
+[sub_resource type="BoxMesh" id="knob"]
+material = ExtResource("m2")
+size = Vector3(0.05, 0.12, 0.05)
+
+[sub_resource type="BoxShape3D" id="s_side"]
+size = Vector3(0.05, 1.8, 0.5)
+
+[sub_resource type="BoxShape3D" id="s_plank"]
+size = Vector3(0.9, 0.05, 0.5)
+
+[sub_resource type="BoxShape3D" id="s_back"]
+size = Vector3(0.9, 1.8, 0.04)
+
+[sub_resource type="BoxShape3D" id="s_door"]
+size = Vector3(0.94, 1.76, 0.04)
+
+[node name="Cupboard" type="StaticBody3D"]
+
+[node name="SideL" type="MeshInstance3D" parent="."]
+position = Vector3(-0.47, 0.9, 0)
+mesh = SubResource("side")
+
+[node name="SideR" type="MeshInstance3D" parent="."]
+position = Vector3(0.47, 0.9, 0)
+mesh = SubResource("side")
+
+[node name="Back" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.9, -0.23)
+mesh = SubResource("back")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.78, 0)
+mesh = SubResource("plank")
+
+[node name="Shelf1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.05, 0)
+mesh = SubResource("plank")
+
+[node name="Shelf2" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.65, 0)
+mesh = SubResource("plank")
+
+[node name="Shelf3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.25, 0)
+mesh = SubResource("plank")
+
+[node name="ShapeL" type="CollisionShape3D" parent="."]
+position = Vector3(-0.47, 0.9, 0)
+shape = SubResource("s_side")
+
+[node name="ShapeR" type="CollisionShape3D" parent="."]
+position = Vector3(0.47, 0.9, 0)
+shape = SubResource("s_side")
+
+[node name="ShapeBack" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, -0.23)
+shape = SubResource("s_back")
+
+[node name="ShapeTop" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.78, 0)
+shape = SubResource("s_plank")
+
+[node name="ShapeShelf1" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.05, 0)
+shape = SubResource("s_plank")
+
+[node name="ShapeShelf2" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.65, 0)
+shape = SubResource("s_plank")
+
+[node name="ShapeShelf3" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.25, 0)
+shape = SubResource("s_plank")
+
+[node name="Door" type="AnimatableBody3D" parent="."]
+position = Vector3(-0.47, 0.9, 0.27)
+sync_to_physics = false
+
+[node name="Mesh" type="MeshInstance3D" parent="Door"]
+position = Vector3(0.47, 0, 0)
+mesh = SubResource("door")
+
+[node name="Knob" type="MeshInstance3D" parent="Door"]
+position = Vector3(0.85, 0, 0.04)
+mesh = SubResource("knob")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Door"]
+position = Vector3(0.47, 0, 0)
+shape = SubResource("s_door")
+
+[node name="Openable" type="Node" parent="Door"]
+script = ExtResource("c_open")
+display_name = "Cupboard"
+open_rotation_degrees = Vector3(0, -110, 0)
+
+[node name="Contents" type="Node3D" parent="."]
