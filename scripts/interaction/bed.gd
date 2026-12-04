@@ -24,6 +24,8 @@ func interact(by: Node) -> void:
 			TimeManager.skip_to_hour(7.0)
 		else:
 			TimeManager.advance(120.0)
+		if SaveGame.save_game():
+			EventBus.notify.emit("Game saved.")
 	)
 	if night:
 		EventBus.notify.emit("You wake up to birdsong, feeling rested. Day %d." % (TimeManager.day + 1))

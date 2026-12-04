@@ -1,10 +1,11 @@
 extends CanvasLayer
 ## Esc menu: resume, journal (secrets & places), settings, controls, quit.
 
-const CONTROLS := "MOVE\n   W A S D  /  left stick\n   Space - jump        Shift - run\n\nCAMERA\n   Mouse  /  right stick\n   Scroll wheel - zoom in & out\n\nINTERACT\n   E - use, open, sit, read, pick up, drop\n   Hold Left Mouse, release - throw what you're carrying\n   Walk into things to push them\n\nOTHER\n   Hold T - fast-forward time\n   F11 - fullscreen     F3 - FPS counter\n   Esc - this menu"
+const CONTROLS := "MOVE\n   W A S D  /  left stick\n   Space - jump        Shift - run\n\nCAMERA\n   Mouse  /  right stick\n   Scroll wheel - zoom in & out\n\nINTERACT\n   E - use, open, sit, read, pick up, drop, pet\n   E while carrying food - offer it to an animal\n   Q - put what you're carrying in your bag     I / Tab - open your bag\n   X - pack up furniture you placed (in your home)\n   Hold Left Mouse, release - throw what you're carrying\n   Walk into things to push them\n\nOTHER\n   Hold T - fast-forward time\n   F11 - fullscreen     F3 - FPS counter\n   Esc - this menu"
 
 var _panel: PanelContainer
 var _journal: VBoxContainer
+var _collection: VBoxContainer
 
 
 func _ready() -> void:
@@ -25,8 +26,8 @@ func _ready() -> void:
 	_panel.anchor_right = 0.5
 	_panel.anchor_top = 0.5
 	_panel.anchor_bottom = 0.5
-	_panel.offset_left = -420
-	_panel.offset_right = 420
+	_panel.offset_left = -470
+	_panel.offset_right = 470
 	_panel.offset_top = -330
 	_panel.offset_bottom = 330
 	var v := VBoxContainer.new()
@@ -47,6 +48,14 @@ func _ready() -> void:
 	_journal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_journal.add_theme_constant_override("separation", 4)
 	scroll.add_child(_journal)
+	var cscroll := ScrollContainer.new()
+	cscroll.name = "Collection"
+	cscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(cscroll)
+	_collection = VBoxContainer.new()
+	_collection.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_collection.add_theme_constant_override("separation", 4)
+	cscroll.add_child(_collection)
 	var settings := SettingsPanel.new()
 	settings.name = "Settings"
 	tabs.add_child(settings)
@@ -59,8 +68,11 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 16)
 	v.add_child(row)
 	_button(row, "Resume", close)
+	_button(row, "Save", _save)
 	_button(row, "Title Screen", _to_title)
-	_button(row, "Quit Game", func() -> void: get_tree().quit())
+	_button(row, "Quit Game", func() -> void:
+		SaveGame.save_game()
+		get_tree().quit())
 	visible = false
 
 
@@ -83,6 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func open() -> void:
 	_refresh_journal()
+	_refresh_collection()
 	visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -94,10 +107,65 @@ func close() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func _save() -> void:
+	if SaveGame.save_game():
+		EventBus.notify.emit("Game saved.")
+		close()
+	else:
+		EventBus.notify.emit("Couldn't save the game, sorry.")
+
+
 func _to_title() -> void:
+	SaveGame.save_game()  # never lose progress by going back to the title
 	get_tree().paused = false
 	TimeManager.running = false
 	get_tree().change_scene_to_file("res://scenes/main_menu/main_menu.tscn")
+
+
+## Collectible sets, plus this playthrough's small finds.
+func _refresh_collection() -> void:
+	for c in _collection.get_children():
+		c.queue_free()
+	for set_id in DiscoveryManager.COLLECTIONS:
+		var spec: Dictionary = DiscoveryManager.COLLECTIONS[set_id]
+		var items: Dictionary = spec["items"]
+		_collection.add_child(UITheme.make_label("%s  %d / %d" % [String(spec["title"]).to_upper(), DiscoveryManager.collected_count(set_id), items.size()], 20, true))
+		for item_id in items:
+			var got := DiscoveryManager.has_item(set_id, item_id)
+			var l := UITheme.make_label(("   ✿  " + String(items[item_id])) if got else "   ?  ???", 18)
+			l.modulate = Color(1, 0.88, 0.55) if got else Color(1, 1, 1, 0.5)
+			_collection.add_child(l)
+		_collection.add_child(UITheme.make_label(" ", 8))
+	var wf := get_tree().get_first_node_in_group("wild_finds") as WildFinds
+	if wf:
+		_collection.add_child(UITheme.make_label("SMALL FINDS THIS TRIP  %d / %d" % [wf.found.size(), wf.total()], 20, true))
+		_collection.add_child(UITheme.make_label("   Every visit, the wilds hide different things. Wander off the paths.", 16))
+		for kind in wf.found:
+			_collection.add_child(UITheme.make_label("   ✿  " + String(WildFinds.TITLES[kind]).capitalize(), 18))
+
+
+## Field guide, animal friends and pets.
+func _add_wildlife() -> void:
+	var w := get_tree().get_first_node_in_group("wildlife") as Wildlife
+	if w == null:
+		return
+	_journal.add_child(UITheme.make_label("WILDLIFE  -  field guide %d / %d" % [w.seen.size(), Species.GUIDE.size()], 20, true))
+	var names: Array = []
+	for s in Species.GUIDE:
+		names.append(Species.get_spec(s)["name"] if w.seen.has(s) else "???")
+	if w.stag_seen:
+		names.append("White Stag (!)")
+	var guide := UITheme.make_label("   " + ",  ".join(names), 18)
+	guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_journal.add_child(guide)
+	for p: Animal in w.pets():
+		_journal.add_child(UITheme.make_label("   ♥  %s, your %s  (%s)" % [p.animal_name, p.display_name().to_lower() if p.animal_name == "" else p.species, "with you" if p.pet_following else "waiting where you left them"], 18))
+	if not w.friends.is_empty():
+		var f := UITheme.make_label("   Animal friends: " + ", ".join(w.friends), 18)
+		f.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_journal.add_child(f)
+	elif w.pets().is_empty():
+		_journal.add_child(UITheme.make_label("   No animal friends yet. Walk, don't run. Food helps.", 18))
 
 
 func _refresh_journal() -> void:
@@ -118,6 +186,8 @@ func _refresh_journal() -> void:
 		_journal.add_child(UITheme.make_label("   You haven't met anyone yet. Say hello!", 18))
 	for n: NPC in met:
 		_journal.add_child(UITheme.make_label("   %s - %s  (%s)" % [n.profile.npc_name, n.profile.title, NPC.relationship_label(n.player_affinity, true)], 18))
+	_journal.add_child(UITheme.make_label(" ", 8))
+	_add_wildlife()
 	_journal.add_child(UITheme.make_label(" ", 8))
 	_journal.add_child(UITheme.make_label("SECRETS  %d / %d" % [DiscoveryManager.secret_count(), DiscoveryManager.secret_total()], 20, true))
 	for id in DiscoveryManager.SECRETS:

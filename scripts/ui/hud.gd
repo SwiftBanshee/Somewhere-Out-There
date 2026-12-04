@@ -2,7 +2,7 @@ extends CanvasLayer
 ## In-game HUD: crosshair, interaction prompt, clock, toast messages,
 ## location titles, the reading panel for notes, and screen fades.
 
-const CONTROLS_HINT := "WASD  move     Mouse  look     Space  jump     Shift  run\nE  interact / pick up / drop     Hold Left Mouse  throw     Scroll  zoom\nHold T  fast-forward time     Esc  menu & journal"
+const CONTROLS_HINT := "WASD  move     Mouse  look     Space  jump     Shift  run\nE  interact / pick up / drop     Hold Left Mouse  throw     Q  bag it     I  open bag\nHold T  fast-forward time     Esc  menu, journal & save"
 
 var _root: Control
 var _prompt: Label
@@ -18,6 +18,7 @@ var _fade: ColorRect
 var _charge: ProgressBar
 var _fps: Label
 var _hint: PanelContainer
+var _coins: Label
 
 
 func _ready() -> void:
@@ -36,6 +37,14 @@ func _ready() -> void:
 	cross.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 
 	_prompt = _anchored_label(22, 0.0, 1.0, 0.5, 40.0, 80.0)
+	var side := _anchored_label(18, 0.0, 1.0, 0.5, 74.0, 104.0)
+	side.modulate = Color(1, 0.9, 0.65)
+	EventBus.side_hint.connect(func(t: String) -> void: side.text = t)
+	_coins = _anchored_label(20, 1.0, 1.0, 0.0, 50.0, 80.0)
+	_coins.offset_left = -320
+	_coins.offset_right = -28
+	_coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_coins.modulate = Color(1, 0.88, 0.5)
 	_charge = ProgressBar.new()
 	_charge.show_percentage = false
 	_charge.max_value = 1.0
@@ -49,7 +58,7 @@ func _ready() -> void:
 	_clock.offset_left = -320
 	_clock.offset_right = -28
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_fps = _anchored_label(16, 1.0, 1.0, 0.0, 56.0, 80.0)
+	_fps = _anchored_label(16, 1.0, 1.0, 0.0, 84.0, 108.0)
 	_fps.offset_left = -200
 	_fps.offset_right = -28
 	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -165,6 +174,7 @@ func _build_hint() -> void:
 
 func _process(_delta: float) -> void:
 	_clock.text = "Day %d   %s   %s" % [TimeManager.day, TimeManager.get_period(), TimeManager.get_clock_text()]
+	_coins.text = "%d coins" % Progress.coins
 	_fps.visible = Settings.show_fps
 	if _fps.visible:
 		_fps.text = "%d FPS" % Engine.get_frames_per_second()

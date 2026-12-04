@@ -60,6 +60,16 @@
 [ext_resource type="PackedScene" path="res://scenes/props/strange_fragment.tscn" id="p_strange_fragment"]
 [ext_resource type="Script" path="res://scripts/world/cave.gd" id="s_cave"]
 [ext_resource type="Script" path="res://scripts/world/town_events.gd" id="s_events"]
+[ext_resource type="Script" path="res://scripts/wildlife/wildlife.gd" id="s_wildlife"]
+[ext_resource type="Script" path="res://scripts/exploration/exploration.gd" id="s_exploration"]
+[ext_resource type="Script" path="res://scripts/exploration/wild_finds.gd" id="s_wildfinds"]
+[ext_resource type="Script" path="res://scripts/progress/homes.gd" id="s_homes"]
+[ext_resource type="Script" path="res://scripts/ui/bag_ui.gd" id="s_bag_ui"]
+[ext_resource type="Script" path="res://scripts/ui/shop_ui.gd" id="s_shop_ui"]
+[ext_resource type="Script" path="res://scripts/regions/brindle_cove.gd" id="s_cove"]
+[ext_resource type="Script" path="res://scripts/activities/pastimes.gd" id="s_pastimes"]
+[ext_resource type="Script" path="res://scripts/regions/region_streamer.gd" id="s_regions"]
+[ext_resource type="Script" path="res://scripts/world/weather_view.gd" id="s_weather_view"]
 [ext_resource type="PackedScene" path="res://scenes/props/dog.tscn" id="p_dog"]
 [ext_resource type="Resource" path="res://data/npcs/visitor.tres" id="npc_visitor"]
 [ext_resource type="PackedScene" path="res://scenes/props/chest.tscn" id="p_chest"]
@@ -1251,6 +1261,36 @@ script = ExtResource("s_events")
 dog_path = NodePath("../Locations/Snapped/Biscuit")
 visitor_path = NodePath("../Villagers/Visitor")
 notice_path = NodePath("../Locations/Fernhollow/NoticeBoard/Readable")
+
+[node name="Wildlife" type="Node3D" parent="."]
+script = ExtResource("s_wildlife")
+
+[node name="Exploration" type="Node3D" parent="."]
+script = ExtResource("s_exploration")
+
+[node name="WildFinds" type="Node3D" parent="."]
+script = ExtResource("s_wildfinds")
+
+[node name="Homes" type="Node3D" parent="."]
+script = ExtResource("s_homes")
+
+[node name="Cove" type="Node" parent="."]
+script = ExtResource("s_cove")
+
+[node name="Pastimes" type="Node3D" parent="."]
+script = ExtResource("s_pastimes")
+
+[node name="Regions" type="Node" parent="."]
+script = ExtResource("s_regions")
+
+[node name="WeatherView" type="Node3D" parent="."]
+script = ExtResource("s_weather_view")
+
+[node name="BagUI" type="CanvasLayer" parent="."]
+script = ExtResource("s_bag_ui")
+
+[node name="ShopUI" type="CanvasLayer" parent="."]
+script = ExtResource("s_shop_ui")
 
 [node name="WellFetch" type="Marker3D" parent="NPCPlaces"]
 position = Vector3(-25, 0, 11.3)

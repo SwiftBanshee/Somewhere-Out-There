@@ -86,9 +86,31 @@ up on Lookout Hill.
 - Something different happens most days: **Market Day**, a **lost dog** who needs finding, a **power cut** you can fix,
   **Lantern Night** with lanterns, music and dancing in the square... and, later on, a **mysterious Visitor**.
 
+**Wildlife**
+- Deer, foxes, songbirds, cats, a stray dog, frogs, an owl, rabbits and ducks, each with their own habits and hours.
+- Walk, don't run. Offer food, or leave it on the ground and step back. Earn their trust and they'll follow you around.
+- Some strays are looking for a home. Keep a **field guide** of everything you've spotted.
+
+**Weather and music**
+- Clear days, grey skies, rain showers and soft morning fog. The world reacts: villagers hurry indoors, birds shelter, frogs come out, the ground gets wet.
+- Gentle music that composes itself as you play, changing with the time of day, the weather and where you are.
+- Settings for music and effects volume, text size, tap-to-run, and rebinding every key.
+
+**Beyond the hills**
+- Follow the road past the farm, over the Eastern Pass, to **Brindle Cove**: a fishing village with a jetty, boats, a fish shop and a lighthouse that turns the wrong way.
+- Sea fishing with a fish log of 13 species, skipping stones, sleeping out under the stars, a bicycle, and a bus that (eventually) runs between the two valleys.
+
+**A life here**
+- Earn coins by selling fish, cooking and finds to Mabel; spend them on food, furniture, hats, jackets... and a house.
+- Make R.'s cabin yours, buy the corner house, and arrange furniture however you like.
+- Get better at fishing, cooking, foraging and befriending animals as you do them.
+- **Your progress is saved.** Continue from the title screen; the game also saves when you sleep, go back to the title or quit.
+
 **Discover things**
-- Named places to discover and **39 hidden secrets and easter eggs**, tracked in the Journal (Esc)
+- Named places to discover and **69 hidden secrets and easter eggs**, tracked in the Journal (Esc)
   with vague hints for the ones you haven't found.
+- **Collections:** rare pressed flowers, old postcards from people who passed through, and strange blue stones.
+- **Small finds** that are different every time you start a new game. Wander off the paths.
 - A light, optional mystery told through notes, rumours, a radio, a cave and the night sky.
   You can ignore it forever and just enjoy the countryside.
 
@@ -98,7 +120,7 @@ up on Lookout Hill.
 
 ### Requirements
 - [Godot Engine **4.7**](https://godotengine.org/download) (standard version, not .NET).
-  Nothing else: no plugins and no external assets.
+  Nothing else: no plugins. The only outside files are two CC0 character models, already included (see `assets/CREDITS.md`).
 
 ### Run the game
 1. Clone or download this repository.
@@ -129,13 +151,20 @@ scripts and update live when you change their settings in the **Inspector**.
 | Turn / tip over what you're carrying | R / G | D-pad right / up |
 | Use what you're carrying (cast a rod, pour a bucket) | F | Y |
 | Drag something too heavy to lift | E (again to let go) | X |
+| Put what you're carrying in your bag | Q | B |
+| Open your bag (items, furniture, outfit, skills) | I or Tab | D-pad down |
+| Placing furniture: put down / turn / cancel | Left Mouse / R / Right Mouse | – |
+| Pack up furniture you placed | X (aiming at it, in your home) | D-pad left |
+| Get on / off your bicycle | E (aiming at it / at nothing) | X |
+| Skip a stone | Hold Left Mouse and throw a flat stone low and level over deep water | RB |
+| Sleep in a bedroll (at night) | F while holding it | Y |
 | Pick a reply in a conversation | 1 – 5 (or click) | – |
 | Zoom camera | Scroll wheel | – |
 | Fast-forward time | Hold T | Back |
 | Pause menu and Journal | Esc | Start |
 | Fullscreen / FPS counter | F11 / F3 | – |
 
-Tip: wildlife runs if you sprint at it. Walk calmly.
+Tip: wildlife runs if you sprint at it. Walk calmly. To feed an animal, carry food it likes, aim at it and press E.
 
 ---
 
@@ -211,50 +240,64 @@ We build the game in milestones, **in order**. Each one ends with the game worki
 - [x] Villagers steer around each other and around you
 - [x] 6 more secrets (39 total)
 
-### 🔶 Milestone 6 – Wildlife ← **next up**
+### ✅ Milestone 6 – Wildlife
 *Animals that are part of the world.*
 - [x] Ambient rabbits and ducks *(from Milestone 1)*
-- [ ] A reusable animal behaviour system (wander, rest, eat, drink, flee, follow)
-- [ ] More species: deer, foxes, birds, squirrels, cats, dogs, fish in the lake
-- [ ] Different behaviour by time of day (foxes at dusk, owls at night)
-- [ ] Feeding and befriending animals; adopting a pet that follows you home
-- [ ] Animals reacting to villagers and to each other
+- [x] A reusable animal behaviour system (wander, graze, flee, eat, follow, sleep, fly, perch), driven by one data table
+- [x] More species: deer (with fawns), foxes, songbirds, cats, a stray dog, frogs and an owl
+- [x] Different behaviour by time of day: foxes and frogs come out at night, the owl only at night, birds by day, sleepy cats and deer
+- [x] Feeding (from your hand, or leave food on the ground and step back), trust and befriending; adopt a stray who follows you and waits where you tell them
+- [x] Animals react to villagers and to each other (rabbits and birds scatter from foxes, cats and dogs)
+- [x] New food: carrots (farm patch, regrows) and bread (market stall and lake bench, fresh each morning)
+- [x] Field guide page in the Journal; 8 more secrets (47 total)
+- Later: squirrels, fish you can see in the lake, animals drinking
 
-### 🔶 Milestone 7 – Exploration
+### ✅ Milestone 7 – Exploration
 *More to find, more reasons to wander.*
 - [x] Discoverable places, secrets, notes and a hidden cave *(from Milestones 1–2)*
 - [x] The first chapters of the Lookout Hill mystery *(from Milestones 1–2)*
-- [ ] Collectibles (pressed flowers, old postcards, strange stones) with a collection page
-- [ ] Procedural small discoveries that change between playthroughs (a lost backpack, an old campsite)
-- [ ] More hidden paths and secret spots
-- [ ] More environmental storytelling at the abandoned farm and the cabin
-- [ ] The next chapters of the mystery: what answered the beacon?
+- [x] Collectibles (6 pressed flowers, 6 old postcards, 5 strange stones) with a Collection page in the pause menu
+- [x] Small discoveries that change every playthrough (a lost backpack, an old campsite, a picnic, a cairn, a shrine...)
+- [x] More hidden paths and secret spots: a fairy ring, a stargazer's lookout, a scorched clearing
+- [x] More environmental storytelling at the abandoned farm and the cabin
+- [x] The next chapter of the mystery: what answered the beacon?
+- [x] 7 more secrets (54 total)
 
-### ⬜ Milestone 8 – Progression & Properties
+### ✅ Milestone 8 – Progression & Properties
 *Make your progress last and give you a place to call home.*
-- [ ] Saving and loading: time, secrets, friendships, object positions
-- [ ] Inventory and a little money
-- [ ] Buying from Mabel's store and Hattie's stall
-- [ ] Claiming or buying properties (the forest cabin and the corner house are ready for this)
-- [ ] Furniture placement and decorating
-- [ ] Skills that grow with use (fishing, gardening, cooking)
-- [ ] Clothes and cosmetics
+- [x] Saving and loading: the clock, secrets, collections, friendships, gossip, pets, the mystery, unlocked doors and where every object is. Continue from the title screen; autosaves when you sleep, go back to the title or quit
+- [x] A bag (Q to put things in, I to open it) and coins
+- [x] Buying and selling at Mabel's store: food, furniture, clothes, even a house
+- [x] Claiming R.'s cabin and buying the corner house
+- [x] Furniture placement and decorating in homes you own (and packing it up again)
+- [x] Skills that grow with use (fishing, cooking, foraging, animals), each with a small perk
+- [x] Hats and jacket colours (some hats are rewards)
+- [x] 4 more secrets (58 total)
+- Later: Hattie's stall, more save slots
 
-### ⬜ Milestone 9 – Expansion
+### ✅ Milestone 9 – Expansion
 *Make the world bigger.*
-- [ ] New regions beyond the mountains, with streaming so the world can grow
-- [ ] More settlements and more villagers
-- [ ] More properties to own
-- [ ] New activities: proper fishing, cooking, camping, simple mini-games
-- [ ] Maybe vehicles (a bicycle? the elusive bus?)
+- [x] A new region over the mountains: the Eastern Pass and **Brindle Cove**, a seaside village on a round bay, with a lighthouse and a jetty
+- [x] Region streaming: far-off places "sleep" (not drawn, paused) and wake as you approach, so the world can keep growing
+- [x] Three new villagers: Captain Ada the harbour master, Nell the fishmonger and Wendell the lighthouse keeper
+- [x] Another property to own: Seaview Cottage
+- [x] Proper fishing: 13 species across the lake and the sea, sizes, a fish log, night-only rarities, and Nell, who pays more for fish
+- [x] Camping (a bedroll to sleep anywhere) and a mini-game: skipping stones
+- [x] Getting about: a bicycle, and the elusive Route 0 bus (it does come back!)
+- [x] 9 more secrets (67 total)
+- Later: more regions, more cooking recipes, a boat
 
-### ⬜ Milestone 10 – Polish
+### ✅ Milestone 10 – Polish
 *Make it feel great.*
-- [ ] Replace the placeholder character with a properly animated one (free CC0 assets)
-- [ ] Real music and sound
-- [ ] UI polish, accessibility options (key rebinding, text size, colour-blind friendly)
-- [ ] Performance passes for bigger worlds
-- [ ] Weather and seasons (the time system is already built to support them)
+- [x] A properly animated player character (Quaternius, CC0): two bodies to choose from in the bag's Outfit tab, with idle, walk, run, carrying, jumping, sitting and riding; hats, jacket colours and the backpack all fit. The original code-built body is still available as "Classic"
+- [x] Music: gentle tunes composed on the fly, with moods for day, evening, night, rain, the cove and the title screen
+- [x] Sound: rain, sea waves, stronger wind in bad weather; separate volumes for music and effects
+- [x] Accessibility: key rebinding, text and menu size, tap-to-run, volume controls (no information relies on colour alone)
+- [x] Animation touches: characters glance at what you aim at (and villagers at you), gentle breathing when standing still
+- [x] Performance check: 270-400 fps across the map on the development PC; far-away regions sleep
+- [x] Weather: clear, cloudy, rain and fog, changing twice a day. Villagers head indoors in the rain, birds shelter, frogs come out, fish bite more
+- [x] 2 more secrets (69 total)
+- Later: seasons
 
 ---
 
@@ -270,6 +313,8 @@ Written in **GDScript** with Godot 4.7, the Forward+ renderer and **Jolt** physi
 | `TimeManager` | The world clock: hours, days, when lights come on. Villager schedules run off it |
 | `DiscoveryManager` | Secrets found and places discovered |
 | `SoundBank` | Generates every sound effect from code |
+| `Music` | Composes gentle music as you play, from a few synthesised instruments; moods in its `MOODS` table |
+| `Weather` | Clear, cloudy, rain or fog, and how strongly; everything else reads it (sky, rain, villagers, animals, fish) |
 | `DevTools` | Testing helpers (screenshots, self-tests); does nothing during normal play |
 
 ### The interaction system
@@ -286,7 +331,7 @@ To make anything interactive, add a child node with one of these scripts to a ph
 | `Door` | Hinged door with optional lock, key and opening hours |
 | `Seat` | Something to sit on (the player and villagers both use these) |
 | `Readable` | Notes, signs, letters |
-| `MessageInteractable` | A short message: talk to the scarecrow, pet the rabbit... |
+| `MessageInteractable` | A short message: talk to the scarecrow, knock on a locked door... |
 | `LightSwitch`, `Bed`, `Radio`, `Bell` | Special behaviours |
 
 ### The world: handcrafted plus procedural
@@ -307,6 +352,44 @@ To make anything interactive, add a child node with one of these scripts to a ph
 | `NPCManager` | Shared knowledge: walking routes, places to go, who likes whom |
 | `POI` | A place villagers use: a fishing spot, a shop counter, a stargazing point... |
 | `TownEvents` | Plans each day's event (market, lost dog, power cut, Lantern Night, the Visitor) and runs it |
+
+### Wildlife
+| Piece | What it does |
+|---|---|
+| `Species` (`scripts/wildlife/species.gd`) | One table describing every animal (speed, how shy, what it eats, when it sleeps) plus their code-built bodies |
+| `Animal` | One script for every animal: wander, flee, eat, follow, sleep, fly... and trust, friends and pets |
+| `AnimalInteract` | Pressing E on an animal: pet, feed from your hand, adopt, stay / come along |
+| `Wildlife` | Places the animals, keeps the field guide, restocks carrots and bread each morning |
+
+To add a new animal: add an entry to `Species.DATA`, give it a body in `Species.build_visual`, and list it in `Wildlife.SPAWNS`.
+
+### Regions and pastimes
+| Piece | What it does |
+|---|---|
+| `Terrain.valleys` | The map is a set of valleys; everywhere else rises into mountains, except where a road cuts a pass. Add a valley and a road to grow the world |
+| `BrindleCove` (`scripts/regions/brindle_cove.gd`) | Builds the seaside village from lists: houses, furniture, the lighthouse, jetty, boats, villagers, their places and walking routes |
+| `RegionStreamer` | Puts far-away places to sleep and wakes them as you approach (add a line to its `REGIONS` list for each new area) |
+| `Pastimes` | The Route 0 bus, your bicycle, flat stones on the shores, Nell's fish counter |
+| `Bicycle`, `flat_stone.gd`, `bedroll.gd` | Riding, stone skipping and sleeping out |
+
+### Progress and saving
+| Piece | What it does |
+|---|---|
+| `Progress` (autoload) | Coins, the bag, skills, homes, furniture and outfit. Its tables (`ITEMS`, `FURNITURE`, `HATS`, `JACKETS`) are what Mabel's shop sells |
+| `SaveGame` (autoload) | Writes everything to `savegame.json` in Godot's user folder and puts the world back when you Continue |
+| `Homes` | Claiming and buying homes, placing and packing up furniture, the shop counter |
+| `BagUI`, `ShopUI` | The bag (I) and Mabel's shop windows |
+
+The save file lives at `%APPDATA%\Godot\app_userdata\Somewhere Out There\savegame.json` on Windows. Delete it to start completely fresh.
+
+### Exploration
+| Piece | What it does |
+|---|---|
+| `Collectible` | A flower, postcard or stone you can add to your collection |
+| `Exploration` (`scripts/exploration/exploration.gd`) | Lists every collectible and where it is, builds the new hidden places, runs the mystery's second chapter |
+| `WildFinds` | Picks six small discoveries at random quiet spots each new game (`--seed=N` makes it repeatable for testing) |
+
+To add a collectible: name it in `DiscoveryManager.COLLECTIONS`, then add a line with its position to the lists at the top of `exploration.gd`.
 
 Schedules are plain text, for example:
 ```
@@ -349,6 +432,11 @@ scripts/
   player/                Movement, camera, animation, aiming and carrying
   interaction/           The interaction components
   npc/                   Villager body, brain, manager, places, talking
+  exploration/           Collectibles, hidden places, small procedural finds, the mystery
+  progress/              Homes and furniture placement
+  regions/               Brindle Cove and region streaming
+  activities/            Bus, bicycle, stone skipping, bedroll
+  wildlife/              Animals: species data, behaviour, interactions, spawning
   world/                 Terrain, nature, buildings, cave, day/night, water...
   props/                 Behaviour for special props
   ui/                    HUD, menus, dialogue window, theme
@@ -396,12 +484,10 @@ Every milestone is checked with the self-test, simulated villager days and scree
 
 ## Known issues
 
-- Nothing is saved yet: secrets, friendships and the time reset when you return to the title screen *(Milestone 8)*.
-- The player is a placeholder character *(Milestone 10)*.
+- One save slot. Villagers go back to their normal routine when you load (they don't remember exactly where they were standing).
+- The new character bodies have no swimming or cycling animations of their own (they're posed from the walk and sit animations). Villagers still use the code-built bodies.
 - Villagers' steering is simple: in tight doorways they can still bump into each other.
-- Gossip and town events reset when you return to the title screen (saving comes in Milestone 8).
-- Shops don't sell anything yet *(Milestone 8)*.
-- Items can be lost for good (for example, thrown down the well).
+- Some one-off items can be lost for good (for example, thrown down the well). Food regrows and Mabel restocks.
 - Small gaps between the cave's boulders let daylight peek through.
 
 ---

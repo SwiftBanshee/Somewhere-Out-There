@@ -119,6 +119,8 @@ func _update_prompt() -> void:
 		text = ""
 	elif player.state == Player.State.SITTING:
 		text = "[E] Stand up"
+	elif player.bike and focused == null and not is_carrying():
+		text = "[E] Get off the bicycle    [Shift] Pedal faster"
 	elif is_dragging():
 		text = "[E] Let go of %s" % dragged.display_name
 	elif is_carrying() and _placing:
@@ -127,6 +129,8 @@ func _update_prompt() -> void:
 		text = "[E] " + focused.get_item_prompt(carried) + "    [Hold Left Mouse] Throw"
 	elif is_carrying():
 		text = "[E] Drop   [Hold LMB] Throw   [Hold RMB] Place   [R] Turn"
+		if Progress.can_bag(carried):
+			text += "   [Q] Bag it"
 		if carried.get_body().has_method("on_use"):
 			text = "[F] %s   " % carried.use_hint + text
 	elif focused:
@@ -140,7 +144,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if EventBus.input_locked:
 		return
 	if event.is_action_pressed("interact"):
-		if player.state == Player.State.SITTING:
+		if player.bike and focused == null and not is_carrying():
+			player.bike.call("dismount", "")
+		elif player.state == Player.State.SITTING:
 			player.stand_up()
 		elif is_dragging():
 			stop_drag()
@@ -153,6 +159,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif not is_carrying():
 		return
+	elif event.is_action_pressed("pocket") and not _placing:
+		var c := carried
+		if not Progress.can_bag(c):
+			EventBus.notify.emit("That won't fit in your bag.")
+		elif Progress.bag_full():
+			EventBus.notify.emit("Your bag is full. Sell something at Mabel's, or put something down.")
+		else:
+			var item_name := c.display_name
+			if Progress.put_in_bag(c):
+				EventBus.notify.emit("%s goes in your bag. (Press I to open it.)" % item_name)
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("throw") and carried.throwable and not _placing:
 		_charging = true
 		_charge = 0.0

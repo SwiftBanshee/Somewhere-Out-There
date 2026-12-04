@@ -21,6 +21,8 @@ signal lamps_flicker
 signal start_dialogue(npc: Node)
 ## The player did something villagers might gossip about ("gift", "hit", "gnome"...).
 signal player_deed(kind: String, data: Dictionary, position: Vector3)
+## A small extra hint under the interaction prompt ("[X] Pack up the chair"). "" hides it.
+signal side_hint(text: String)
 ## Mains power on/off (the power cut event). Lamps and windows listen to this.
 signal power_changed(on: bool)
 

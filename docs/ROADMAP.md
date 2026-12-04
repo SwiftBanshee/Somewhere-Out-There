@@ -6,7 +6,7 @@ Each milestone leaves the game playable. ✅ done · 🔶 partly started · ⬜ 
 Milestone 3 is now being finished before moving on to 5. Small pieces of later milestones
 may appear early only when they fall out naturally from the current one.
 
-**Next up: Milestone 6 - Wildlife.**
+**All ten milestones are done.** Ideas for what's next: seasons, more regions, a boat, the mystery's third chapter (the radio "starts to sing"), villagers using imported bodies, more save slots.
 
 ## ✅ Milestone 1 - Playable Foundation (Phase 1 + early pieces of 2, 3, 6, 7)
 - [x] Project structure, autoload managers, input map (keyboard + gamepad)
@@ -76,21 +76,53 @@ may appear early only when they fall out naturally from the current one.
 - [x] 6 new secrets (39 total)
 - Later: shopkeeper selling things (needs inventory, Milestone 8)
 
-## 🔶 Milestone 6 - Wildlife (Phase 6) - NEXT
-- [x] Rabbits & ducks preview
-- Modular animal behaviour system, more species (deer, fox, birds, cats, dogs)
-- Feeding, befriending, adopting
+## ✅ Milestone 6 - Wildlife (Phase 6)
+- [x] Rabbits & ducks preview (M1), now converted to the new system
+- [x] `Animal` + `Species` data table: wander, graze, flee, seek food, eat, follow, stay, sleep (visible or hidden), fly, carry, perch
+- [x] Species: deer (stag, does, fawn), red fox (x2, one a thief with a den), songbird flocks (sparrow, robin, blue tit), cats (Pudding, Ginger), stray dog Scruff, frogs, tawny owl, white stag (rare, dawn)
+- [x] Time of day: nocturnal foxes/frogs/owl, diurnal birds, sleeping cats/dogs/deer with "z z"
+- [x] Trust: hand-feeding (needs some trust), ground feeding (step back), befriending (tags along), adopting strays (follow / stay, catch-up teleport)
+- [x] Reactions: prey flee from predators (and Biscuit), shy animals avoid villagers, dogs/foxes investigate prey
+- [x] Carrots (regrowing farm patch) and bread (restocked daily); villager gift reactions; "adopt" gossip
+- [x] Journal Wildlife page (field guide 9 species, friends, pets); 8 new secrets (47 total)
+- Later: squirrels, visible lake fish, drinking
 
-## 🔶 Milestone 7 - Exploration (Phase 7)
-- [x] Discoveries, secrets, notes, mystery seeds
-- Collectibles, procedural points of interest, more mysteries, hidden cave
+## ✅ Milestone 7 - Exploration (Phase 7)
+- [x] Discoveries, secrets, notes, mystery seeds, hidden cave (M1-M2)
+- [x] `Collectible` + `DiscoveryManager.COLLECTIONS`: 6 flowers (one night-only, one floating, one in the cave), 6 postcards (stories), 5 strange stones (glow at night, brighter after the beacon)
+- [x] `WildFinds`: 6 of 8 procedural mini-scenes per playthrough at random clear spots (tree-collision checked)
+- [x] New terrain pads + footpaths: Fairy Ring (loses you an hour at night), R.'s Lookout (telescope), Scorched Clearing
+- [x] Story notes at the cabin, farmhouse and barn; new Visitor hints
+- [x] Mystery chapter 2: beacon + 5 stones + telescope at night -> beam over the landing site -> the pod and R.'s letter
+- [x] Journal Collection tab; 7 new secrets (54 total)
 
-## ⬜ Milestone 8 - Progression & Properties (Phase 8)
-- Inventory, skills, cosmetics
-- Claiming/buying properties (the cabin and the for-sale house are ready for this)
-- Furniture placement
-- Saving & loading (secrets, time, object positions)
+## ✅ Milestone 8 - Progression & Properties (Phase 8)
+- [x] `SaveGame`: one JSON slot; clock (replayed so villagers catch up), secrets, places, collections, Progress, player, villager affinity/memory/relationships/news, animal trust and pets, exploration + wild-finds seed, beacon, door locks, every loose item (moved / eaten / spawned / changed kind)
+- [x] Title screen Continue / New Game; autosave on sleep, title and quit; pause menu Save
+- [x] `Progress`: coins, 16-slot bag (Q / I), skills (fishing, cooking, foraging, animals) with perks, homes, furniture storage, hats and jackets
+- [x] Mabel's shop at the counter (honour system when she's out): food, furniture, clothes, the corner house; selling from the bag
+- [x] `Homes`: claim the cabin (R.'s letter), buy the corner house (door, sign, deed update, gossip); ghost-preview furniture placement and pack-up
+- [x] 4 new secrets (58 total); reward hats for Pressed for Time and Return Address
+- Later: Hattie's stall, multiple save slots, villagers' exact positions in saves
 
-## ⬜ Milestones 9-10 - Expansion & Polish
-- More regions (world streaming), more settlements, vehicles, activities (fishing first)
-- Real audio, animation, accessibility options, performance passes
+## ✅ Milestone 9 - Expansion (Phase 9)
+- [x] Terrain grew east (`east_extent`) and became a set of `valleys` (mountains = distance outside them); new pads, the sea as a 70 m round bay, the Eastern Pass road + cove lanes
+- [x] Brindle Cove (`BrindleCove` builder): 5 buildings, furniture, lighthouse with sweeping beam (tilts up after the beacon), jetty, bobbing boats, benches, lamps, bus shelter, discovery zones
+- [x] 3 villagers (Ada, Nell, Wendell) with schedules, homes, work POIs, new "cove" area and generated waypoints along the new roads; Fernhollow events skip far-away villagers
+- [x] `RegionStreamer`: location groups sleep (hidden + process disabled) beyond 230 m, wake within 190 m
+- [x] Fishing: 13 species (lake/sea, night-only rarities, kg ranges), fish log, Glimmerfin; Nell's fish counter pays 1.5x
+- [x] Pastimes: Route 0 bus (after you've walked to the cove), bicycle (Mabel, 60 coins), flat-stone skipping, bedroll (Nell)
+- [x] Seaview Cottage for sale; generic home buying; 9 new secrets (67 total); everything new is saved
+- Later: more regions, boat, more recipes
+
+## ✅ Milestone 10 - Polish (Phase 10)
+- [x] Animated CC0 character: Quaternius Casual_Male / Casual_Female (`CharacterModel`), body choice in the bag (plus "Classic"), anim state machine, `HeadTurn` skeleton modifier, hats/backpack on bind-pose anchors, skin/shirt recolouring
+- [x] `Music` autoload: generative music (pluck, bell, pad, bass; 6 moods; play/rest sessions; hushes for Lantern Night)
+- [x] Audio buses Music / Effects; rain and sea-wave loops; weather-aware ambience
+- [x] `Weather` autoload + `WeatherView` (rain particles, rain sound, wet ground) + DayNightCycle integration (cloud cover, grey skies, fog density, dimmer sun)
+- [x] Weather reactions: villagers prefer indoors, birds shelter, frogs come out, faster bites; saved
+- [x] Settings: master/music/effects volume, UI scale, tap-to-run, key rebinding (saved), readable checkboxes
+- [x] Head look-at (player -> aimed object, villagers -> player/chat partner) and breathing
+- [x] `--bench` performance tool: 270-400 fps, worst frame <= 8.3 ms; streaming halves draw calls in the cove
+- [x] 2 new secrets (69 total)
+- Later: seasons

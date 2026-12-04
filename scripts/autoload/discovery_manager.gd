@@ -48,15 +48,87 @@ const SECRETS := {
 	"electrician": {"title": "Let There Be Light", "hint": "When the lights go out, somebody has to flip the big switch."},
 	"festival": {"title": "Lantern Night", "hint": "Join the town when the lanterns are lit."},
 	"visitor": {"title": "We Meet At Last", "hint": "After the signal is sent, someone comes to the hill at night."},
+	"oh_deer": {"title": "Oh Deer", "hint": "Deer are shy. Food left on the ground, and patience, might change that."},
+	"forever_home": {"title": "Forever Home", "hint": "Not every animal out here has someone. Yet."},
+	"fox_den": {"title": "Finders Keepers", "hint": "Things left lying around at night have a habit of wandering off."},
+	"bird_perch": {"title": "Living Statue", "hint": "Stand perfectly still near the birds. Perfectly."},
+	"owl": {"title": "Who Goes There?", "hint": "Somebody keeps watch over the campsite at night."},
+	"frog_prince": {"title": "Prince Charming", "hint": "Some frogs are waiting for true love's kiss."},
+	"white_stag": {"title": "The White Stag", "hint": "At first light, something pale walks the northern woods."},
+	"zoologist": {"title": "Field Guide", "hint": "Spot every kind of animal in the valley."},
+	"florist": {"title": "Pressed for Time", "hint": "Six rare flowers grow in the valley. Some only open at night."},
+	"postmaster": {"title": "Wish You Were Here", "hint": "Old postcards turn up in the strangest places."},
+	"sky_pebbles": {"title": "Sky Pebbles", "hint": "Five strange blue stones fell from the sky. They glow at night."},
+	"wanderer": {"title": "Off the Beaten Path", "hint": "Every visit, the wilds hide a few small surprises. Find them all."},
+	"fairy_ring": {"title": "Lost Time", "hint": "Never step into a ring of mushrooms at night. Everyone knows that."},
+	"observatory": {"title": "Stargazer's Perch", "hint": "Past the hidden cave, the trail keeps going up."},
+	"landing": {"title": "Return Address", "hint": "What answered the beacon left something behind."},
+	"homeowner": {"title": "Home Sweet Home", "hint": "The corner house has been for sale for a long time. Mabel handles the paperwork."},
+	"decorator": {"title": "Interior Designer", "hint": "A home isn't a home until you've moved the furniture around."},
+	"jack_of_all": {"title": "Jack of All Trades", "hint": "Get good at everything: fishing, cooking, foraging and animals."},
+	"dressed_up": {"title": "Looking Sharp", "hint": "Mabel sells more than bread."},
+	"over_the_hills": {"title": "Over the Hills", "hint": "The road past the farm doesn't stop at the farm."},
+	"salty": {"title": "Salt of the Earth", "hint": "Get to know everyone who lives by the sea."},
+	"all_aboard": {"title": "Route 0", "hint": "The bus does come back. For those who already know the way."},
+	"pedal_power": {"title": "Pedal Power", "hint": "Mabel has something in the back with two wheels."},
+	"skipper": {"title": "Ducks and Drakes", "hint": "Flat stones, deep water, a low throw. Five times."},
+	"glimmerfin": {"title": "Something Glows Below", "hint": "Fish the sea at night. Be patient."},
+	"seasoned_angler": {"title": "Seasoned Angler", "hint": "Catch eight different kinds of fish."},
+	"under_stars": {"title": "Under the Stars", "hint": "Nell sells something for sleeping out."},
+	"sea_views": {"title": "Sea Views", "hint": "There's a cottage for sale by the sea."},
+	"rainy_day": {"title": "Rainy Day Person", "hint": "Everyone goes indoors when it rains. Not everyone has to."},
+	"frog_weather": {"title": "Frog Weather", "hint": "Some creatures only come out by day when the weather turns."},
 }
+
+## Collectible sets: set id -> {title, secret, items: {item id: name}}.
+const COLLECTIONS := {
+	"flowers": {"title": "Pressed Flowers", "secret": "florist", "items": {
+		"bluebell": "Bluebell", "moonpetal": "Moonpetal", "water_lily": "Water Lily",
+		"mountain_star": "Mountain Star", "poppy": "Field Poppy", "ghost_orchid": "Ghost Orchid"}},
+	"postcards": {"title": "Old Postcards", "secret": "postmaster", "items": {
+		"pc_dot": "From Dot, 1962", "pc_j": "To R., from J.", "pc_m": "From little M.",
+		"pc_bus": "The inspector's report", "pc_sam": "From Sam, at camp", "pc_ines": "From Ines, 1979"}},
+	"stones": {"title": "Strange Stones", "secret": "sky_pebbles", "items": {
+		"stone_ring": "Ring Stone", "stone_perch": "Perch Stone", "stone_lake": "Lake Stone",
+		"stone_den": "Den Stone", "stone_summit": "Summit Stone"}},
+}
+
+signal item_collected(set_id: String, item_id: String)
 
 var found: Dictionary = {}      ## secret id -> true
 var locations: Dictionary = {}  ## location id -> title
+var collected: Dictionary = {}  ## set id -> {item id: true}
 
 
 func reset() -> void:
 	found.clear()
 	locations.clear()
+	collected.clear()
+
+
+## Adds an item to its collection. Completing a set unlocks its secret.
+func collect(set_id: String, item_id: String) -> void:
+	if not collected.has(set_id):
+		collected[set_id] = {}
+	var got: Dictionary = collected[set_id]
+	if got.has(item_id):
+		return
+	got[item_id] = true
+	var spec: Dictionary = COLLECTIONS[set_id]
+	var total: int = (spec["items"] as Dictionary).size()
+	EventBus.notify.emit("%s: %s  (%d / %d)" % [spec["title"], spec["items"][item_id], got.size(), total])
+	SoundBank.play("chime", null, -10.0, 1.25)
+	item_collected.emit(set_id, item_id)
+	if got.size() >= total:
+		find_secret(spec["secret"])
+
+
+func collected_count(set_id: String) -> int:
+	return (collected.get(set_id, {}) as Dictionary).size()
+
+
+func has_item(set_id: String, item_id: String) -> bool:
+	return (collected.get(set_id, {}) as Dictionary).has(item_id)
 
 
 ## Unlocks a secret. Returns true the first time, false if already found.

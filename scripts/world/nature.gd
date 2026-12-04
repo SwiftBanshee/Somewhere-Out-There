@@ -28,10 +28,12 @@ var _chunks: Dictionary = {}  # type -> { Vector2i chunk -> [transforms, colors]
 var _body := RID()
 var _shapes: Array[RID] = []
 var counts: Dictionary = {}
+var _x_max := 138.0  ## Eastern edge of the scatter (the world is wider than it is tall).
 
 
 func build() -> void:
 	_terrain = get_node(terrain_path) as Terrain
+	_x_max = limit + _terrain.east_extent
 	_rng.seed = scatter_seed
 	for n in get_tree().get_nodes_in_group("scatter_blocker"):
 		if n is Node3D:
@@ -63,7 +65,7 @@ func _exit_tree() -> void:
 # --- Placement rules -------------------------------------------------------
 
 func _is_clear(x: float, z: float, road_margin: float, avoid_pads: bool, lake_margin: float) -> bool:
-	if absf(x) > limit or absf(z) > limit:
+	if x < -limit or x > _x_max or absf(z) > limit:
 		return false
 	if _terrain.road_distance_fast(x, z) < _terrain.road_width + road_margin:
 		return false
@@ -104,7 +106,7 @@ func _scatter_trees() -> void:
 	PhysicsServer3D.shape_set_data(trunk, {"radius": 0.32, "height": 4.0})
 	_shapes.append(trunk)
 	var x := -limit
-	while x < limit:
+	while x < _x_max:
 		var z := -limit
 		while z < limit:
 			var px := x + _rng.randf_range(-1.8, 1.8)
@@ -138,7 +140,7 @@ func _scatter_trees() -> void:
 
 func _scatter_rocks() -> void:
 	var x := -limit
-	while x < limit:
+	while x < _x_max:
 		var z := -limit
 		while z < limit:
 			var px := x + _rng.randf_range(-3.5, 3.5)
@@ -164,7 +166,7 @@ func _scatter_rocks() -> void:
 
 func _scatter_bushes() -> void:
 	var x := -limit
-	while x < limit:
+	while x < _x_max:
 		var z := -limit
 		while z < limit:
 			var px := x + _rng.randf_range(-2.5, 2.5)
@@ -183,7 +185,7 @@ func _scatter_bushes() -> void:
 
 func _scatter_ground_cover() -> void:
 	var half_chunks := int(ceil(limit / chunk_size))
-	for cx in range(-half_chunks, half_chunks):
+	for cx in range(-half_chunks, int(ceil(_x_max / chunk_size))):
 		for cz in range(-half_chunks, half_chunks):
 			for i in grass_per_chunk:
 				var px := (cx + _rng.randf()) * chunk_size

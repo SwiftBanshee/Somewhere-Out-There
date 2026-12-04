@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/world/critter.gd" id="c_cr"]
-[ext_resource type="Script" path="res://scripts/interaction/message_interactable.gd" id="c_msg"]
+[ext_resource type="Script" path="res://scripts/wildlife/animal.gd" id="c_an"]
 [ext_resource type="StandardMaterial3D" path="res://assets/materials/white.tres" id="m1"]
 [ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_green.tres" id="m2"]
 [ext_resource type="StandardMaterial3D" path="res://assets/materials/orange.tres" id="m3"]
@@ -30,10 +29,8 @@ radius = 0.35
 [node name="Duck" type="AnimatableBody3D"]
 collision_layer = 8
 collision_mask = 0
-script = ExtResource("c_cr")
-kind = 1
-wander_radius = 16.0
-speed = 0.8
+script = ExtResource("c_an")
+species = "duck"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.15, 0)
@@ -49,13 +46,6 @@ mesh = SubResource("body")
 position = Vector3(0, 0.3, -0.18)
 mesh = SubResource("head")
 
-[node name="Beak" type="MeshInstance3D" parent="Visual"]
-position = Vector3(0, 0.28, -0.32)
+[node name="Beak" type="MeshInstance3D" parent="Visual/Head"]
+position = Vector3(0, -0.02, -0.14)
 mesh = SubResource("beak")
-
-[node name="Quack" type="Node" parent="."]
-script = ExtResource("c_msg")
-display_name = "Duck"
-action_text = "Quack at the"
-messages = PackedStringArray("Quack.", "The duck quacks back. You've made a friend. Possibly.", "QUACK. (The duck is done talking to you.)")
-sound = "quack"

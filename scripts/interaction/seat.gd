@@ -27,6 +27,11 @@ func interact(by: Node) -> void:
 	super(by)
 	if by.has_method("sit"):
 		by.sit(self)
+		if by is Player and Weather.is_raining():
+			var q := PhysicsRayQueryParameters3D.create(get_body().global_position + Vector3(0, 1.5, 0), get_body().global_position + Vector3(0, 12, 0), 1)
+			if (by as Player).get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+				EventBus.notify.emit("You sit in the rain. It's surprisingly peaceful. Everyone else has gone in.")
+				DiscoveryManager.find_secret("rainy_day")
 
 
 func get_sit_transform() -> Transform3D:

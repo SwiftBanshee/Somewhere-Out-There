@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "nell"
+npc_name = "Nell Penhallow"
+title = "the fishmonger"
+bio = "Runs The Salty Kipper. Knows every fish in the bay by name, and most of them by reputation."
+skin_color = Color(0.96, 0.8, 0.68, 1)
+shirt_color = Color(0.85, 0.85, 0.9, 1)
+pants_color = Color(0.3, 0.4, 0.55, 1)
+hair_color = Color(0.75, 0.35, 0.15, 1)
+hair_style = "bun"
+height = 0.95
+build = 1.0
+sociable = 0.9
+curious = 0.6
+lazy = 0.3
+grumpy = 0.05
+cheerful = 0.95
+home_building = "NellCottage"
+work_kind = "work_fishshop"
+schedule = PackedStringArray("0-6.5 sleep", "6.5-9 wander@cove:2 socialize:1", "9-17 work", "17-21 socialize:2 sit@cove:2 relax:1", "21-24 sleep")
+walk_speed = 1.4
+relationships = {"ada": 0.6, "wendell": 0.4, "mabel": 0.5, "hattie": 0.4}
+greeting_first = "Oh! A new face! Over the pass, on foot? You must be starving. I'm Nell, I run The Salty Kipper. If it swims, I'll buy it. If it doesn't, I'll probably still buy it."
+greetings = PackedStringArray("Hello, love! Caught anything?", "There they are! How's the fishing?", "Morning! Or is it? Smells like morning.")
+about_me = "Born here, fish here, I'll probably end up a fish here. My mum ran the shop, and her mum. The sign's older than the lighthouse."
+town_tips = PackedStringArray("Bring me fish, any fish. I pay more than Mabel - she's lovely, but she's a grocer.", "I sell bedrolls. Sleep under the stars, wake up with a crick in your neck. Romantic.", "Flat stones wash up on the beach. Skip them! Ada's record is nine. She cheated.")
+rumors = PackedStringArray("Wendell talks to the lighthouse. And sometimes, I swear, it talks back.", "A bus came through last week. No driver. Stopped, opened its doors, waited, left. Nobody got on.")
+rumors_late = PackedStringArray("Since that light went up over your hills, the fish come in closer at night. Like they're listening for something.")
+mutters = PackedStringArray("Mackerel, mackerel, sea bass...", "Hm hm hm, la la.", "Where did I put the big knife?")
+gift_reactions = {"bread": ["Ooh, a loaf! Fish sandwiches tonight. You're a star.", 0.12, true], "fish": ["For me? I'll put it in the window. Customers love a fresh one.", 0.08, true], "cooked_fish": ["You COOKED it? Somebody's been taught properly. Lovely.", 0.15, true]}

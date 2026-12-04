@@ -43,13 +43,61 @@ Try playing first! The pause menu's Journal gives vague hints for secrets you ha
 | Lantern Night | Be in the town square when the lanterns are lit (day 4, then every 7 days, from 7 PM) |
 | We Meet At Last | After lighting the beacon, go up Lookout Hill after 9 PM and talk to the stranger in the long coat |
 | Signal Sent | Carry the fragment to the centre stone on Lookout Hill between midnight and 4 AM and place it |
+| Oh Deer | Feed a deer from your hand. First drop an apple or carrot near the herd on the western meadow and back off; once a deer has eaten a couple of times, walk up slowly holding food and press E |
+| Forever Home | Befriend Ginger (the farm cat, loves fish) or Scruff (the campsite stray, loves cooked fish) by feeding them, then press E to adopt |
+| Finders Keepers | Find the fox den in the woods north of town, near the mushroom grove, and peek in. At night the fox steals small things left lying around and brings them here |
+| Living Statue | Stand completely still (not carrying anything) near a flock of birds for about 12 seconds |
+| Who Goes There? | At night, find the owl on the dead tree just east of the campsite and press E |
+| Prince Charming | Kiss a frog (lakeshore, at night) |
+| The White Stag | Between 4:30 and 6:45 AM a white stag appears at one of three clearings in the northern woods. Get within 16 m |
+| Field Guide | Spot all nine species: rabbit, duck, deer, fox, songbird, cat, dog, frog and owl |
+| Pressed for Time | Pick all 6 flowers: Bluebell (woods north of town, west of the cabin road), Moonpetal (north slope of Lookout Hill, only at night), Water Lily (floating in the far, north-west part of the lake, swim), Mountain Star (beside R.'s Lookout), Field Poppy (behind the barn), Ghost Orchid (inside the crystal cave) |
+| Wish You Were Here | Find all 6 postcards: beside the bus shelter, the cabin floor by the table, the farmhouse floor, inside the barn, inside the campsite tent, the end of the lake dock |
+| Sky Pebbles | Find all 5 strange stones (they glow at night): centre of the Fairy Ring, on R.'s Lookout deck, on the lake bed near the dock end (swim), on top of the fox den, behind the standing stones on Lookout Hill |
+| Off the Beaten Path | Find all 6 small finds this playthrough (they move every new game; listed in the Collection tab once found) |
+| Lost Time | Walk into the middle of the Fairy Ring (west of the lake, follow the faint path along the north shore) between 9 PM and 4 AM |
+| Stargazer's Perch | Follow the faint path past the hidden cave up the hill to R.'s Lookout (R.'s star chart in the cabin hints at it) |
+| Home Sweet Home | Buy the corner house from Mabel's shop (Property tab, 150 coins) |
+| Interior Designer | Place a piece of furniture in a home you own (bag -> Home -> Place) |
+| Jack of All Trades | Get every skill (fishing, cooking, foraging, animals) to level 3 |
+| Looking Sharp | Buy a hat or a jacket from Mabel |
+| Over the Hills | Follow the road east past Hollow Farm into the Eastern Pass |
+| Salt of the Earth | Talk to Ada, Nell and Wendell in Brindle Cove (Wendell sleeps until mid-afternoon) |
+| Route 0 | After walking to Brindle Cove once, catch the bus at either stop's yellow sign (4 coins) |
+| Pedal Power | Buy the bicycle from Mabel (60 coins) and ride it |
+| Ducks and Drakes | Throw a flat stone (they wash up by the lake and on the cove's beach) low and level over deep water: 5 skips |
+| Something Glows Below | Catch a Glimmerfin: fish the sea from the end of the jetty at night (rare; Fishing skill helps) |
+| Seasoned Angler | Catch 8 different species (sea and lake, day and night) |
+| Under the Stars | Buy a bedroll from Nell, then press F while holding it outdoors at night |
+| Sea Views | Buy Seaview Cottage (250 coins, from Mabel or Nell) |
+| Rainy Day Person | Sit on an outdoor bench while it's raining |
+| Frog Weather | During daytime rain, find the frogs out by the lake shore |
+| Return Address | After lighting the beacon, collect all 5 strange stones, look through R.'s telescope at night, then go to the beam in the north-east woods and touch the pod |
 
 **Unlisted silliness:** throw non-firewood into the campfire; walk into a lit campfire; talk to
 the scarecrow repeatedly; knock on every locked door in town; quack at the ducks; nap in the
-daytime; click the light in the sky on the title screen.
+daytime; click the light in the sky on the title screen; try to adopt Pudding (Mabel's cat); let a fox
+see you put something down, then walk away; offer a bird food from your hand; keep your distance
+from the farm's carrot patch for a while and see who comes for the carrots.
 
 **The mystery so far:** a hermit called "R." left the cabin to watch "the lights" over Lookout
 Hill. The campsite logbook, the farm letter, the stone carvings and the radio all hint that the
 lights come back... and that something came down where the hill meets the sky.
 R.'s journal page in the cave suggests the fragment is "a key, or a doorbell". Placing it in the stones
-sends a beam into the sky - and something answers. (To be continued in future milestones.)
+sends a beam into the sky - and something answers.
+
+**Chapter two:** five strange stones fell when they answered. With all five, R.'s telescope shows the
+light hanging over the north-east woods, and a beam marks where it came down: the Scorched Clearing.
+The pod there holds R.'s letter. "They" are more like a bus than invaders, coming round for anyone
+ready to go further. R. went with them. They'll be back "when the radio starts to sing".
+(To be continued.)
+
+Brindle Cove extras: give Ada the old boot (it's hers, from 1971); give Wendell the Strange Fragment
+(he recognises it from his grandmother's plans); after the beacon, watch the lighthouse beam tilt
+towards the sky; read the cove signpost; try the lighthouse door.
+
+Reward hats: the Flower Crown (finish Pressed for Time) and the Starry Wizard Hat (finish Return Address).
+Mabel's shop runs on the honour system when she's not at the counter.
+
+Small-find extras: add stones to a cairn three times; peek in a birdhouse by day and by night; try on
+the hat; peek into the hollow log (hedgehog or snacks).

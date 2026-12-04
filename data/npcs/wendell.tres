@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "wendell"
+npc_name = "Wendell Strand"
+title = "the lighthouse keeper"
+bio = "Keeps the Brindle Cove light. Sleeps by day, watches by night. Writes letters to Juniper about the sky."
+skin_color = Color(0.7, 0.52, 0.4, 1)
+shirt_color = Color(0.55, 0.15, 0.15, 1)
+pants_color = Color(0.25, 0.22, 0.2, 1)
+hair_color = Color(0.3, 0.3, 0.32, 1)
+hair_style = "hair"
+beard = true
+height = 1.12
+build = 0.9
+sociable = 0.3
+curious = 0.95
+lazy = 0.4
+grumpy = 0.2
+cheerful = 0.55
+home_building = "KeeperHouse"
+work_kind = "work_lighthouse"
+schedule = PackedStringArray("0-5 work", "5-6.5 stargaze@cove", "6.5-14 sleep", "14-18 wander@cove:2 sit@cove:1 socialize:1 relax:1", "18-24 work:2 stargaze@cove:1")
+walk_speed = 1.0
+relationships = {"juniper": 0.8, "ada": 0.3, "nell": 0.4}
+greeting_first = "...Oh. Hello. Sorry, I've only just woken up, and it's four in the afternoon. Wendell. I keep the light. Have you been looking up lately? You have the look of someone who's been looking up."
+greetings = PackedStringArray("Clear skies tonight, I think.", "Ah. The walker. Hello.", "Shh - no, sorry, I thought I heard something. Hello.")
+about_me = "Lighthouse keeper. Third of my family. My grandmother built the lamp herself, from plans nobody ever found. It turns the wrong way, you know. Not out to sea. Up."
+town_tips = PackedStringArray("The bus stop up the road. The Route 0. It does run. Just not for everyone, and not on any timetable you'd recognise.", "Juniper, in Fernhollow. If you see her, tell her the lamp hummed again on Tuesday. She'll know what it means.", "Stand on the headland at night. Not for any reason. Just stand there.")
+rumors = PackedStringArray("The lamp was built to answer something. Nobody remembers what. I think it's waiting to be asked.", "There's a stone on Lookout Hill, over the pass. My grandmother's plans had a drawing of it. Same spirals.")
+rumors_late = PackedStringArray("You lit the beacon. I know, because the lamp turned on by itself, at noon, for one minute. Thank you. I'd been waiting forty years for that.")
+mutters = PackedStringArray("Venus, Jupiter, and... that one.", "Hmm. Hum. Hm.", "The lamp's warm again.")
+gift_reactions = {"baked_apple": ["Warm food at sunrise. You're kinder than the weather. Thank you.", 0.15, true], "fragment": ["Oh. Oh my. That's... that's the shape in Grandmother's plans. Keep it safe. It isn't mine to keep.", 0.2, false], "bread": ["Bread. For the long nights. Thank you.", 0.1, true]}

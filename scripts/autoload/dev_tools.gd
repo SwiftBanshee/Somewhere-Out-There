@@ -15,10 +15,50 @@ func _ready() -> void:
 		if a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "true"
+	if args.has("inspect_model"):
+		_inspect_model.call_deferred(String(args["inspect_model"]))
+		return
+	if args.has("world") and not args.has("savefile"):
+		args["savefile"] = "devtest"  # test runs never touch the real save
+	if args.has("load"):
+		SaveGame.load_pending.call_deferred()
 	if args.has("world"):
 		get_tree().change_scene_to_file.call_deferred("res://scenes/world/world.tscn")
 	elif args.has("shot"):
 		_menu_shot.call_deferred()
+
+
+## Print what's inside an imported model (bones, size, animations).
+func _inspect_model(path: String) -> void:
+	var scene := load(path) as PackedScene
+	var root := scene.instantiate()
+	get_tree().root.add_child(root)
+	var out: Array = []
+	var walk := func(n: Node, depth: int, f: Callable) -> void:
+		out.append("  ".repeat(depth) + n.name + " (" + n.get_class() + ")")
+		for c in n.get_children():
+			f.call(c, depth + 1, f)
+	walk.call(root, 0, walk)
+	print("MODEL tree:\n" + "\n".join(out))
+	for sk in root.find_children("*", "Skeleton3D", true, false):
+		var s := sk as Skeleton3D
+		var bones: Array = []
+		for i in s.get_bone_count():
+			bones.append("%s(parent %d) at %s" % [s.get_bone_name(i), s.get_bone_parent(i), s.get_bone_global_rest(i).origin.snapped(Vector3.ONE * 0.01)])
+		print("MODEL bones:\n  " + "\n  ".join(bones))
+		print("MODEL skeleton transform: ", s.global_transform)
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		print("MODEL mesh %s aabb %s surfaces %d" % [m.name, m.get_aabb(), m.mesh.get_surface_count()])
+		for i in m.mesh.get_surface_count():
+			var mat := m.mesh.surface_get_material(i)
+			print("   surface %d: %s %s" % [i, mat.resource_name if mat else "-", (mat as BaseMaterial3D).albedo_color if mat is BaseMaterial3D else ""])
+	for ap in root.find_children("*", "AnimationPlayer", true, false):
+		var p := ap as AnimationPlayer
+		for a in p.get_animation_list():
+			var anim := p.get_animation(a)
+			print("MODEL anim %s length %.2f loop %d" % [a, anim.length, anim.loop_mode])
+	get_tree().quit()
 
 
 func _menu_shot() -> void:
@@ -40,6 +80,10 @@ func on_world_ready(world: Node) -> void:
 		TimeManager.advance(0.0)
 	if args.has("freeze") or args.has("shot"):
 		TimeManager.running = false
+	if args.has("weather"):
+		Weather.set_now(String(args["weather"]))
+	if args.has("body"):
+		Progress.set_body(String(args["body"]))
 	if args.has("pos"):
 		var p: PackedStringArray = String(args["pos"]).split(",")
 		var x := float(p[0])
@@ -68,8 +112,27 @@ func on_world_ready(world: Node) -> void:
 			if target:
 				target.interact(player)
 		await get_tree().create_timer(1.0).timeout
+	if args.has("bag"):
+		world.get_node("BagUI").call("open")
+	if args.has("pause"):
+		var pm := world.get_node("PauseMenu")
+		pm.call("open")
+		var tabs := pm.find_children("*", "TabContainer", true, false)
+		if not tabs.is_empty():
+			var tc := tabs[0] as TabContainer
+			for i in tc.get_tab_count():
+				if tc.get_tab_title(i) == String(args["pause"]):
+					tc.current_tab = i
+	if args.has("ride"):
+		var pt := world.get_node("Pastimes") as Pastimes
+		pt.give_bike()
+		pt.bike().mount(player)
 	if args.has("selftest"):
 		await _selftest(world, player)
+	if args.has("savecheck"):
+		_save_check(world, player)
+	if args.has("bench"):
+		await _bench(world, player)
 	if args.has("npcday"):
 		await _npc_day()
 	if args.has("talk"):
@@ -200,6 +263,566 @@ func _test_items(world: Node, player: Player) -> void:
 	await _test_npcs(world, player)
 	await _test_m3(world, player)
 	await _test_m5(world, player)
+	await _test_m6(world, player)
+	await _test_m7(world, player)
+	await _test_m8(world, player)
+	await _test_m9(world, player)
+	await _test_m10(world, player)
+
+
+## Milestone 8: coins, bag, shop, homes, furniture, outfits, skills, then a save.
+func _test_m8(world: Node, player: Player) -> void:
+	var it := player.interactor
+	if it.is_carrying():
+		it.drop()
+	EventBus.input_locked = false
+	var homes := world.get_node("Homes") as Homes
+	var shop := world.get_node("ShopUI")
+	var terrain: Terrain = world.get_node("Terrain")
+	print("SELFTEST: M8 start coins %d" % Progress.coins)
+	# Bag: pick up a carrot, bag it with Q's code path, take it out again.
+	player.global_position = Vector3(0, terrain.sample_height(0, 50) + 0.2, 50)
+	var carrot := _spawn_item(world, "res://scenes/props/carrot.tscn", player.global_position + Vector3(0, 1.2, 0))
+	await _frames(2)
+	it.pick_up(Interactable.find_on(carrot) as Carryable)
+	Progress.put_in_bag(it.carried)
+	await _frames(2)
+	print("SELFTEST: bagged carrot -> bag %s, still carrying = %s" % [Progress.bag, it.is_carrying()])
+	Progress.take_out(0, player)
+	await _frames(2)
+	print("SELFTEST: took it out -> carrying %s" % (it.carried.item_id if it.is_carrying() else "nothing"))
+	Progress.put_in_bag(it.carried)
+	Progress.add_to_bag("cooked_fish", "Cooked Lake Trout")
+	# The shop: sell the fish, buy bread, a chair and a hat.
+	shop.call("open")
+	var before := Progress.coins
+	for i in Progress.bag.size():
+		if Progress.bag[i]["id"] == "cooked_fish":
+			shop.call("_sell", i, Progress.sell_price("cooked_fish"))
+			break
+	shop.call("_buy_item", "bread", 3)
+	shop.call("_buy_furniture", "chair", 12)
+	Progress.add_coins(40)
+	shop.call("_buy_hat", "top_hat", 35)
+	shop.call("close_window")
+	print("SELFTEST: shop: coins %d -> %d, bag %d items, chairs in storage %d, hat %s, dressed_up %s" % [before, Progress.coins, Progress.bag.size(), int(Progress.furniture.get("chair", 0)), Progress.hat, DiscoveryManager.has_secret("dressed_up")])
+	var hat_mesh := player.visual.hat_mesh()
+	print("SELFTEST:   top hat on head = %s, pompom hidden = %s" % [hat_mesh.visible and hat_mesh.mesh != hat_mesh.get_meta("beanie_mesh"), not player.visual.pompom_mesh().visible])
+	# The cabin: read R.'s letter, then place the chair inside, pack it up, place it again.
+	(world.get_node("Locations/ForestCabin/Letter/Readable") as Interactable).interact(player)
+	EventBus.input_locked = false
+	var cabin := homes.building("cabin")
+	player.global_position = cabin.to_global(Vector3(0.5, 0.3, 0.8))
+	await _frames(3)
+	print("SELFTEST: owns cabin = %s, inside = '%s'" % [Progress.owns("cabin"), homes.home_at(player.global_position)])
+	homes.start_placing("chair")
+	homes.set("_ghost_ok", true)
+	homes.set("_ghost_xform", Transform3D(Basis.IDENTITY, cabin.to_global(Vector3(-0.3, 0.2, 0.9))))
+	homes.place_ghost()
+	await _frames(2)
+	var placed := get_tree().get_nodes_in_group("placed_furniture")
+	print("SELFTEST: placed chair: placed list %d, in world %d, storage %d, decorator %s" % [Progress.placed.size(), placed.size(), int(Progress.furniture.get("chair", 0)), DiscoveryManager.has_secret("decorator")])
+	homes.pack_up(placed[0])
+	await _frames(2)
+	print("SELFTEST:   packed up -> placed %d, storage %d" % [Progress.placed.size(), int(Progress.furniture.get("chair", 0))])
+	homes.start_placing("chair")
+	homes.set("_ghost_ok", true)
+	homes.set("_ghost_xform", Transform3D(Basis.IDENTITY, cabin.to_global(Vector3(-0.3, 0.2, 0.9))))
+	homes.place_ghost()
+	# Buy the corner house.
+	Progress.add_coins(200)
+	var bought := homes.buy_house()
+	var door := world.get_node("Locations/Fernhollow/HouseForSale/Generated/Door/DoorInteract") as Door
+	print("SELFTEST: bought corner house = %s, homeowner = %s, door locked = %s" % [bought, DiscoveryManager.has_secret("homeowner"), door.locked])
+	# Skills.
+	for s in Progress.SKILLS:
+		Progress.add_xp(s, 20)
+	print("SELFTEST: skill levels %s, jack_of_all = %s" % [Progress.SKILLS.keys().map(func(s: String) -> int: return Progress.level(s)), DiscoveryManager.has_secret("jack_of_all")])
+	# Save everything (a later run with --load --savecheck checks it all comes back).
+	player.global_position = Vector3(3, terrain.sample_height(3, 20) + 0.2, 20)
+	await _frames(2)
+	var ok := SaveGame.save_game()
+	print("SELFTEST: saved = %s to %s (%d bytes) | coins %d, secrets %d, day %d %s" % [ok, SaveGame.path(), FileAccess.get_file_as_bytes(SaveGame.path()).size(), Progress.coins, DiscoveryManager.found.size(), TimeManager.day, TimeManager.get_clock_text()])
+
+
+## Milestone 9: Brindle Cove, the pass, the bus, the bike, sea fishing, skipping, bedroll, streaming.
+func _test_m9(world: Node, player: Player) -> void:
+	var it := player.interactor
+	if it.is_carrying():
+		it.drop()
+	EventBus.input_locked = false
+	var terrain: Terrain = world.get_node("Terrain")
+	var pastimes := world.get_node("Pastimes") as Pastimes
+	var regions := world.get_node("Regions") as RegionStreamer
+	var m := world.get_node("NPCManager") as NPCManager
+	# The new land: village height, the sea, and the highest point on the pass road.
+	var top := 0.0
+	for x in range(80, 300, 4):
+		top = maxf(top, terrain.sample_height(x, _road_z(terrain, x)))
+	print("SELFTEST: cove ground %.2f, sea floor %.2f (sea index %d), highest point on pass road %.1f m" % [terrain.sample_height(296, 10), terrain.sample_height(385, 10), terrain.lake_index(385, 10), top])
+	var cove_npcs: Array = []
+	for n in m.npcs:
+		if n.profile.id in ["ada", "nell", "wendell"]:
+			cove_npcs.append("%s@%s" % [n.profile.id, m.area_of(n.global_position)])
+	print("SELFTEST: villagers %d, cove folk %s, waypoints %d, cove houses %s" % [m.npcs.size(), cove_npcs, m.astar.get_point_count(), ["CoveHarbourHouse", "SaltyKipper", "NellCottage", "SeaviewCottage", "KeeperHouse"].map(func(h: String) -> bool: return m.get_building(h) != null)])
+	# Meet everyone by the sea.
+	var ui := world.get_node("DialogueUI")
+	for n in m.npcs:
+		if n.profile.id in ["ada", "nell", "wendell"]:
+			if n.hidden_indoors:
+				n.unhide()
+			ui.call("open", n)
+			ui.call("close")
+	print("SELFTEST: met the cove folk -> salty = %s" % DiscoveryManager.has_secret("salty"))
+	# Walk there (teleport): discovery zones, then streaming puts Fernhollow to sleep.
+	player.global_position = Vector3(135, terrain.sample_height(135, 28) + 0.3, 28)
+	regions.update_now()  # (walking there would wake the cove up long before you arrive)
+	await _frames(5)
+	player.global_position = Vector3(300, terrain.sample_height(300, 8) + 0.3, 8)
+	regions.update_now()
+	await _frames(5)
+	print("SELFTEST: pass + cove discovered = %s/%s, over_the_hills = %s, asleep regions %s" % [DiscoveryManager.locations.has("eastern_pass"), DiscoveryManager.locations.has("brindle_cove"), DiscoveryManager.has_secret("over_the_hills"), regions.asleep.keys()])
+	# Nell buys fish for more.
+	Progress.add_to_bag("fish", "Sea Bass")
+	var shop := world.get_node("ShopUI")
+	shop.call("open_vendor", "nell")
+	var before := Progress.coins
+	for i in Progress.bag.size():
+		if Progress.bag[i]["name"] == "Sea Bass":
+			shop.call("_sell", i, int(ceil(Progress.sell_price("fish", "Sea Bass") * 1.5)))
+			break
+	shop.call("_buy_item", "bedroll", 15)
+	shop.call("close_window")
+	print("SELFTEST: Nell paid %d for a sea bass (Mabel would pay %d); bedroll in bag = %s" % [Progress.coins - before + 15, Progress.sell_price("fish", "Sea Bass"), Progress.bag.any(func(e: Dictionary) -> bool: return e["id"] == "bedroll")])
+	# Buy the seaview cottage.
+	Progress.add_coins(300)
+	var homes := world.get_node("Homes") as Homes
+	print("SELFTEST: bought Seaview Cottage = %s, sea_views = %s" % [homes.buy_house("seaview"), DiscoveryManager.has_secret("sea_views")])
+	# The bus home and back.
+	var c0 := Progress.coins
+	player.global_position = Vector3(236, terrain.sample_height(236, 24) + 0.3, 24)
+	pastimes.ride_bus("cove", player)
+	await get_tree().create_timer(2.2).timeout
+	print("SELFTEST: bus -> now at (%.0f, %.0f), fare paid %d, all_aboard = %s" % [player.global_position.x, player.global_position.z, c0 - Progress.coins, DiscoveryManager.has_secret("all_aboard")])
+	regions.update_now()
+	print("SELFTEST:   back in Fernhollow, asleep regions %s" % [regions.asleep.keys()])
+	# The bicycle.
+	pastimes.give_bike()
+	var bike := pastimes.bike()
+	player.global_position = bike.global_position + Vector3(1.5, 0.3, 0)
+	await _frames(2)
+	bike.mount(player)
+	await _frames(3)
+	var riding := player.bike == bike and player.visual.riding
+	bike.dismount("")
+	print("SELFTEST: bike: mounted = %s, dismounted = %s, pedal_power = %s, saved spot = %s" % [riding, player.bike == null, DiscoveryManager.has_secret("pedal_power"), Progress.bike.get("pos")])
+	# Fishing: species by water and time.
+	var seen := {}
+	for i in 400:
+		seen[Progress.pick_fish("sea", true)] = true
+		seen[Progress.pick_fish("lake", false)] = true
+	for f in seen:
+		Progress.log_fish(f, 1.0)
+	print("SELFTEST: fish species possible %d, logged %d, seasoned_angler = %s, glimmerfin seen = %s" % [seen.size(), Progress.fish_log.size(), DiscoveryManager.has_secret("seasoned_angler"), seen.has("Glimmerfin")])
+	# Skip a stone across the lake.
+	TimeManager.minutes = 12.0 * 60.0
+	TimeManager.advance(0.0)
+	var stone := _spawn_item(world, "res://scenes/props/flat_stone.tscn", Vector3(-52, terrain.water_level + 0.6, -55))
+	player.global_position = Vector3(-52, terrain.sample_height(-52, -42) + 0.3, -42)
+	await _frames(1)
+	stone.linear_velocity = Vector3(0, -1.5, -22)
+	for i in 240:
+		await get_tree().physics_frame
+		if stone.get("_counting") == false and int(stone.get("skips")) > 0:
+			break
+	print("SELFTEST: skipped a stone %d times (best %d), skipper = %s" % [int(stone.get("skips")), Progress.best_skips, DiscoveryManager.has_secret("skipper")])
+	# A night under the stars.
+	TimeManager.minutes = 22.0 * 60.0
+	TimeManager.advance(0.0)
+	var roll := _spawn_item(world, "res://scenes/props/bedroll.tscn", player.global_position + Vector3(0, 1.2, 0))
+	await _frames(2)
+	it.pick_up(Interactable.find_on(roll) as Carryable)
+	roll.call("on_use", player)
+	await get_tree().create_timer(2.8).timeout
+	EventBus.input_locked = false
+	print("SELFTEST: bedroll -> %s, under_stars = %s" % [TimeManager.get_clock_text(), DiscoveryManager.has_secret("under_stars")])
+	if it.is_carrying():
+		it.drop()
+	player.global_position = Vector3(3, terrain.sample_height(3, 20) + 0.2, 20)
+	await _frames(2)
+	print("SELFTEST: saved again = %s" % SaveGame.save_game())
+
+
+func _road_z(terrain: Terrain, x: float) -> float:
+	# z of the pass road at a given x (closest road point on a coarse scan).
+	var best := 0.0
+	var best_d := 1e9
+	for z in range(-10, 50):
+		var d := terrain.road_distance(x, z)
+		if d < best_d:
+			best_d = d
+			best = z
+	return best
+
+
+## Milestone 10: weather, music, settings & key rebinding, look-at animation.
+func _test_m10(world: Node, player: Player) -> void:
+	EventBus.input_locked = false
+	var terrain: Terrain = world.get_node("Terrain")
+	# Rain at midday in town: who stays out?
+	TimeManager.minutes = 13.0 * 60.0
+	TimeManager.advance(0.0)
+	Weather.set_now("clear")
+	var out_dry := 0
+	var out_wet := 0
+	var m := world.get_node("NPCManager") as NPCManager
+	for pass_i in 2:
+		if pass_i == 1:
+			Weather.set_now("rain")
+		var outside := 0
+		for trial in 3:
+			for n in m.npcs:
+				var npc := n as NPC
+				if not npc.active:
+					continue
+				npc.brain.replan(true)
+				if npc.current_building == null and not npc.lying:
+					outside += 1
+		if pass_i == 0:
+			out_dry = outside
+		else:
+			out_wet = outside
+	print("SELFTEST: villagers outdoors (3 replans): clear %d, rain %d" % [out_dry, out_wet])
+	await _frames(3)
+	var bird: Animal = null
+	var frog: Animal = null
+	for n in get_tree().get_nodes_in_group("animals"):
+		if (n as Animal).species == "bird" and bird == null:
+			bird = n
+		if (n as Animal).species == "frog" and frog == null:
+			frog = n
+	print("SELFTEST: in the rain by day: bird sheltering = %s, frog out = %s" % [bird.is_hidden(), not frog.is_hidden()])
+	var wv := world.get_node("WeatherView")
+	await get_tree().process_frame
+	print("SELFTEST: rain particles emitting = %s, fog density %.4f" % [(wv.get_node("Rain") as GPUParticles3D).emitting, (world.get_node("WorldEnvironment") as WorldEnvironment).environment.fog_density])
+	# Sit on an outdoor bench in the rain.
+	var bench := world.get_node("Locations/Fernhollow/BenchW/SeatInteract") as Seat
+	if bench:
+		bench.interact(player)
+		player.stand_up()
+	print("SELFTEST: rainy_day = %s" % DiscoveryManager.has_secret("rainy_day"))
+	Weather.set_now("fog")
+	print("SELFTEST: weather now %s (cloud %.2f rain %.2f fog %.2f), saved weather = %s" % [Weather.kind, Weather.cloud, Weather.rain, Weather.fog, Weather.to_dict()["kind"]])
+	# Music: instruments ready, the mood follows where you are.
+	player.global_position = Vector3(300, terrain.sample_height(300, 8) + 0.3, 8)
+	print("SELFTEST: music instruments %d, mood in the cove at 1 PM = %s" % [(Music.get("_samples") as Dictionary).size(), Music.call("_pick_mood")])
+	# Settings: rebind jump to K, then reset.
+	Settings.rebind("jump", KEY_K)
+	var has_k := InputMap.action_get_events("jump").any(func(e: InputEvent) -> bool: return e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_K)
+	Settings.reset_keys()
+	var has_space := InputMap.action_get_events("jump").any(func(e: InputEvent) -> bool: return e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_SPACE)
+	print("SELFTEST: rebind jump -> K = %s, reset -> Space = %s, music bus exists = %s" % [has_k, has_space, AudioServer.get_bus_index("Music") >= 0])
+	# Look-at: aim at something and the head turns towards it.
+	player.global_position = Vector3(0, terrain.sample_height(0, 22) + 0.3, 22)
+	var target := player.visual.head.global_position + player.visual.global_basis.x * 2.0 - player.visual.global_basis.z * 3.0
+	var to_t := (target - player.visual.head.global_position).normalized()
+	var before := (-player.visual.head.global_basis.z).normalized().dot(to_t)
+	player.visual.look_target = target
+	for i in 40:
+		player.visual.animate_state(0.0, 7.8, true, false, false, false, 1.0 / 60.0)
+	var after := (-player.visual.head.global_basis.z).normalized().dot(to_t)
+	print("SELFTEST: head turned %.2f rad; facing the target %.2f -> %.2f (1 = straight at it)" % [player.visual.head.rotation.y, before, after])
+	Weather.set_now("clear")
+	# The imported character body: animations follow what the player is doing.
+	var pv := player.visual
+	if pv.model:
+		var picks: Array = []
+		for st in [[0.0, true, false, false, false, false], [3.5, true, false, false, false, false], [7.5, true, false, false, false, false],
+				[3.0, true, false, false, true, false], [0.0, false, false, false, false, false], [0.0, true, true, false, false, false]]:
+			for i in 12:
+				pv.model.update(st[0], st[1], st[2], st[3], st[4], st[5], 0.0, 0.0, 1.0 / 60.0)
+			picks.append(pv.model.get("_current"))
+		print("SELFTEST: body %s, animations idle/walk/run/carry/air/sit -> %s" % [pv.body_id, picks])
+		Progress.set_body("classic")
+		var classic_ok := pv.model == null and pv.rig.visible
+		Progress.set_body("female")
+		print("SELFTEST:   switch to classic ok = %s, then female model = %s, hat follows = %s" % [classic_ok, pv.body_id, pv.hat_mesh().get_parent().name])
+		Progress.set_body("male")
+	else:
+		print("SELFTEST: character model NOT loaded (body %s)" % pv.body_id)
+
+
+## Performance check: stand at a few places, look around, measure FPS and draw calls.
+func _bench(world: Node, player: Player) -> void:
+	var terrain: Terrain = world.get_node("Terrain")
+	var regions := world.get_node("Regions") as RegionStreamer
+	TimeManager.running = false
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)  # measure the real speed
+	var spots := [["bus stop", 11, 88, 10.0], ["town square", 2, 22, 13.0], ["lake", -32, -46, 13.0], ["north woods", 20, -70, 13.0],
+		["farm", 84, 32, 13.0], ["eastern pass", 135, 28, 15.0], ["brindle cove", 290, 12, 11.0], ["cove, raining at night", 300, -10, 22.0]]
+	for s in spots:
+		TimeManager.minutes = float(s[3]) * 60.0
+		TimeManager.advance(0.0)
+		Weather.set_now("rain" if String(s[0]).contains("raining") else "clear")
+		player.global_position = Vector3(s[1], terrain.sample_height(s[1], s[2]) + 0.3, s[2])
+		regions.update_now()
+		for i in 90:
+			player.camera_rig.yaw += 1.0
+			await get_tree().process_frame
+		var frames := 0
+		var worst := 0.0
+		var t0 := Time.get_ticks_usec()
+		var last := t0
+		var draws := 0
+		while Time.get_ticks_usec() - t0 < 3000000:
+			player.camera_rig.yaw += 0.6
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			worst = maxf(worst, (now - last) / 1000.0)
+			last = now
+			frames += 1
+			draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		var secs := (Time.get_ticks_usec() - t0) / 1000000.0
+		print("BENCH: %-24s %5.1f fps  worst frame %5.1f ms  draw calls %d  primitives %dk" % [s[0], frames / secs, worst, draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+
+
+## Run after loading the save written by the self-test.
+func _save_check(world: Node, player: Player) -> void:
+	var door := world.get_node("Locations/Fernhollow/HouseForSale/Generated/Door/DoorInteract") as Door
+	var ginger: Animal = null
+	for n in get_tree().get_nodes_in_group("animals"):
+		if (n as Animal).animal_name == "Ginger":
+			ginger = n
+	var hat_mesh := player.visual.hat_mesh()
+	print("SAVECHECK: day %d %s | coins %d | secrets %d | places %d" % [TimeManager.day, TimeManager.get_clock_text(), Progress.coins, DiscoveryManager.found.size(), DiscoveryManager.locations.size()])
+	print("SAVECHECK: bag %s" % [Progress.bag.map(func(e: Dictionary) -> String: return e["name"])])
+	print("SAVECHECK: homes %s, corner door locked = %s, placed furniture %d (in world %d), storage %s" % [Progress.homes.keys(), door.locked, Progress.placed.size(), get_tree().get_nodes_in_group("placed_furniture").size(), Progress.furniture])
+	print("SAVECHECK: hat %s (mesh swapped = %s), jacket %s, skills %s" % [Progress.hat, hat_mesh.mesh != hat_mesh.get_meta("beanie_mesh", null), Progress.jacket, Progress.xp])
+	print("SAVECHECK: collections %d/%d/%d, wild finds found %d, telescope revealed %s, pod open %s" % [DiscoveryManager.collected_count("flowers"), DiscoveryManager.collected_count("postcards"), DiscoveryManager.collected_count("stones"), (world.get_node("WildFinds") as WildFinds).found.size(), (world.get_node("Exploration") as Exploration).revealed, (world.get_node("Exploration") as Exploration).pod_open])
+	print("SAVECHECK: Ginger pet = %s following = %s trust %.2f | Mabel affinity %.2f, Gerald %.2f" % [ginger.is_pet, ginger.pet_following, ginger.trust, (world.get_node("Villagers/Mabel") as NPC).player_affinity, (world.get_node("Villagers/Gerald") as NPC).player_affinity])
+	var stall := world.get_node_or_null("Locations/Fernhollow/StallApple1")
+	var stones := world.get_node("Locations/LookoutHill/StandingStones")
+	var bikes := get_tree().get_nodes_in_group("bicycle")
+	print("SAVECHECK: bike in world %d at %s | fish log %d | best skips %d | homes %s" % [bikes.size(), (bikes[0] as Node3D).global_position.snapped(Vector3.ONE * 0.1) if not bikes.is_empty() else "-", Progress.fish_log.size(), Progress.best_skips, Progress.homes.keys()])
+	print("SAVECHECK: gifted stall apple gone = %s, beacon lit = %s, player at %s, collectibles left %d" % [stall == null or stall.is_queued_for_deletion(), stones.get("_beacon_on"), player.global_position.snapped(Vector3.ONE * 0.1), get_tree().get_nodes_in_group("collectibles").filter(func(c: Node) -> bool: return not (c as Collectible).get_body().is_queued_for_deletion()).size()])
+
+
+## Milestone 7: collectibles, small finds, the fairy ring, R.'s Lookout, the telescope and the pod.
+func _test_m7(world: Node, player: Player) -> void:
+	if player.interactor.is_carrying():
+		player.interactor.drop()
+	var ex := world.get_node("Exploration") as Exploration
+	var wf := world.get_node("WildFinds") as WildFinds
+	var terrain: Terrain = world.get_node("Terrain")
+	var kinds: Array = []
+	for f in wf.finds:
+		kinds.append("%s@(%d,%d)" % [f["kind"], (f["position"] as Vector3).x, (f["position"] as Vector3).z])
+	print("SELFTEST: small finds placed %d: %s" % [wf.total(), kinds])
+	var cols := get_tree().get_nodes_in_group("collectibles")
+	var worst := 0.0
+	for c: Collectible in cols:
+		var p := c.get_body().global_position
+		if c.set_id != "postcards" and c.item_id not in ["ghost_orchid", "stone_den", "stone_perch", "water_lily"]:
+			worst = maxf(worst, absf(p.y - terrain.sample_height(p.x, p.z)))
+	print("SELFTEST: collectibles %d (worst ground offset %.2f m)" % [cols.size(), worst])
+	# Night: the stones glow; telescope with only 4 stones shows the light but doesn't reveal.
+	TimeManager.minutes = 22.0 * 60.0
+	TimeManager.advance(0.0)
+	await _frames(2)
+	for c: Collectible in cols:
+		if c.set_id == "stones" and c.item_id != "stone_summit":
+			c.interact(player)
+	ex.use_telescope()
+	await get_tree().create_timer(3.5).timeout
+	EventBus.input_locked = false
+	print("SELFTEST: telescope with 4 stones -> revealed = %s" % ex.revealed)
+	ex.touch_pod()
+	print("SELFTEST:   pod before reveal stays shut = %s" % (not ex.pod_open))
+	for c: Collectible in get_tree().get_nodes_in_group("collectibles"):
+		if c.item_id == "stone_summit":
+			c.interact(player)
+	await _frames(2)
+	ex.use_telescope()
+	await get_tree().create_timer(5.5).timeout
+	EventBus.input_locked = false
+	print("SELFTEST: telescope with 5 stones -> revealed = %s, sky_pebbles = %s, player camera back = %s" % [ex.revealed, DiscoveryManager.has_secret("sky_pebbles"), player.camera_rig.camera.current])
+	ex.touch_pod()
+	EventBus.input_locked = false
+	print("SELFTEST: pod opened = %s, landing = %s" % [ex.pod_open, DiscoveryManager.has_secret("landing")])
+	# Everything else in the collections.
+	for c: Collectible in get_tree().get_nodes_in_group("collectibles"):
+		if is_instance_valid(c) and not c.is_queued_for_deletion():
+			c.interact(player)
+	EventBus.input_locked = false
+	await _frames(2)
+	print("SELFTEST: florist = %s, postmaster = %s, collected %d/%d/%d" % [DiscoveryManager.has_secret("florist"), DiscoveryManager.has_secret("postmaster"),
+		DiscoveryManager.collected_count("flowers"), DiscoveryManager.collected_count("postcards"), DiscoveryManager.collected_count("stones")])
+	# The fairy ring takes an hour at night.
+	var ring := Exploration.FAIRY_RING
+	var before := TimeManager.total_minutes()
+	player.global_position = Vector3(ring.x, terrain.sample_height(ring.x, ring.z) + 0.2, ring.z)
+	await get_tree().create_timer(2.5).timeout
+	print("SELFTEST: fairy ring - lost %.0f minutes, secret = %s" % [TimeManager.total_minutes() - before, DiscoveryManager.has_secret("fairy_ring")])
+	# Walk up to R.'s Lookout.
+	var lk := Exploration.LOOKOUT
+	player.global_position = Vector3(lk.x + 1, terrain.sample_height(lk.x, lk.z) + 0.4, lk.z + 1)
+	await _frames(10)
+	print("SELFTEST: R.'s Lookout discovered = %s, observatory = %s" % [DiscoveryManager.locations.has("rs_lookout"), DiscoveryManager.has_secret("observatory")])
+	# Visit one small find for real, then the rest.
+	if wf.total() > 0:
+		var fp: Vector3 = wf.finds[0]["position"]
+		player.global_position = fp + Vector3(2.5, 0.3, 0)
+		await _frames(10)
+		print("SELFTEST: walked into a small find -> found %d" % wf.found.size())
+		for f in wf.finds:
+			wf.on_found(f["kind"])
+	print("SELFTEST: wanderer = ", DiscoveryManager.has_secret("wanderer"))
+
+
+func _animal(world: Node, species: String, animal_name := "", variant := "") -> Animal:
+	for n in get_tree().get_nodes_in_group("animals"):
+		var a := n as Animal
+		if a.species == species and (animal_name == "" or a.animal_name == animal_name) and (variant == "" or a.variant == variant):
+			return a
+	return null
+
+
+func _spawn_item(world: Node, scene: String, at: Vector3) -> RigidBody3D:
+	var b := (load(scene) as PackedScene).instantiate() as RigidBody3D
+	b.position = at
+	world.add_child(b)
+	return b
+
+
+## Milestone 6: feeding, trust, befriending, adopting, the fox thief, birds, owl, frogs, stag, field guide.
+func _test_m6(world: Node, player: Player) -> void:
+	var it := player.interactor
+	if it.is_carrying():
+		it.drop()
+	var w := world.get_node("Wildlife") as Wildlife
+	var terrain: Terrain = world.get_node("Terrain")
+	var counts := {}
+	for n in get_tree().get_nodes_in_group("animals"):
+		counts[(n as Animal).species] = int(counts.get((n as Animal).species, 0)) + 1
+	print("SELFTEST: animals by species ", counts)
+	TimeManager.minutes = 10.0 * 60.0
+	TimeManager.advance(0.0)
+	await _frames(3)
+	# Deer: won't eat from your hand at first...
+	var deer := _animal(world, "deer", "", "fawn")
+	deer.state = Animal.State.WANDER
+	var dp := deer.global_position
+	player.global_position = dp + Vector3(0, 0.3, 2.0)
+	var apple := _spawn_item(world, "res://scenes/props/apple.tscn", player.global_position + Vector3(0, 1.2, 0))
+	await _frames(2)
+	await _use(player, apple, deer, "offer apple to a wild deer")
+	print("SELFTEST:   deer refused (apple still here = %s, deer fleeing = %s, trust %.2f)" % [is_instance_valid(apple), deer.state == Animal.State.FLEE, deer.trust])
+	if it.is_carrying():
+		it.drop()
+	# ...but comes to eat food left on the ground once you've backed off.
+	await _frames(150)
+	player.global_position = deer.global_position + Vector3(0, 0.3, 25.0)
+	apple.global_position = deer.global_position + Vector3(2.0, 0.3, 0)
+	apple.linear_velocity = Vector3.ZERO
+	var herd_trust := func() -> float:
+		var t := 0.0
+		for n in get_tree().get_nodes_in_group("animals"):
+			if (n as Animal).species == "deer":
+				t += (n as Animal).trust
+		return t
+	var t0: float = herd_trust.call()
+	for i in 1800:  # a deer may be busy with other food first (small finds can drop snacks nearby)
+		await get_tree().physics_frame
+		if not is_instance_valid(apple):
+			break
+	print("SELFTEST: apple left on the ground got eaten = %s, deer herd trust %.2f -> %.2f" % [not is_instance_valid(apple), t0, herd_trust.call()])
+	# Hand-feeding once trusted (secret), then friendship.
+	deer.trust = 0.6
+	deer.state = Animal.State.WANDER
+	player.global_position = deer.global_position + Vector3(0, 0.3, 2.0)
+	var carrot := _spawn_item(world, "res://scenes/props/carrot.tscn", player.global_position + Vector3(0, 1.2, 0))
+	await _frames(2)
+	await _use(player, carrot, deer, "hand-feed a carrot to the deer")
+	print("SELFTEST:   deer friend = %s, oh_deer = %s, following = %s" % [deer.is_friend, DiscoveryManager.has_secret("oh_deer"), deer.state == Animal.State.FOLLOW])
+	# Ginger the farm cat: befriend with fish, adopt, then she follows and catches up.
+	var ginger := _animal(world, "cat", "Ginger")
+	player.global_position = ginger.global_position + Vector3(0, 0.3, 1.8)
+	ginger.trust = 0.6
+	var fish := _spawn_item(world, "res://scenes/props/fish.tscn", player.global_position + Vector3(0, 1.2, 0))
+	await _frames(2)
+	await _use(player, fish, ginger, "feed Ginger a fish")
+	print("SELFTEST:   Ginger friend = %s, prompt now: '%s'" % [ginger.is_friend, ginger.interact.get_prompt(player)])
+	ginger.interact.interact(player)
+	print("SELFTEST: adopted Ginger = %s, forever_home = %s" % [ginger.is_pet and ginger.pet_following, DiscoveryManager.has_secret("forever_home")])
+	player.global_position = Vector3(40, terrain.sample_height(40, 20) + 0.2, 20)
+	await _frames(5)
+	print("SELFTEST:   Ginger caught up, %.1f m away" % ginger.global_position.distance_to(player.global_position))
+	ginger.interact.interact(player)
+	print("SELFTEST:   Ginger told to stay: state STAY = %s" % (ginger.state == Animal.State.STAY))
+	var m := world.get_node("NPCManager") as NPCManager
+	var adopt_news := m.news.filter(func(n: Dictionary) -> bool: return n.get("kind", "") == "adopt")
+	print("SELFTEST:   town heard about the adoption: ", not adopt_news.is_empty())
+	# The fox steals a crate's worth of... an apple left out at night, and stashes it at the den.
+	TimeManager.minutes = 22.0 * 60.0
+	TimeManager.advance(0.0)
+	await _frames(3)
+	var fox := _animal(world, "fox")
+	for n in get_tree().get_nodes_in_group("animals"):
+		if (n as Animal).thief:
+			fox = n
+	player.global_position = fox.global_position + Vector3(0, 0.3, 30)
+	var stolen_before := fox.stolen_count
+	var loot := _spawn_item(world, "res://scenes/props/boot.tscn", fox.global_position + Vector3(3, 0.4, 0))
+	fox.state = Animal.State.WANDER
+	fox.set("_wait", 0.0)
+	var grabbed := false
+	for i in 1500:
+		await get_tree().physics_frame
+		if fox.state == Animal.State.CARRY:
+			grabbed = true
+		if grabbed and fox.state != Animal.State.CARRY:
+			break
+	print("SELFTEST: fox grabbed the boot = %s, now %.1f m from den, stolen %d -> %d" % [grabbed, loot.global_position.distance_to(fox.den) if is_instance_valid(loot) else -1.0, stolen_before, fox.stolen_count])
+	(w.get_node("FoxDen").get_child(2) as Interactable).interact(player)
+	print("SELFTEST:   fox_den secret = ", DiscoveryManager.has_secret("fox_den"))
+	# Owl and frogs at night.
+	var owl := _animal(world, "owl")
+	var frog := _animal(world, "frog")
+	print("SELFTEST: night: owl visible = %s, frog visible = %s" % [owl.visible, frog.visible])
+	owl.interact.interact(player)
+	frog.interact.interact(player)
+	print("SELFTEST:   owl secret = %s, frog_prince = %s" % [DiscoveryManager.has_secret("owl"), DiscoveryManager.has_secret("frog_prince")])
+	# Birds by day: stand still and one lands on your head.
+	TimeManager.minutes = 9.0 * 60.0
+	TimeManager.advance(0.0)
+	await _frames(3)
+	var bird := _animal(world, "bird")
+	print("SELFTEST: day: owl hidden = %s, bird visible = %s" % [not owl.visible, bird.visible])
+	player.global_position = bird.global_position + Vector3(0, 0.3, 3.0)
+	player.velocity = Vector3.ZERO
+	for b in get_tree().get_nodes_in_group("animals"):
+		if (b as Animal).species == "bird":
+			(b as Animal).state = Animal.State.WANDER
+	w.set("_still_time", 12.5)
+	for i in 240:
+		await get_tree().physics_frame
+		player.velocity = Vector3.ZERO
+		if DiscoveryManager.has_secret("bird_perch"):
+			break
+	print("SELFTEST: bird landed on head = ", DiscoveryManager.has_secret("bird_perch"))
+	# The white stag at dawn.
+	TimeManager.minutes = 5.0 * 60.0
+	TimeManager.advance(0.0)
+	var stag := w.spawn_stag(Vector3(2, 0, -78))
+	await _frames(2)
+	player.global_position = stag.global_position + Vector3(0, 0.3, 10)
+	await get_tree().create_timer(1.2).timeout
+	print("SELFTEST: white stag seen = %s, vanishing = %s" % [DiscoveryManager.has_secret("white_stag"), stag.get("_vanish") >= 0.0 if is_instance_valid(stag) else true])
+	# Field guide.
+	for s in Species.GUIDE:
+		w.spot(s)
+	print("SELFTEST: field guide %d / %d, zoologist = %s" % [w.seen.size(), Species.GUIDE.size(), DiscoveryManager.has_secret("zoologist")])
+	print("SELFTEST: restocked carrots/bread: ", get_tree().get_nodes_in_group("items").filter(func(b: Node) -> bool: return Interactable.find_on(b) is Carryable and (Interactable.find_on(b) as Carryable).item_id in ["carrot", "bread"]).size())
 
 
 ## Milestone 5: gossip, knocking, the lost dog, the power cut, the festival, the visitor, beds.
@@ -388,9 +1011,9 @@ func _test_m3(world: Node, player: Player) -> void:
 	it.stop_drag()
 	print("SELFTEST: dragged piano %.2f m" % start.distance_to(piano.global_position))
 	# Rabbits bolt from a nearby crash.
-	var rabbit := world.get_node("Locations/Snapped/Rabbit1") as Critter
+	var rabbit := world.get_node("Locations/Snapped/Rabbit1") as Animal
 	EventBus.physics_impact.emit(rabbit.global_position + Vector3(2, 0, 0), 8.0, null)
-	print("SELFTEST: rabbit fleeing after crash = ", rabbit.get("_flee") > 0.0)
+	print("SELFTEST: rabbit fleeing after crash = ", rabbit.state == Animal.State.FLEE)
 
 
 func _test_npcs(world: Node, player: Player) -> void:

@@ -66,8 +66,34 @@ func can_receive(_item: Carryable) -> bool:
 
 
 func on_item_used(_by: Node, item: Carryable, receiver: ItemReceiver) -> void:
+	_light(item, receiver)
+	SoundBank.play("bell", global_position, 0.0, 1.6)
+	EventBus.show_reading.emit("The Centre Stone", BEACON_TEXT)
+	DiscoveryManager.find_secret("beacon")
+	var sky := get_tree().get_first_node_in_group("sky_light")
+	if sky:
+		sky.summon()
+
+
+## Loading a save where the beacon was already lit: put it back, quietly.
+func restore_beacon() -> void:
+	if _beacon_on:
+		return
+	for b in get_tree().get_nodes_in_group("items"):
+		var c := Interactable.find_on(b) as Carryable
+		if c and c.item_id == "fragment":
+			var receiver: ItemReceiver = null
+			for n in $CenterStone.get_children():
+				if n is ItemReceiver:
+					receiver = n
+			_light(c, receiver)
+			return
+
+
+func _light(item: Carryable, receiver: ItemReceiver) -> void:
 	_beacon_on = true
-	receiver.enabled = false
+	if receiver:
+		receiver.enabled = false
 	var body := item.get_rigid_body()
 	if item.carrier is Player:
 		(item.carrier as Player).interactor.drop()
@@ -91,9 +117,3 @@ func on_item_used(_by: Node, item: Carryable, receiver: ItemReceiver) -> void:
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_beam)
 	_beam.position = Vector3(0, 151.0, 0)
-	SoundBank.play("bell", global_position, 0.0, 1.6)
-	EventBus.show_reading.emit("The Centre Stone", BEACON_TEXT)
-	DiscoveryManager.find_secret("beacon")
-	var sky := get_tree().get_first_node_in_group("sky_light")
-	if sky:
-		sky.summon()

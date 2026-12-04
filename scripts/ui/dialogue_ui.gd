@@ -230,8 +230,14 @@ func _ask_rumor() -> void:
 
 func _check_met_everyone() -> void:
 	var m := get_tree().get_first_node_in_group("npc_manager") as NPCManager
-	if m and m.met_villagers().size() == m.npcs.size():
+	if m == null:
+		return
+	var met: Array = m.met_villagers().map(func(n: NPC) -> String: return n.profile.id)
+	var town := ["mabel", "gerald", "otis", "hattie", "juniper", "toby"]
+	if town.all(func(id: String) -> bool: return met.has(id)):
 		DiscoveryManager.find_secret("local")
+	if ["ada", "nell", "wendell"].all(func(id: String) -> bool: return met.has(id)):
+		DiscoveryManager.find_secret("salty")
 
 
 ## If they've heard something about the player through the grapevine, say so.

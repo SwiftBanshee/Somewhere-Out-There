@@ -25,6 +25,9 @@ var _squash_vel := 0.0
 var _blink := 3.0
 var _time := 0.0
 var _head_base_y := 0.0
+var riding := false  ## On a bicycle (set by Bicycle).
+## Something to glance at (world position), or Vector3.INF for "look ahead".
+var look_target := Vector3.INF
 
 
 func _ready() -> void:
@@ -61,7 +64,15 @@ func animate_state(hv: float, max_speed: float, on_floor: bool, sitting: bool, s
 	var lean := 0.0
 	var bob := 0.0
 
-	if sitting:
+	if riding:
+		# On a bicycle: seat height, hands on the handlebars, pedalling.
+		_phase += delta * hv * 1.4
+		legs = Vector2(0.95 + sin(_phase) * 0.55, 0.95 - sin(_phase) * 0.55)
+		arms = Vector2(1.1, 1.1)
+		arm_spread = 0.12
+		lean = -0.15
+		bob = 0.45
+	elif sitting:
 		legs = Vector2(1.45, 1.45)
 		arms = Vector2(0.35, 0.35)
 	elif swimming:
@@ -100,6 +111,22 @@ func animate_state(hv: float, max_speed: float, on_floor: bool, sitting: bool, s
 	rig.rotation.x = lerp_angle(rig.rotation.x, lean, k * 0.5)
 	rig.position.y = lerpf(rig.position.y, bob, k)
 	head.position.y = _head_base_y + sin(_time * 2.2) * 0.008
+	# Breathing: the chest rises and falls a little when standing still.
+	var torso := rig.get_node_or_null("Torso") as Node3D
+	if torso:
+		var breathe := 1.0 + sin(_time * 1.7) * 0.018 * (1.0 - clampf(hv / 2.0, 0.0, 1.0))
+		torso.scale = Vector3(1.0, breathe, 1.0 + (breathe - 1.0) * 0.6)
+	# Glance at something interesting (within a comfortable neck turn).
+	var want_yaw := 0.0
+	var want_pitch := 0.0
+	if look_target != Vector3.INF and not swimming:
+		var local := rig.global_basis.inverse() * (look_target - head.global_position)
+		var yaw := atan2(-local.x, -local.z)
+		if absf(yaw) < 1.4:
+			want_yaw = clampf(yaw, -1.0, 1.0)
+			want_pitch = clampf(atan2(local.y, Vector2(local.x, local.z).length()), -0.5, 0.4)
+	head.rotation.y = lerp_angle(head.rotation.y, want_yaw, 1.0 - exp(-6.0 * delta))
+	head.rotation.x = lerp_angle(head.rotation.x, want_pitch, 1.0 - exp(-6.0 * delta))
 
 	# Squash & stretch spring.
 	var accel := -_squash * 140.0 - _squash_vel * 11.0

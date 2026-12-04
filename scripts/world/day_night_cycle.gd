@@ -45,7 +45,8 @@ func _update() -> void:
 	moon.global_basis = Basis.looking_at(-moon_dir, Vector3.UP)
 	var day := smoothstep(-0.04, 0.22, sun_dir.y)
 	var night := 1.0 - smoothstep(-0.2, 0.08, sun_dir.y)
-	sun.light_energy = day * 1.25
+	var overcast := Weather.cloud * 0.55 + Weather.fog * 0.25
+	sun.light_energy = day * 1.25 * (1.0 - overcast)
 	sun.visible = sun_dir.y > -0.04
 	sun.light_color = _sample(SUN_COLOR, h)
 	moon.light_energy = smoothstep(0.0, 0.25, moon_dir.y) * 0.28
@@ -53,17 +54,25 @@ func _update() -> void:
 
 	var top: Color = _sample(SKY_TOP, h)
 	var horizon: Color = _sample(SKY_HORIZON, h)
+	# Weather: grey the sky down under cloud and rain, whiten it in fog.
+	var grey := Color(top.get_luminance(), top.get_luminance(), top.get_luminance()) * 0.9
+	top = top.lerp(grey, Weather.cloud * 0.6 + Weather.rain * 0.2)
+	horizon = horizon.lerp(Color(horizon.get_luminance(), horizon.get_luminance(), horizon.get_luminance()), Weather.cloud * 0.5)
+	horizon = horizon.lerp(Color(0.78, 0.8, 0.82) * (0.25 + day * 0.75), Weather.fog * 0.7)
 	_sky_mat.set_shader_parameter("top_color", top)
 	_sky_mat.set_shader_parameter("horizon_color", horizon)
 	_sky_mat.set_shader_parameter("ground_color", horizon.darkened(0.55))
 	_sky_mat.set_shader_parameter("sun_direction", sun_dir)
 	_sky_mat.set_shader_parameter("moon_direction", moon_dir)
 	_sky_mat.set_shader_parameter("sun_color", sun.light_color)
-	_sky_mat.set_shader_parameter("star_intensity", night)
-	_sky_mat.set_shader_parameter("cloud_color", Color(1, 1, 1).lerp(horizon, 0.35).lerp(Color(0.12, 0.13, 0.2), night * 0.85))
+	_sky_mat.set_shader_parameter("star_intensity", night * (1.0 - Weather.cloud * 0.9))
+	var cloud_col := Color(1, 1, 1).lerp(horizon, 0.35).lerp(Color(0.12, 0.13, 0.2), night * 0.85)
+	_sky_mat.set_shader_parameter("cloud_color", cloud_col.darkened(Weather.rain * 0.45))
+	_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.42, 0.9, Weather.cloud))
 
-	_env.ambient_light_energy = _sample_f(AMBIENT, h)
+	_env.ambient_light_energy = _sample_f(AMBIENT, h) * (1.0 - overcast * 0.35)
 	_env.fog_light_color = horizon.lerp(top, 0.3)
+	_env.fog_density = 0.0022 + Weather.fog * 0.022 + Weather.rain * 0.006
 	if window_glow:
 		window_glow.emission_energy_multiplier = night * 2.2 * (1.0 if EventBus.power_on else 0.0)
 

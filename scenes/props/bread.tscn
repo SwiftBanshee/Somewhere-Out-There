@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+
+[sub_resource type="StandardMaterial3D" id="crust"]
+albedo_color = Color(0.72, 0.48, 0.24, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="top"]
+albedo_color = Color(0.58, 0.36, 0.17, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.12, 0.11, 0.26)
+
+[sub_resource type="CapsuleMesh" id="loaf"]
+material = SubResource("crust")
+radius = 0.065
+height = 0.27
+radial_segments = 8
+rings = 2
+
+[sub_resource type="BoxMesh" id="slash"]
+material = SubResource("top")
+size = Vector3(0.09, 0.012, 0.02)
+
+[node name="Bread" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.3
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -0.85, 0, 1, 0, 0, 0, 0)
+mesh = SubResource("loaf")
+
+[node name="Slash1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, 0, 0.34, 0, 1, 0, -0.34, 0, 0.94, 0, 0.055, -0.06)
+mesh = SubResource("slash")
+
+[node name="Slash2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, 0, 0.34, 0, 1, 0, -0.34, 0, 0.94, 0, 0.056, 0.0)
+mesh = SubResource("slash")
+
+[node name="Slash3" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.94, 0, 0.34, 0, 1, 0, -0.34, 0, 0.94, 0, 0.055, 0.06)
+mesh = SubResource("slash")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Bread"
+hold_distance = 1.0
+impact_sound = "thud"
+item_id = "bread"

@@ -28,6 +28,7 @@ func _ready() -> void:
 		action_text = "Pick up"
 	var b := get_body() as RigidBody3D
 	if b:
+		b.add_to_group("items")  # animals look through these for food (and loot)
 		b.contact_monitor = true
 		b.max_contacts_reported = 3
 		b.body_entered.connect(_on_body_entered)

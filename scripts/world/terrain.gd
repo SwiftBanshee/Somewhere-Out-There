@@ -31,6 +31,14 @@ const WATER_SCRIPT := preload("res://scripts/world/water_volume.gd")
 @export_group("Border Mountains")
 @export var border_start := 105.0
 @export var border_height := 34.0
+## How much further east than west the map reaches (room for Brindle Cove).
+@export var east_extent := 320.0
+## Flat-ish valleys (x, z, width, depth). Everywhere else rises into mountains,
+## except where a road cuts a pass. The first is the original Fernhollow valley.
+@export var valleys: Array[Rect2] = [
+	Rect2(-105, -105, 210, 210),   # Fernhollow valley
+	Rect2(165, -95, 225, 205),     # Brindle Cove valley, down to the sea
+]
 
 @export_group("Handcrafted Features")
 @export var flat_pads: Array[Vector4] = [
@@ -42,6 +50,12 @@ const WATER_SCRIPT := preload("res://scripts/world/water_volume.gd")
 	Vector4(-88, 40, 8, 18.0),    # Lookout Hill summit
 	Vector4(-34, -48, 6, 1.0),    # Lake dock
 	Vector4(74, -36, 9, 4.5),     # Hidden cave
+	Vector4(-94, -32, 7, 3.0),    # Fairy ring glade
+	Vector4(72, -15, 5, 8.5),     # R.'s Lookout (observatory) on the cave hill
+	Vector4(93, -92, 9, 2.6),     # Scorched clearing (the landing site)
+	Vector4(295, 10, 22, 2.5),    # Brindle Cove village
+	Vector4(350, -62, 12, 6.0),   # Lighthouse headland
+	Vector4(232, 24, 6, 3.0),     # Brindle Cove bus stop
 ]
 @export var hills: Array[Vector4] = [
 	Vector4(-88, 40, 34, 16),
@@ -52,7 +66,8 @@ const WATER_SCRIPT := preload("res://scripts/world/water_volume.gd")
 	Vector4(-40, 95, 30, 6),
 ]
 @export var lakes: Array[Vector4] = [
-	Vector4(-52, -72, 26, 4.0),
+	Vector4(-52, -72, 26, 4.0),   # Whispering Lake
+	Vector4(400, 10, 70, 6.0),    # the sea at Brindle Cove (a round bay)
 ]
 @export var roads: Array[PackedVector2Array] = [
 	# south entrance -> town
@@ -70,12 +85,22 @@ const WATER_SCRIPT := preload("res://scripts/world/water_volume.gd")
 	PackedVector2Array([Vector2(-30, 15), Vector2(-50, 22), Vector2(-68, 32), Vector2(-82, 39)]),
 	# lakeshore trail -> campsite
 	PackedVector2Array([Vector2(-30, -45), Vector2(-22, -70), Vector2(-19, -95)]),
+	# farm -> over the eastern pass -> Brindle Cove
+	PackedVector2Array([Vector2(80, 28), Vector2(90, 34), Vector2(104, 35), Vector2(122, 31), Vector2(145, 26), Vector2(168, 21), Vector2(200, 17), Vector2(235, 15), Vector2(270, 12), Vector2(296, 10), Vector2(322, 10)]),
+	# the cove's cross lane
+	PackedVector2Array([Vector2(296, -28), Vector2(296, 10), Vector2(296, 42)]),
+	# out to the lighthouse
+	PackedVector2Array([Vector2(296, -28), Vector2(318, -38), Vector2(338, -52), Vector2(348, -58)]),
 ]
 @export var road_width := 2.6
 ## Faint footpaths (narrow, not flattened, trees avoid them).
 @export var trails: Array[PackedVector2Array] = [
 	# Overgrown path behind the forest cabin to the hidden cave
 	PackedVector2Array([Vector2(64, -60), Vector2(67, -53), Vector2(71, -45)]),
+	# ...and on from the cave, up the hill to R.'s Lookout
+	PackedVector2Array([Vector2(79, -29), Vector2(77, -22), Vector2(73, -18)]),
+	# Along the north shore of the lake, west to the fairy ring
+	PackedVector2Array([Vector2(-26, -40), Vector2(-46, -39), Vector2(-68, -37), Vector2(-88, -33)]),
 ]
 @export var trail_width := 0.9
 
@@ -85,7 +110,10 @@ var _noise_color: FastNoiseLite
 var _noise_forest: FastNoiseLite
 var _noise_mountain: FastNoiseLite
 var _segments: Array = []   # [a: Vector2, b: Vector2, bounds: Rect2]
-var _grid_n := 0
+var _grid_n := 0    ## points along X
+var _grid_nz := 0   ## points along Z
+var _x0 := 0.0
+var _z0 := 0.0
 var _heights := PackedFloat32Array()
 var _road_d := PackedFloat32Array()
 var _trail_d := PackedFloat32Array()
@@ -182,12 +210,21 @@ func _height_core(x: float, z: float, rd: float) -> float:
 		var d := Vector2(x - pad.x, z - pad.y).length()
 		if d < pad.z + 14.0:
 			h = lerpf(h, pad.w, 1.0 - smoothstep(pad.z, pad.z + 14.0, d))
-	var e := maxf(absf(x), absf(z))
-	var b := smoothstep(border_start, world_size * 0.5, e)
+	var b := smoothstep(0.0, world_size * 0.5 - border_start, valley_distance(x, z))
 	if b > 0.0:
 		var valley := lerpf(0.12, 1.0, smoothstep(4.0, 22.0, rd))  # roads cut passes through mountains
 		h += b * b * (border_height + _noise_mountain.get_noise_2d(x, z) * 16.0) * valley
 	return h
+
+
+## How far outside the nearest valley a point is (0 inside one). Drives the mountains.
+func valley_distance(x: float, z: float) -> float:
+	var best := 1e9
+	for r in valleys:
+		var dx := maxf(maxf(r.position.x - x, x - r.end.x), 0.0)
+		var dz := maxf(maxf(r.position.y - z, z - r.end.y), 0.0)
+		best = minf(best, maxf(dx, dz))
+	return best
 
 
 ## 0..1 - how forested an area is. Shared with the Nature scatterer.
@@ -197,7 +234,19 @@ func forest_density(x: float, z: float) -> float:
 	var f := smoothstep(0.42, 0.66, _noise_forest.get_noise_2d(x, z) * 0.5 + 0.5)
 	f += (1.0 - smoothstep(-60.0, 20.0, z)) * 0.35   # the north is woodier
 	f -= (1.0 - smoothstep(0.0, 60.0, Vector2(x, z - 20.0).length())) * 0.6  # open around town
+	f -= (1.0 - smoothstep(0.0, 55.0, Vector2(x - 295.0, z - 10.0).length())) * 0.7  # open around the cove
+	if x > 160.0:
+		f -= (1.0 - smoothstep(0.0, 35.0, lake_distance(x, z))) * 0.5  # windswept near the sea
 	return clampf(f, 0.0, 1.0)
+
+
+## Which lake a point is in (index into `lakes`), or -1. 0 = Whispering Lake, 1 = the sea.
+func lake_index(x: float, z: float) -> int:
+	for i in lakes.size():
+		var lk := lakes[i]
+		if Vector2(x - lk.x, z - lk.y).length() < lk.z + 2.0:
+			return i
+	return -1
 
 
 ## Distance to the nearest lake's shoreline (negative = inside the lake).
@@ -215,16 +264,19 @@ func build() -> void:
 	for c in get_children():
 		if c.has_meta("generated"):
 			c.free()
-	var n := int(world_size / cell_size) + 1
+	var n := int((world_size + east_extent) / cell_size) + 1
+	var nz := int(world_size / cell_size) + 1
 	_grid_n = n
-	_heights.resize(n * n)
-	_road_d.resize(n * n)
-	_trail_d.resize(n * n)
-	var half := world_size * 0.5
-	for iz in n:
+	_grid_nz = nz
+	_x0 = -world_size * 0.5
+	_z0 = -world_size * 0.5
+	_heights.resize(n * nz)
+	_road_d.resize(n * nz)
+	_trail_d.resize(n * nz)
+	for iz in nz:
 		for ix in n:
-			var x := -half + ix * cell_size
-			var z := -half + iz * cell_size
+			var x := _x0 + ix * cell_size
+			var z := _z0 + iz * cell_size
 			var rd := road_distance(x, z)
 			_road_d[iz * n + ix] = rd
 			_trail_d[iz * n + ix] = trail_distance(x, z)
@@ -234,10 +286,10 @@ func build() -> void:
 	_v = PackedVector3Array()
 	_n = PackedVector3Array()
 	_c = PackedColorArray()
-	for iz in n - 1:
+	for iz in nz - 1:
 		for ix in n - 1:
-			var x0 := -half + ix * cell_size
-			var z0 := -half + iz * cell_size
+			var x0 := _x0 + ix * cell_size
+			var z0 := _z0 + iz * cell_size
 			var a := Vector3(x0, _h(ix, iz), z0)
 			var b := Vector3(x0 + cell_size, _h(ix + 1, iz), z0)
 			var c := Vector3(x0, _h(ix, iz + 1), z0 + cell_size)
@@ -377,9 +429,8 @@ func _make_water(lk: Vector4) -> void:
 func sample_height(x: float, z: float) -> float:
 	if not _built:
 		return height_at(x, z)
-	var half := world_size * 0.5
-	var fx := clampf((x + half) / cell_size, 0.0, _grid_n - 1.001)
-	var fz := clampf((z + half) / cell_size, 0.0, _grid_n - 1.001)
+	var fx := clampf((x - _x0) / cell_size, 0.0, _grid_n - 1.001)
+	var fz := clampf((z - _z0) / cell_size, 0.0, _grid_nz - 1.001)
 	var ix := int(fx)
 	var iz := int(fz)
 	var tx := fx - ix
@@ -401,9 +452,8 @@ func sample_height(x: float, z: float) -> float:
 func road_distance_fast(x: float, z: float) -> float:
 	if not _built:
 		return road_distance(x, z)
-	var half := world_size * 0.5
-	var ix := clampi(roundi((x + half) / cell_size), 0, _grid_n - 1)
-	var iz := clampi(roundi((z + half) / cell_size), 0, _grid_n - 1)
+	var ix := clampi(roundi((x - _x0) / cell_size), 0, _grid_n - 1)
+	var iz := clampi(roundi((z - _z0) / cell_size), 0, _grid_nz - 1)
 	return _road_d[iz * _grid_n + ix]
 
 
@@ -411,7 +461,6 @@ func road_distance_fast(x: float, z: float) -> float:
 func trail_distance_fast(x: float, z: float) -> float:
 	if not _built:
 		return trail_distance(x, z)
-	var half := world_size * 0.5
-	var ix := clampi(roundi((x + half) / cell_size), 0, _grid_n - 1)
-	var iz := clampi(roundi((z + half) / cell_size), 0, _grid_n - 1)
+	var ix := clampi(roundi((x - _x0) / cell_size), 0, _grid_n - 1)
+	var iz := clampi(roundi((z - _z0) / cell_size), 0, _grid_nz - 1)
 	return _trail_d[iz * _grid_n + ix]

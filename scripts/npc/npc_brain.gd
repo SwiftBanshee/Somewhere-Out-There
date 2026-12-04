@@ -164,6 +164,15 @@ func _score(option: Dictionary) -> float:
 			s *= 0.5 + profile.curious
 		"garden", "fish", "fetch_water":
 			s *= 0.8 + profile.lazy * 0.4
+	# Rain: most people would rather be indoors.
+	if Weather.is_raining():
+		match String(option["name"]):
+			"sit", "wander", "garden", "feed_ducks", "fetch_water", "stargaze", "socialize":
+				s *= 0.2
+			"fish":
+				s *= 0.6 if profile.id in ["gerald", "ada"] else 0.2  # the keen ones don't mind
+			"relax", "shop":
+				s *= 2.5
 	return s * randf_range(0.7, 1.3)
 
 

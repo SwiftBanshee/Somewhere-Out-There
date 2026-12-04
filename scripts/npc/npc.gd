@@ -18,6 +18,8 @@ const DEFAULT_GIFTS := {
 	"baked_apple": ["A baked apple! Still warm! You spoil me.", 0.15, true],
 	"fish": ["A... raw fish. Er. Thank you. I think.", 0.03, true],
 	"cooked_fish": ["Supper! Oh, that smells wonderful. Thank you!", 0.15, true],
+	"carrot": ["A carrot! Fresh from Hollow Farm, I'd bet. Thank you!", 0.06, true],
+	"bread": ["Ooh, a nice crusty loaf. Thank you!", 0.08, true],
 	"boot": ["A wet boot. For me? You shouldn't have. Really, you shouldn't have.", -0.02, true],
 }
 
@@ -292,6 +294,13 @@ func _physics_process(delta: float) -> void:
 	_last_pos = global_position
 	visual.visible = dist_p < HIDE_DISTANCE
 	if dist_p < 70.0 and not lying:
+		# Glance at the player when they come close (or at a chat partner).
+		if talk_partner and is_instance_valid(talk_partner):
+			visual.look_target = talk_partner.global_position + Vector3(0, 1.5, 0)
+		elif dist_p < 5.0 and _player:
+			visual.look_target = _player.global_position + Vector3(0, 1.5, 0)
+		else:
+			visual.look_target = Vector3.INF
 		visual.animate_state(minf(hv, 6.0), 4.0, true, seat != null, false, holding_pose, delta)
 		if dancing:
 			visual.rig.position.y = absf(sin(Time.get_ticks_msec() * 0.008)) * 0.15

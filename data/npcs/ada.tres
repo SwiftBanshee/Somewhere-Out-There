@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "ada"
+npc_name = "Captain Ada Marsh"
+title = "the harbour master"
+bio = "Ran fishing boats out of Brindle Cove for fifty years. Now runs the harbour, which is mostly shouting at gulls."
+skin_color = Color(0.82, 0.62, 0.5, 1)
+shirt_color = Color(0.15, 0.22, 0.38, 1)
+pants_color = Color(0.2, 0.2, 0.24, 1)
+hair_color = Color(0.9, 0.9, 0.9, 1)
+hair_style = "cap"
+hat_color = Color(0.12, 0.14, 0.25, 1)
+height = 0.98
+build = 1.1
+sociable = 0.45
+curious = 0.4
+lazy = 0.2
+grumpy = 0.6
+cheerful = 0.45
+home_building = "CoveHarbourHouse"
+work_kind = "work_harbour"
+schedule = PackedStringArray("0-5 sleep", "5-9 fish@cove", "9-13 work", "13-17 work:2 sit@cove:1 socialize:1", "17-21 sit@cove:2 relax:2 socialize:1", "21-24 sleep")
+walk_speed = 1.2
+relationships = {"gerald": 0.4, "nell": 0.6, "wendell": 0.3, "mabel": 0.3}
+greeting_first = "Ahoy. You walked over the pass? Nobody walks over the pass. Captain Ada Marsh, harbour master. Mind the ropes, mind the gulls, and don't touch my boat."
+greetings = PackedStringArray("Ahoy.", "Tide's turning. Always is.", "You again. Good. The gulls were getting cocky.")
+about_me = "Fifty years on the water. Now I count boats that don't go anywhere and write it in a big book. Somebody has to."
+town_tips = PackedStringArray("Fish off the end of the jetty. Sea fish are bigger than Gerald's lake tiddlers. Tell him I said so.", "Nell pays better for fish than Mabel does. Don't tell Mabel I said so either.", "If you're ever stuck, the old bus stops up the road. When it feels like it.")
+rumors = PackedStringArray("There's a fish out there that glows. Seen it twice in fifty years, both times at night. Nobody believes an old sailor.", "Wendell says the lighthouse was never built for ships. I say Wendell needs more sleep.")
+rumors_late = PackedStringArray("That beam over the hills the other night. The sea went flat as glass while it was up. Never seen that. Not once.")
+mutters = PackedStringArray("Blasted gulls.", "Wind's from the east. Hm.", "Knots. Good knots. Proper knots.")
+gift_reactions = {"cooked_fish": ["Now THAT'S a proper supper. You've got a sailor's stomach. Thank you.", 0.18, true], "fish": ["A fresh one. Good catch. I'll have it with chips.", 0.1, true], "boot": ["Ha! I lost one just like that in '71. ...That IS mine.", 0.2, true]}

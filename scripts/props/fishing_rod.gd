@@ -59,7 +59,10 @@ func _cast(player: Player) -> void:
 	SoundBank.play("whoosh", global_position, -6.0, 1.2)
 	SoundBank.play("plip", _cast_pos, -6.0)
 	state = State.WAITING
-	_timer = randf_range(3.0, 9.0)
+	# Better anglers get bites sooner.
+	_timer = randf_range(3.0, 9.0) * (1.0 - 0.12 * (Progress.level("fishing") - 1))
+	if Weather.is_raining():
+		_timer *= 0.7  # fish bite more in the rain
 
 
 func _process(delta: float) -> void:
@@ -91,7 +94,8 @@ func _catch() -> void:
 	# Land the catch at the player's feet (slightly behind), not over the water.
 	var front := _player.global_position - _player.camera_rig.get_flat_basis() * Vector3.FORWARD * 0.7 + Vector3(0, 0.6, 0)
 	var item: RigidBody3D
-	if randf() < 0.15:
+	Progress.add_xp("fishing", 3)
+	if randf() < 0.15 - 0.025 * (Progress.level("fishing") - 1):
 		item = BOOT_SCENE.instantiate()
 		get_tree().current_scene.add_child(item)
 		EventBus.notify.emit("You reel in... a soggy old boot. Fashionable, in its way.")
@@ -99,9 +103,26 @@ func _catch() -> void:
 	else:
 		item = FISH_SCENE.instantiate()
 		get_tree().current_scene.add_child(item)
-		var fish_name: String = FISH_NAMES[randi() % FISH_NAMES.size()]
-		(item.get_node("Carryable") as Carryable).display_name = fish_name
-		EventBus.notify.emit("You caught a %s!" % fish_name)
+		# Which water? Brindle Cove's bay is the sea; everything else is the lake.
+		var terrain := get_tree().get_first_node_in_group("terrain") as Terrain
+		var water := "sea" if terrain and terrain.lake_index(_cast_pos.x, _cast_pos.z) == 1 else "lake"
+		var fish_name := Progress.pick_fish(water, TimeManager.is_night())
+		var spec: Dictionary = Progress.FISH[fish_name]
+		var kg := randf_range(float(spec["kg"][0]), float(spec["kg"][1]))
+		var carry := item.get_node("Carryable") as Carryable
+		carry.display_name = fish_name
+		if spec.has("tint"):
+			carry.tint(spec["tint"])
+		if spec.get("glow", false):
+			for c in item.get_children():
+				if c is MeshInstance3D and (c as MeshInstance3D).material_override is StandardMaterial3D:
+					var m := (c as MeshInstance3D).material_override as StandardMaterial3D
+					m.emission_enabled = true
+					m.emission = Color(0.4, 1.0, 0.9)
+					m.emission_energy_multiplier = 1.5
+		var result := Progress.log_fish(fish_name, kg)
+		var extra := "  New to your fish log!" if result == "new" else ("  A new personal best!" if result == "record" else "")
+		EventBus.notify.emit("You caught a %s (%.2f kg)!%s" % [fish_name, kg, extra])
 		DiscoveryManager.find_secret("angler")
 		EventBus.player_deed.emit("fish", {}, _cast_pos)
 	item.global_position = front

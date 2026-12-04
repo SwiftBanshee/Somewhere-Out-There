@@ -12,6 +12,7 @@ const AREAS := {
 	"lake": [Vector3(-38, 0, -52), 28.0],
 	"camp": [Vector3(-18, 0, -104), 18.0],
 	"hill": [Vector3(-85, 0, 40), 16.0],
+	"cove": [Vector3(310, 0, -10), 85.0],
 }
 const LINK_DISTANCE := 19.0
 
@@ -60,6 +61,8 @@ const DEEDS := {
 	"bell13": {"tone": -0.3, "text": "somebody rang the bell thirteen times. THIRTEEN.", "public": true},
 	"dog": {"tone": 1.0, "text": "the newcomer found Biscuit and brought him home!", "public": true},
 	"power": {"tone": 1.0, "text": "the newcomer got the lights back on during the power cut!", "public": true},
+	"house": {"tone": 0.9, "text": "the newcomer bought the corner house! They're staying!", "public": true},
+	"adopt": {"tone": 0.8, "text": "the newcomer took in %s. That stray finally has a home!", "public": true},
 }
 
 var _terrain: Terrain

@@ -16,8 +16,13 @@ func _ready() -> void:
 	get_tree().paused = false
 	EventBus.input_locked = false
 	DiscoveryManager.reset()
+	Progress.reset()
 	TimeManager.reset(8.0)
+	Weather.reset()
 	TimeManager.running = true
+	var save := SaveGame.pending  # set by the title screen's Continue
+	SaveGame.pending = {}
+	($Cove as BrindleCove).build(self)  # before nature, so trees keep clear of the houses
 	nature.build()
 	_build_boundaries()
 	var sp := spawn.global_position
@@ -25,9 +30,23 @@ func _ready() -> void:
 	player.spawn_at(sp, spawn.global_rotation.y)
 	($NPCManager as NPCManager).start()
 	($TownEvents as TownEvents).start()
+	($Wildlife as Wildlife).start()
+	($Exploration as Exploration).start()
+	($Homes as Homes).start()
+	($Pastimes as Pastimes).start(self)
+	# Small finds are different every playthrough (or fixed with --seed=N for testing).
+	var seed_value := int(DevTools.args.get("seed", str(randi())))
+	if not save.is_empty():
+		seed_value = int((save.get("wild_finds", {}) as Dictionary).get("seed", seed_value))
+	await ($WildFinds as WildFinds).start(seed_value)
+	SaveGame.tag_items(self)
+	if not save.is_empty():
+		SaveGame.apply(self, save)
+	($Regions as RegionStreamer).start(self)
+	($WeatherView as WeatherView).start(self)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	DevTools.on_world_ready(self)
-	if DevTools.args.is_empty():
+	if DevTools.args.is_empty() and save.is_empty():
 		await get_tree().create_timer(1.2).timeout
 		EventBus.big_title.emit("Somewhere Out There", "The bus is gone. The road goes on. Have a look around.")
 
@@ -38,10 +57,13 @@ func _build_boundaries() -> void:
 	walls.collision_layer = 1 | 4
 	add_child(walls)
 	var l := world_limit
-	for side in [Vector3(l, 0, 0), Vector3(-l, 0, 0), Vector3(0, 0, l), Vector3(0, 0, -l)]:
+	var east := l + terrain.east_extent  # the map reaches further east, to Brindle Cove
+	var mid_x := (east - l) * 0.5
+	var width := east + l
+	for side in [Vector3(east, 0, 0), Vector3(-l, 0, 0), Vector3(mid_x, 0, l), Vector3(mid_x, 0, -l)]:
 		var cs := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(2, 300, l * 2.2) if side.x != 0 else Vector3(l * 2.2, 300, 2)
+		box.size = Vector3(2, 300, l * 2.2) if absf(side.z) < 1.0 else Vector3(width * 1.05, 300, 2)
 		cs.shape = box
 		cs.position = side
 		walls.add_child(cs)
@@ -54,8 +76,9 @@ func _build_boundaries() -> void:
 		zone.set("message", "The road goes on, but your feet decide: not yet.")
 		var zcs := CollisionShape3D.new()
 		var zbox := BoxShape3D.new()
-		zbox.size = Vector3(8, 300, l * 2.2) if side.x != 0 else Vector3(l * 2.2, 300, 8)
+		zbox.size = Vector3(8, 300, l * 2.2) if absf(side.z) < 1.0 else Vector3(width * 1.05, 300, 8)
 		zcs.shape = zbox
 		zone.add_child(zcs)
 		add_child(zone)
-		zone.position = side - side.normalized() * 4.0
+		var inward := Vector3(-signf(side.x), 0, 0) if absf(side.z) < 1.0 else Vector3(0, 0, -signf(side.z))
+		zone.position = side + inward * 4.0

@@ -1,5 +1,231 @@
 # Development Log
 
+## 2026-12-04 - Milestone 10: Polish (part 2) - the new character
+
+**Built**
+- Two CC0 character models from Quaternius' "Ultimate Animated Character Pack" (`Casual_Male.gltf`,
+  `Casual_Female.gltf`, ~2 MB each, downloaded by the user from the author's Google Drive after an
+  automated download hit Drive's quota limit). Self-contained glTF: 23-bone skeleton, 17 animations.
+- `CharacterModel`: loads a body, scales it to 1.9 m, turns it to face -Z, loops the locomotion clips,
+  and picks Idle / Walk / Run (paced to speed), Walk_Carry / Run_Carry, Jump in the air, the end of
+  SitDown for sitting and cycling, and a tilted Walk for swimming.
+- `HeadTurn` (a SkeletonModifier3D) adds the look-at glance on top of the animation.
+- Hats and the backpack hang on bone anchors computed from the mesh's bind poses; the beanie scales to
+  the model's head. Skin and shirt are recoloured (the files store skin as near-black).
+- `PlayerVisual` keeps the code-built rig running hidden (footsteps, look direction); "Classic" body
+  still available. Body choice in the bag's Outfit tab; saved.
+
+**Tested**
+- Self-test: animations chosen per state (Idle, Walk, Run, Walk_Carry, Jump, SitDown), switching to
+  Classic and back, the hat following the model; every earlier milestone check and the save round
+  trip still pass; editor loads cleanly. Screenshots: both bodies, from behind (backpack), on the
+  bicycle, on a bench.
+
+**Bugs found & fixed**
+- Near-black skin from the files -> recoloured in code.
+- Hat crooked and off to one side (anchored to the skeleton's rest pose, which isn't the modelled
+  pose) -> anchored with the skin's bind poses instead.
+- Sinking into benches when sitting -> body lifted while seated.
+
+**Known issues**
+- No swim or cycle animations in the pack (approximated). Villagers still use code-built bodies.
+
+## 2026-12-04 - Milestone 10: Polish (part 1)
+
+**Built**
+- `Weather` autoload (clear / cloudy / rain / fog, re-rolled at 6:00 and 14:00 from a "what follows
+  what" table; day 1 is always fine) blending cloud, rain and fog amounts over game time; saved.
+  DayNightCycle greys the sky, raises cloud cover, dims the sun and thickens fog. `WeatherView`: rain
+  particles following the player, a synthesised rain loop, the ground darkening and getting glossier
+  when wet. Reactions: villagers score outdoor activities much lower in rain (Gerald and Ada still
+  fish), birds shelter, frogs come out by day, fish bite 30% sooner, fireflies hide.
+- `Music` autoload: four instruments synthesised at startup; a melody random-walks a scale over a
+  chord progression, with bass and pads. Moods: title, day, evening, night, rain, cove (with a shanty
+  bass). Plays in sessions with quiet gaps; hushes near Lantern Night's own tune.
+- Audio buses ("Music", "Effects"); waves near the sea; wind rises with bad weather.
+- Settings: master/music/effects volume, text & menu size (UI scale), tap-to-run, key rebinding for
+  14 actions with reset; settings panel scrolls; checkboxes made readable.
+- Animation: shared look-at for the head (player looks at the aimed object; villagers glance at you
+  or whoever they're chatting with) and idle breathing.
+- `--bench` (windowed, vsync off): FPS, worst frame and draw calls at 8 spots. 2 new secrets (69).
+
+**Tested**
+- Self-test: fewer villagers outdoors in rain (18 -> 12 over 3 replans), birds sheltering and frogs
+  out in daytime rain, rain particles + fog density, the rainy bench secret, weather saved, music
+  instruments and the cove mood, rebinding Jump to K and back, the head turning to face a target
+  (0.83 -> 1.00). All earlier checks pass; save round-trip passes; editor loads cleanly.
+- Benchmark: 274-396 fps, worst frame 4.7-8.3 ms; the cove draws ~780 calls vs ~1,300-1,500 in the
+  home valley thanks to streaming. No optimisation needed on this PC.
+- Screenshots: rain in Fernhollow, fog over the lake, the new settings.
+
+**Bugs found & fixed**
+- Settings checkboxes were light text on a light button style (unreadable) -> flat, light text.
+
+**Known issues**
+- The placeholder character remains until a CC0 character can be downloaded (needs your OK).
+- No seasons yet. The music is pleasant but simple (it's made of four synthesised instruments).
+- The controls hint on screen shows the default keys even after rebinding.
+
+## 2026-12-04 - Milestone 9: Expansion
+
+**Built**
+- Terrain: the grid now reaches 320 m further east and is described as `valleys` (rectangles); mountains
+  rise with distance outside them, and roads still cut passes. A round sea bay (a 70 m "lake"), new flat
+  pads, the Eastern Pass road from Hollow Farm, the cove's lanes and a path to the lighthouse.
+  Nature scatter and the invisible world edges follow the wider map. The carrot patch moved off the new road.
+- `BrindleCove` builder: Harbour Master's house, The Salty Kipper (Nell's shop, 9-17), Nell's cottage,
+  Seaview Cottage (for sale), the keeper's house; furniture; a striped lighthouse whose beam sweeps at
+  night (and tilts upward once the beacon is lit); a 30 m jetty; bobbing boats; benches, lamps, barrels,
+  lobster pots, a signpost and a bus shelter. Villager places (work, fishing, stargazing, visits) and
+  waypoints generated along the new roads. Discovery zones for the pass, the cove and the lighthouse.
+- Villagers: Captain Ada Marsh, Nell Penhallow, Wendell Strand (profiles in data/npcs). A "cove" area.
+  "Practically a Local" now only needs Fernhollow's six; "Salt of the Earth" covers the cove's three.
+- `RegionStreamer`: each location group sleeps (hidden, processing and physics paused) when you're far
+  away and wakes as you approach. Waits until villagers have mapped their routes.
+- Fishing: 13 species with water type, rarity, night-only fish and weight ranges; a fish log (bag ->
+  Skills) with best weights; prices by species; Fishing skill makes rare fish likelier.
+- `Pastimes`: Route 0 bus stops in both valleys (runs once you've walked to the cove; 4 coins, 35 min);
+  the bicycle (Mabel sells it; faster, no jumping, hops off at water; parked spot saved); flat stones
+  restocked on the lake shore and the beach; Nell's fish counter (pays 1.5x, sells bedrolls and a sou'wester).
+- Stone skipping (`flat_stone.gd`) with a personal best; the bedroll (`bedroll.gd`) to sleep anywhere at
+  night (autosaves). Riding pose in the shared character animation. 9 new secrets (67 total).
+
+**Tested**
+- Self-test (all milestones): cove ground and sea depth, the pass road's highest point (3.5 m), 10
+  villagers / 65 waypoints / 5 cove houses, meeting the cove folk, discovering the pass and the cove,
+  streaming (Fernhollow sleeps in the cove; the cove sleeps back home), Nell's prices, the bedroll,
+  buying Seaview Cottage, the bus both ways, mounting/dismounting the bike, fish species and the log,
+  a 6-skip stone, sleeping out. A separate launch loads the save: bike, fish log, skips and homes return.
+- Villager day: Ada fishes at dawn then works the harbour; Nell opens the shop 9-17; Wendell sleeps by
+  day, keeps the light at night and stargazes at dawn. Editor loads cleanly.
+- Screenshots: Brindle Cove, the lighthouse at night, the Eastern Pass, riding the bicycle.
+
+**Bugs found & fixed**
+- Water tried to push objects in a sleeping region (engine error) -> sleeping objects are skipped.
+- Wendell walked four hours to Fernhollow's Market Day -> town events ignore villagers over the pass.
+- The lighthouse was just outside the "cove" area -> area widened.
+- The rider sat in front of the saddle -> bike shifted back, lean reduced.
+- One untyped colour pick stopped a script compiling (caught on the first load).
+
+**Known issues**
+- The new pass and pads reshuffle where trees grow across the whole map (it's procedural).
+- Region streaming hides and pauses places but keeps them in memory; true loading from disk would be
+  needed for a much bigger world.
+- The cove's villagers don't visit Fernhollow (and vice versa) - it's a long walk.
+
+## 2026-12-04 - Milestone 8: Progression & Properties
+
+**Built**
+- `SaveGame` autoload: a single readable JSON save. Items that came with the world are tagged when it
+  loads, so a save records which were eaten/burned (removed on load), which moved (put back, even out of
+  drawers), what kind they've become (baked apple, bucket of water) and new things you made (spawned).
+  The clock is replayed forward so villagers and town events catch up. The beacon has a quiet restore.
+- `Progress` autoload: coins (start with 20), a 16-slot bag, skills with XP and perks, homes, furniture
+  storage + placements, hats and jackets (with procedural hat meshes and jacket colour overrides).
+- `Homes`: the cabin is claimed by reading R.'s letter; the corner house is bought (door unlocks, FOR SALE
+  becomes HOME, the deed is filled in, the town gossips). Furniture placement with a see-through preview
+  that only works on floors inside your home or yard; X packs things back up.
+- Mabel's shop at the General Store counter (`ShopUI`), the bag window (`BagUI`), both built on a small
+  `MenuWindow` base. HUD shows coins and a side hint. Q to bag, I/Tab to open the bag, X to pack up.
+- Skill hooks: fishing (bites sooner, fewer boots), cooking (cooked food sells higher), foraging (coins
+  from small finds), animals (trust grows faster). 4 new secrets (58 total) and two reward hats.
+- Title screen: Continue (shows the day and time) and New Game (asks twice). Test runs use a separate
+  save file (`devtest`) so they never overwrite a real save.
+
+**Tested**
+- Self-test: bag in/out, selling, buying food/furniture/hat (hat mesh swaps), claiming the cabin,
+  placing + packing up + re-placing a chair, buying the house (door unlocked), all skills up, saving.
+- A separate launch loads that save and checks: time, coins, bag, homes, furniture in the world, hat,
+  skills, collections, small finds, telescope/pod, Ginger the pet, villager friendships, the gifted apple
+  staying gone, the beacon still lit, collected collectibles gone. All match. Earlier milestones' checks
+  pass; villager day unchanged; editor loads cleanly.
+- Screenshots: shop, bag, the top hat, the title screen's Continue.
+
+**Bugs found & fixed**
+- None that reached a test run this time (lambdas in button rows were rewritten as bound functions up
+  front to stay on the safe side of Godot's parser).
+
+**Known issues**
+- One save slot only. Villagers resume their routine on load rather than their exact positions.
+- Mabel isn't always at the counter right after loading or skipping time (the shop then runs on the
+  honour system, which works the same).
+- Furniture can be placed overlapping other furniture.
+
+## 2026-12-04 - Milestone 7: Exploration
+
+**Built**
+- `Collectible` + collections in `DiscoveryManager` (6 pressed flowers, 6 old postcards, 5 strange
+  stones). Completing a set unlocks a secret. Flowers glow faintly; the moonpetal only exists at night;
+  the water lily floats on the lake; stones glow at night, brighter once the beacon is lit.
+- `Exploration` manager: the Fairy Ring glade (step in at night and lose an hour), R.'s Lookout (deck,
+  telescope, bench, sign) up a new trail past the hidden cave, and the Scorched Clearing in the
+  north-east woods with a half-buried pod.
+- Mystery chapter 2: with the beacon lit and all five stones, the telescope (at night) shows the light
+  over the clearing and drops a beam onto it; the pod then opens with R.'s letter. Before that, the
+  telescope and pod give hints. The Visitor has two new hints.
+- `WildFinds`: each new game places 6 of 8 small hand-made scenes (lost backpack, old campsite, picnic,
+  cairn, birdhouse, hollow log, hat on a stump, wayside shrine) at random spots that are away from roads,
+  water, towns and trees.
+- Story notes: R.'s star chart (points to the Lookout), the farm calendar, a child's drawing in the barn.
+- Pause menu Collection tab. Terrain: 3 new flat pads, 2 new footpaths. 7 new secrets (54 total).
+
+**Tested**
+- Self-test: 17 collectibles sit on the ground correctly; the telescope refuses to reveal with 4 stones
+  and reveals with 5 (camera returns to the player); the pod stays shut before and opens after; all three
+  sets complete; the fairy ring takes an hour; R.'s Lookout is discovered; walking into a small find
+  counts it. Ran with several seeds. All earlier checks pass; editor loads cleanly.
+- Screenshots: fairy ring at night, R.'s Lookout, the scorched clearing, a hollow log small find.
+
+**Bugs found & fixed**
+- Two untyped array picks stopped the scripts compiling (the test run then hung instead of quitting).
+- The telescope was too thin and hidden behind the bench -> chunkier, moved to the front of the deck.
+- The deer feeding test was "failing" because small finds can drop food near the herd and the deer
+  (or a rabbit) went for that first. That's how it should behave, so the test now allows for it.
+
+**Known issues**
+- The new pads and paths reshuffle where trees grow across the whole map (it's procedural).
+- Collections and small finds reset on returning to the title screen (saving is Milestone 8).
+- Small finds can occasionally land in a spot that's hard to see from a path; that's part of the fun.
+
+## 2026-12-04 - Milestone 6: Wildlife
+
+**Built**
+- `Species` (scripts/wildlife/species.gd): one data table for every animal (speeds, fear distances when
+  you run / walk / stand still, diet and favourite food, trust needed to hand-feed, waking hours,
+  habitat) plus code-built low-poly bodies with animated legs, heads, tails and wings.
+- `Animal`: one script for all species. States: wander, flee, seek food, eat, follow, stay, sleep,
+  fly, carry, perch. Trust 0..1 (food up, scares down) -> friend at 1.0 -> adoptable strays become pets.
+  Precise ground raycasts near the player so pets can follow you indoors.
+- `AnimalInteract`: pet, offer food (refused if trust is too low), adopt, stay / come along, plus
+  quacking, kissing frogs and an owl that turns its head right round.
+- `Wildlife` manager: spawns 6 deer, 2 foxes, 5 bird flocks, 2 cats, a stray dog, 7 frogs, an owl on a
+  dead tree, 2 more rabbits; the fox den (thief stashes stolen things there); the farm carrot patch
+  and bread spots, restocked every morning; field guide spotting; birds landing on a still player;
+  the white stag at dawn.
+- Animals react to each other (prey vs fox/dog/cat/Biscuit) and to villagers.
+- Carrot and bread items, synthesized animal sounds (meow, purr, bark, yip, ribbit, snort, flutter,
+  munch), Journal Wildlife page, "adopt" gossip, new gift reactions. 8 new secrets (47 total).
+- The M1 `Critter` script was retired; rabbit and duck scenes now use `Animal`.
+
+**Tested**
+- Self-test: deer refuse food from a stranger's hand, then eat it from the ground once you back off;
+  hand-feeding after trust; befriending; adopting Ginger, catch-up teleport, stay; the town gossips
+  about it; the fox steals a boot and stashes it at the den; owl/frog interactions at night; owl hidden
+  by day; a bird lands on your head; the white stag vanishes; full field guide. All earlier milestone
+  checks still pass, villager day is unchanged, editor loads cleanly.
+- Screenshots: deer herd, town birds, Ginger at the farm, fox den at night, the owl.
+
+**Bugs found & fixed**
+- Crash reactions were ignored because "no source" matched "not carrying anything" (null == null).
+- Grazing animals never noticed food until they finished grazing -> they now look while resting.
+- The fox kept re-stealing things from its own den (height difference fooled the distance check).
+- Songbirds and the owl were too tiny to see -> drawn a bit larger than life.
+
+**Known issues**
+- Animals walk through walls and fences (they're kinematic, not physical); pets can clip into houses.
+- Pets, trust and the field guide reset on returning to the title screen (saving is Milestone 8).
+- Squirrels, visible fish and drinking are left for later.
+
 ## 2026-12-02 - Milestone 5: Living World
 
 **Built**

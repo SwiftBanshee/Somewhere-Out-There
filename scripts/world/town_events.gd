@@ -181,6 +181,8 @@ func extra_options(npc: NPC) -> Array:
 	var out: Array = []
 	if npc.profile.id == "visitor":
 		return out
+	if Vector2(npc.global_position.x, npc.global_position.z).length() > 160.0:
+		return out  # Fernhollow's events are too far away for folk over the pass
 	var h := TimeManager.get_hours()
 	var busy := false
 	var block_opts: Array = npc.brain.blocks[npc.brain._block]["options"] if npc.brain._block >= 0 else []

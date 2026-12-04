@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/orange.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/leaf.tres" id="m2"]
+
+[sub_resource type="CapsuleShape3D" id="s1"]
+radius = 0.035
+height = 0.22
+
+[sub_resource type="CylinderMesh" id="root"]
+material = ExtResource("m1")
+top_radius = 0.035
+bottom_radius = 0.006
+height = 0.2
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="leaf"]
+material = ExtResource("m2")
+size = Vector3(0.02, 0.12, 0.01)
+
+[node name="Carrot" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.15
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("root")
+
+[node name="Leaf1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.97, -0.26, 0, 0.26, 0.97, 0, 0, 0, 1, -0.015, 0.15, 0)
+mesh = SubResource("leaf")
+
+[node name="Leaf2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.97, 0.26, 0, -0.26, 0.97, 0, 0, 0, 1, 0.015, 0.15, 0)
+mesh = SubResource("leaf")
+
+[node name="Leaf3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.97, 0.26, 0, -0.26, 0.97, 0, 0.15, 0.012)
+mesh = SubResource("leaf")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Carrot"
+hold_distance = 0.9
+impact_sound = "plip"
+item_id = "carrot"

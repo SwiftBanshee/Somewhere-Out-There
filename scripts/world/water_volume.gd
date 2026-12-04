@@ -53,6 +53,8 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(b):
 			_bodies.remove_at(i)
 			continue
+		if not b.is_inside_tree() or not b.can_process():
+			continue  # asleep in a far-away region (see RegionStreamer)
 		var depth := surface - b.global_position.y + 0.1
 		if depth <= 0.0:
 			continue

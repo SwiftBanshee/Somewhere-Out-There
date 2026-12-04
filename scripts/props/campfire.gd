@@ -66,6 +66,7 @@ func on_item_used(_by: Node, item: Carryable, _receiver: ItemReceiver) -> void:
 
 
 func _cooked(message: String) -> void:
+	Progress.add_xp("cooking", 3)
 	_boost = 1.5
 	SoundBank.play("static", global_position, -14.0, 1.6)
 	EventBus.notify.emit(message)

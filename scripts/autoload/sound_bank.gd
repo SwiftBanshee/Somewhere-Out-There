@@ -37,10 +37,21 @@ func _ready() -> void:
 	_streams["step_wood"] = _wav(_thud(190.0, 140.0, 0.09))
 	_streams["step_water"] = _wav(_noise_burst(0.16, 0.35, true, 0.3))
 	_streams["smash"] = _wav(_smash())
+	# Animals (Milestone 6)
+	_streams["meow"] = _wav(_voiced(0.55, func(t: float) -> float: return 520.0 + 260.0 * sin(PI * minf(t / 0.4, 1.0)) - 200.0 * t, 0.22, 3))
+	_streams["purr"] = _wav(_purr())
+	_streams["bark"] = _wav(_concat([_voiced(0.13, func(t: float) -> float: return 380.0 - 900.0 * t, 0.35, 6), _silence(0.12), _voiced(0.12, func(t: float) -> float: return 400.0 - 900.0 * t, 0.3, 6)]))
+	_streams["yip"] = _wav(_concat([_voiced(0.09, func(t: float) -> float: return 900.0 + 3000.0 * t, 0.2, 4), _silence(0.08), _voiced(0.12, func(t: float) -> float: return 1100.0 - 1500.0 * t, 0.2, 4)]))
+	_streams["ribbit"] = _wav(_concat([_ribbit(), _silence(0.05), _ribbit()]))
+	_streams["snort"] = _wav(_noise_burst(0.22, 0.35, false, 0.4))
+	_streams["flutter"] = _wav(_flutter())
+	_streams["munch"] = _wav(_concat([_noise_burst(0.06, 0.5, true, 0.25), _silence(0.06), _noise_burst(0.06, 0.45, true, 0.22), _silence(0.07), _noise_burst(0.05, 0.5, true, 0.2)]))
 	_streams["festival_tune"] = _wav(_festival_tune(), true)
 	_streams["hum"] = _wav(_hum_loop(), true)
 	_streams["wind"] = _wav(_wind_loop(), true)
 	_streams["crickets"] = _wav(_cricket_loop(), true)
+	_streams["rain"] = _wav(_rain_loop(), true)
+	_streams["waves"] = _wav(_waves_loop(), true)
 
 
 ## Play a sound by name. Pass a Vector3 as `at` for a positional 3D sound.
@@ -51,6 +62,7 @@ func play(sound_name: String, at: Variant = null, volume_db := 0.0, pitch := 1.0
 		return
 	if at is Vector3:
 		var p := AudioStreamPlayer3D.new()
+		p.bus = "Effects"
 		p.stream = s
 		p.volume_db = volume_db
 		p.pitch_scale = pitch
@@ -62,6 +74,7 @@ func play(sound_name: String, at: Variant = null, volume_db := 0.0, pitch := 1.0
 		p.play()
 	else:
 		var p2 := AudioStreamPlayer.new()
+		p2.bus = "Effects"
 		p2.stream = s
 		p2.volume_db = volume_db
 		p2.pitch_scale = pitch
@@ -242,6 +255,63 @@ func _quack() -> PackedFloat32Array:
 	return out
 
 
+## A "voice": a buzzy tone with a few harmonics whose pitch follows `pitch_at(t)`.
+func _voiced(dur: float, pitch_at: Callable, vol: float, harmonics: int) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		phase += TAU * float(pitch_at.call(t)) / RATE
+		var s := 0.0
+		for h in range(1, harmonics + 1):
+			s += sin(phase * h) / h
+		var env := minf(t / 0.02, 1.0) * minf((dur - t) / 0.05, 1.0)
+		out[i] = s * env * vol
+	return out
+
+
+func _purr() -> PackedFloat32Array:
+	var dur := 1.2
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var y := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		y += 0.08 * (_rng.randf_range(-1.0, 1.0) - y)
+		var am := 0.5 + 0.5 * sin(TAU * 24.0 * t)
+		out[i] = (y * 3.0 + sin(TAU * 48.0 * t) * 0.3) * am * sin(PI * t / dur) * 0.35
+	return out
+
+
+func _ribbit() -> PackedFloat32Array:
+	var dur := 0.14
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var pulses := 0.5 + 0.5 * signf(sin(TAU * 70.0 * t))
+		out[i] = sin(TAU * 260.0 * t) * pulses * sin(PI * t / dur) * 0.35
+	return out
+
+
+func _flutter() -> PackedFloat32Array:
+	var dur := 0.4
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var y := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		y += 0.4 * (_rng.randf_range(-1.0, 1.0) - y)
+		var beats := maxf(sin(TAU * 18.0 * t), 0.0)
+		out[i] = y * beats * exp(-t * 3.0) * 0.35
+	return out
+
+
 ## A jaunty little folk tune for Lantern Night (loops seamlessly).
 ## Plucked melody over a simple oom-pah bass, in C major.
 func _festival_tune() -> PackedFloat32Array:
@@ -342,6 +412,47 @@ func _wind_loop() -> PackedFloat32Array:
 	for i in f:
 		var k := float(i) / f
 		out[i] = raw[i] * k + raw[n + i] * (1.0 - k)
+	return out
+
+
+## Steady rain: bright filtered noise with soft random drips on top. Loops seamlessly.
+func _rain_loop() -> PackedFloat32Array:
+	var dur := 3.0
+	var n := int(dur * RATE)
+	var fade := int(0.3 * RATE)
+	var raw := PackedFloat32Array()
+	raw.resize(n + fade)
+	var y := 0.0
+	for i in n + fade:
+		y += 0.55 * (_rng.randf_range(-1.0, 1.0) - y)
+		var drip := 0.0
+		if _rng.randf() < 0.0009:
+			drip = _rng.randf_range(0.2, 0.5)
+		raw[i] = y * 0.28 + drip
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		out[i] = raw[i]
+	for i in fade:
+		var k := float(i) / fade
+		out[i] = raw[i] * k + raw[n + i] * (1.0 - k)
+	return out
+
+
+## Waves on the shore: slow swells of low noise.
+func _waves_loop() -> PackedFloat32Array:
+	var dur := 8.0
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var y := 0.0
+	var y2 := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		y += 0.08 * (_rng.randf_range(-1.0, 1.0) - y)
+		y2 += 0.3 * (y - y2)
+		var swell := pow(0.5 + 0.5 * sin(TAU * t / dur * 2.0 - PI / 2), 2.0)
+		out[i] = y2 * (1.0 + swell * 5.0) * 0.5
 	return out
 
 

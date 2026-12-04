@@ -29,6 +29,10 @@ enum State { NORMAL, SITTING }
 
 var state := State.NORMAL
 var seat: Seat = null
+## The Bicycle you're riding, or null.
+var bike: Node3D = null
+@export var bike_speed := 10.5
+@export var bike_sprint_speed := 14.0
 var spawn_position := Vector3.ZERO
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -94,8 +98,17 @@ func get_move_input() -> Vector2:
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 
+var _run_toggled := false
+
+
 func is_sprinting() -> bool:
-	return Input.is_action_pressed("sprint") and get_move_input().length() > 0.1 and not EventBus.input_locked
+	var held := _run_toggled if Settings.toggle_run else Input.is_action_pressed("sprint")
+	return held and get_move_input().length() > 0.1 and not EventBus.input_locked
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Settings.toggle_run and event.is_action_pressed("sprint"):
+		_run_toggled = not _run_toggled
 
 
 func get_horizontal_speed() -> float:
@@ -137,6 +150,11 @@ func _process_movement(delta: float) -> void:
 	var swimming := depth > 1.15
 
 	var speed := sprint_speed if is_sprinting() else walk_speed
+	if bike:
+		if depth > 0.5:
+			bike.call("dismount", "You hop off before the bicycle gets its wheels wet.")
+		else:
+			speed = bike_sprint_speed if is_sprinting() else bike_speed
 	if swimming:
 		speed = swim_speed
 	elif depth > 0.4:
@@ -174,7 +192,7 @@ func _process_movement(delta: float) -> void:
 		if not is_on_floor():
 			var g := _gravity * (fall_gravity_multiplier if velocity.y < 0.0 else 1.0)
 			velocity.y -= g * delta
-		if _jump_buffer > 0.0 and _coyote > 0.0:
+		if _jump_buffer > 0.0 and _coyote > 0.0 and bike == null:
 			velocity.y = jump_velocity
 			_jump_buffer = 0.0
 			_coyote = 0.0
