@@ -1,5 +1,89 @@
 # Development Log
 
+## 2026-12-04 - Milestone 16: A Wider World
+
+**Built:** seasons (visual, weather, crops, fairs, dialogue), the Museum (collections finally *do* something:
+they draw visitors and income), Teddy and *Project Lantern* (the reveal that 'managed decline' began as a
+1977 cover-up of the lights - tying the town's decline, the mystery and the revival together), the Signal Hut,
+Beryl's Garden.
+
+**Problems on the way**
+- Two quests waiting on the same villager (chapter 3 and *Project Lantern* both on Juniper) needed two
+  conversations; `talk_line` now settles all of them at once.
+- The post round could address Teddy before she'd arrived; inactive villagers are skipped.
+- The garden first read as scattered crates (and a screenshot camera sat at ankle height on the raised
+  pad); smaller mossy wall stones, leafy flower clumps, and the arch turned to face the trail.
+- Museum paintings were inside the wall's thickness; postcards lay flat and invisible - pinned to a board.
+
+**Tested:** storytest (seasons, museum, donations, Teddy, both new favours), selftest, save round-trip, bench
+239-311 fps.
+
+## 2026-12-04 - Milestone 15: Work & Play
+
+**Goal:** a satisfying money loop that connects what already exists: grow → cook → sell → upgrade,
+plus a reason to talk to everyone (post rounds) and a weekly highlight (the Harvest Fair).
+
+**Built:** crops and seed packets, `Progress.RECIPES` + `KitchenUI` stove, stall capacity / daily
+demand / locked prices, data-driven upgrades on the board's "Your Business" tab, post rounds with
+named parcels (NPCs only accept their own), the Harvest Fair event and judging, 4 new props
+(dish, seed packet, harvest pumpkin, parcel), 4 secrets, `--farmdemo`.
+
+**Problems on the way:** code-built collision shapes had auto-generated names, so `get_node("CollisionShape3D")`
+failed when toggling beds; the screenshot demo marked crops as planted on a negative day (= "empty").
+
+**Tested:** storytest (now ~70 checks incl. upgrades, crops, cooking, post, fair), selftest, save round-trip
+(upgrades, beds, stove, rack and fair entry all restored).
+
+## 2026-12-04 - Milestone 14: Light & Atmosphere
+
+**Audit:** sky colours were keyed to clock hours, but the sun sets at exactly 18:00, so "sunset" colours
+lit a sun that had already gone; stars came out at dusk; midday was flat and pastel (sky ambient
+too strong for the sun); trees didn't move; water was a tinted transparent sheet.
+
+**Built:** elevation-driven palettes, shader globals, new sky/water/grass shaders, `foliage.gdshader`,
+`ForestAtmosphere` (light shafts + motes), ACES, soft and moonlit shadows, aerial perspective, dawn mist.
+
+**Problems on the way**
+- Water helper used `INV_PROJECTION_MATRIX` inside a function (not allowed) - passed in as a parameter.
+- Switching ambient from sky to a flat colour made noon *brighter*; daytime ambient energy cut to 0.2.
+- Light shafts near the camera, leaning far towards a low sun, became long thin streaks across the
+  sky. Fixed with a clamped lean, shorter shafts, near/far fades and an edge-on fade.
+- Water at grazing angles reflected almost pure horizon and looked like ice: reflection capped.
+
+**Tested:** selftest, storytest, save round-trip, bench; before/after screenshots at dawn, noon, sunset,
+woods, night and the lake.
+
+## 2026-12-04 - Milestones 11-13: Story, People, One Cast
+
+**Direction:** the game now has an identity - *a struggling countryside town you help rebuild while
+making a life and uncovering its secrets.* Audit first: the systems were strong (villager AI, gossip,
+events, saving, mystery chapters 1-2) but there was no reason to do anything, NPC talk was a fixed menu
+of profile strings, and villagers still used the code-built bodies.
+
+**Built**
+- `Story` autoload driven by `data/story/story.json` (no hardcoded quest scripts). Goals are short
+  strings; state goals (places, secrets, flags, stages...) tick themselves off in `check()`, event goals
+  (`talk:`, `give:`) come from the dialogue window and `NPC.receive_gift`. Rewards: coins, spirit, hats,
+  homes, affinity. Saved under `"story"`.
+- Premise: R.'s letter + the deed to Hollow Farm. The old mystery chapters became story chapters 3 and 5;
+  the long-teased "radio starts to sing" is chapter 6, with a stay/go choice (`Finale`).
+- `RevivalWorld`: the Town Board (replaces the notice board's Readable, keeps its notices), the farm
+  ledger, and what projects change. Farm beds and the stall reuse `Progress` (bag, coins, XP).
+- `CallbackInteract`: an Interactable with function-supplied prompt/action, for code-built things.
+- `DialogueBank` + `data/dialogue/*.json`: conditional, weighted, non-repeating lines; tiered "about me";
+  opinions; story-aware NPC-NPC chats. The old `NPCProfile` strings stay as fallbacks.
+- NPCs on `CharacterModel` (kept the hidden code rig for head-look/props, like the player). New
+  `CharacterModel.resolve()`, `hand_anchor()`, `play_once()`; extra bodies from `assets/models/characters/`.
+
+**Bugs fixed on the way**
+- Chapter 1 started twice on a new game: `Progress.reset()` emits `changed` before `Story.reset()`.
+  `Story` now ignores checks until `begin()`.
+- The notice board showed "TODAY - Market Day" twice: TownEvents captured its base text after an
+  hourly update had already prepended to it. Captured in `_ready()` now. (Pre-existing.)
+- Bland shared "Morning." lines out-weighted villagers' own lines; removed, and the weighting softened.
+
+**Tested:** `--selftest`, save round-trip (`--savecheck`), new `--storytest` (all 40+ checks, both endings).
+
 ## 2026-12-04 - Milestone 10: Polish (part 2) - the new character
 
 **Built**

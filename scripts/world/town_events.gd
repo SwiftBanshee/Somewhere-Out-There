@@ -5,6 +5,7 @@ extends Node3D
 ##   lost_dog  - Biscuit has wandered off; Otis & Hattie search; find him!
 ##   power_cut - the lights go out at 8 PM; the fuse box lever fixes it
 ##   festival  - Lantern Night: lanterns, music, the whole town dances
+##   fair      - every 7th day: the Harvest Fair (entries at the judging table, results at 4 PM)
 ##   visitor   - (after the beacon) a stranger waits on Lookout Hill at night
 ## The first few days follow a set order so new players see each event;
 ## after that, events come round on a cycle plus a bit of chance.
@@ -16,6 +17,7 @@ const INFO := {
 	"lost_dog": {"title": "Lost Dog", "text": "LOST: Biscuit, small brown dog, very friendly, answers to 'Biscuit' or 'Dinner'. Last seen heading out of town. Please bring him home! - Otis & Hattie"},
 	"power_cut": {"title": "Power Works", "text": "NOTICE: the electricity board says 'possible interruptions this evening'. If the lights go out, the fuse box is beside the post office."},
 	"festival": {"title": "Lantern Night", "text": "LANTERN NIGHT tonight! Lanterns, music and dancing in the square from 7 PM. Everyone welcome. Even Gerald."},
+	"fair": {"title": "Harvest Fair", "text": "HARVEST FAIR today! Bring your best pumpkin or home cooking to the judging table in the square before 4 PM. Rosette for the winner. (Hattie has won Best Marrow nine years running. Beat her.)"},
 	"visitor": {"title": "", "text": ""},
 }
 
@@ -38,14 +40,18 @@ var _festival_secret_check := 0.0
 
 func _ready() -> void:
 	add_to_group("town_events")
+	var notice := get_node_or_null(notice_path) as Readable
+	if notice:
+		_notice_base = notice.text  # before any "TODAY -" lines get added on top
 	_build_decorations()
 	TimeManager.hour_changed.connect(func(_h: int) -> void: _update())
+	Story.project_funded.connect(func(_id: String) -> void: _update())
 
 
 ## Called by the World once villagers are ready.
 func start() -> void:
 	var notice := get_node_or_null(notice_path) as Readable
-	if notice:
+	if notice and _notice_base == "":
 		_notice_base = notice.text
 	plan_day(TimeManager.day)
 	_update()
@@ -86,6 +92,12 @@ func plan_day(day: int) -> void:
 					active["lost_dog"] = true
 				if randf() < 0.2 and not active.has("festival"):
 					active["power_cut"] = true
+		if Story.is_fair_day(day):
+			active["fair"] = true
+			active.erase("market")
+		if Story.flags.has("festival_next"):  # the town celebrates the night you stayed
+			Story.flags.erase("festival_next")
+			active["festival"] = true
 		if DiscoveryManager.has_secret("beacon") and (randf() < 0.5 or not DiscoveryManager.has_secret("visitor")):
 			active["visitor"] = true
 	var dog := get_node_or_null(dog_path) as Dog
@@ -108,7 +120,7 @@ func _update_notice() -> void:
 	var today := ""
 	for e in active:
 		if INFO[e]["text"] != "":
-			today += "TODAY - " + String(INFO[e]["text"]) + "\n\n"
+			today += "TODAY - " + String(INFO[e]["text"]).replace("HARVEST FAIR", Story.fair_name().to_upper()) + "\n\n"
 	notice.text = today + _notice_base
 
 
@@ -124,12 +136,13 @@ func _update() -> void:
 		var titles: Array = []
 		for e in active:
 			if INFO[e]["title"] != "":
-				titles.append(INFO[e]["title"])
+				titles.append(Story.fair_name() if e == "fair" else INFO[e]["title"])
 		if not titles.is_empty():
 			EventBus.notify.emit("Today in Fernhollow: %s. (Details on the notice board.)" % ", ".join(titles))
-	_bunting.visible = is_active("market") and h >= 7 and h < 20
+	var spruced := Story.has_project("square")  # the town paid for bunting and lights all year round
+	_bunting.visible = spruced or ((is_active("market") or is_active("fair")) and h >= 7 and h < 20)
 	var festival_on := is_active("festival") and h >= 19
-	_lanterns.visible = festival_on
+	_lanterns.visible = festival_on or (spruced and TimeManager.should_lights_be_on() and EventBus.power_on)
 	if festival_on and not _music.playing:
 		_music.play()
 	elif not festival_on and _music.playing:
@@ -148,7 +161,7 @@ func _update() -> void:
 
 func _process(delta: float) -> void:
 	# Lantern Night secret: be in the square while the lanterns are lit.
-	if _lanterns and _lanterns.visible and not DiscoveryManager.has_secret("festival"):
+	if _lanterns and _lanterns.visible and is_active("festival") and not DiscoveryManager.has_secret("festival"):
 		_festival_secret_check += delta
 		if _festival_secret_check > 1.0:
 			_festival_secret_check = 0.0
@@ -193,7 +206,7 @@ func extra_options(npc: NPC) -> Array:
 		return out
 	if is_active("festival") and h >= 19.0:
 		out.append({"name": "festival", "area": "", "weight": 6.0})
-	if is_active("market") and h >= 9.0 and h < 15.0:
+	if (is_active("market") or is_active("fair")) and h >= 9.0 and h < 16.0:
 		out.append({"name": "shop", "area": "town", "weight": 3.0})
 	if is_active("lost_dog") and h >= 8.0 and h < 20.0 and npc.profile.id in ["otis", "hattie"]:
 		out.append({"name": "search_dog", "area": "", "weight": 4.0})

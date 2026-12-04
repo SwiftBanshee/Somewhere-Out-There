@@ -1,0 +1,46 @@
+{
+	"greet": [
+		{"t": "Alright, my love! What's the catch of the day? Oh, it's you. Even better.", "if": ""},
+		{"t": "Morning, petal! Fish are fresh, gulls are rude, kettle's on.", "if": "morning"},
+		{"t": "Wet one, innit? Fish don't mind. Fish love it. Smug little things.", "if": "rain"},
+		{"t": "Look who it is! My best supplier! My only supplier! Don't tell Ada.", "if": "friend"},
+		{"t": "HOME OF THE GLIMMERFIN. Have you seen my sign? I'm having mugs made.", "if": "favour:glimmer"}
+	],
+	"mood": [
+		{"t": "Run off my fins. Ha! Fins. I'm hilarious.", "if": "doing:work"},
+		{"t": "Can't complain! Could, mind. Won't. Most days.", "if": ""},
+		{"t": "Business is up, love! Folk coming over the pass now. Ever since Fernhollow perked up.", "if": "stage2"},
+		{"t": "Soggy but sunny on the inside.", "if": "rain"}
+	],
+	"about": [
+		{"t": "Born here, fish here, I'll probably end up a fish here. My mum ran the shop, and her mum. The sign's older than the lighthouse.", "if": ""},
+		{"t": "Gran used to say there's a fish in this bay that glows. Glimmerfin. Everybody laughed. She never did. She'd sit on the jetty at night with a rod and a flask, waiting. Till she was ninety.", "if": "friendly"},
+		{"t": "I nearly sold up, two winters back. Man from the city wanted to turn it into a 'seafood experience'. I sat on the jetty all night thinking about it. Didn't catch a thing. Didn't sell, either.", "if": "friend"},
+		{"t": "You know what keeps me going? The idea that one day somebody'll walk in here who's never seen the sea, and I'll get to watch their face. That's the whole job really. Fish are just the excuse.", "if": "close"}
+	],
+	"news": [
+		{"t": "Ada's in a mood. Gull took her sandwich. Gull's in hiding. Smart gull.", "if": ""},
+		{"t": "Wendell's been up the lighthouse all day AND all night. Something about letters. Never seen him so giddy.", "if": "done:letters"},
+		{"t": "Some lad from Fernhollow keeps walking over the pass for my fish finger sandwiches. I've started making him two.", "if": ""}
+	],
+	"bark": [
+		{"t": "Fresh fish! Some of it fresher than others!", "if": "doing:work"},
+		{"t": "Alright, love!", "if": "friendly"},
+		{"t": "Mind the gulls, they're in a mood.", "if": ""}
+	],
+	"ask": [{"t": "Ooh, you! Come here, I've got a proper favour to ask, cross my heart."}],
+	"farewell": [
+		{"t": "Ta-ra, my love! Bring me something shiny!", "if": ""},
+		{"t": "Off you swim!", "if": "friendly"}
+	],
+	"opinions": {
+		"ada": [{"t": "Ada? Terrifying. Wonderful. Terrifying. I'd follow her into a storm. I'd complain the whole way."}],
+		"wendell": [{"t": "Wendell's sweet. Shy as a sea slug. Writes letters to some painter over the pass. Never sends a photo. Silly man."}],
+		"mabel": [{"t": "Mabel and my mum swapped recipes for twenty years. Mum's are better. Don't tell Mabel. Don't tell Mum, either, she'd be unbearable, and she's dead."}],
+		"gerald": [{"t": "Gerald buys a fish off me every week and tells everyone he caught it. I've started gutting them badly so it's more convincing."}],
+		"otis": [{"t": "Otis brings the post on the bus. Smells of kipper all the way home. He says it's 'worth it'. Good man."}],
+		"hattie": [{"t": "Hattie sends chutney at Christmas. I tell people it's mine. Ada knows. Ada always knows."}],
+		"juniper": [{"t": "The painter? Wendell's sweetheart, if he'd ever get round to saying so. Pen pals! At his age!"}],
+		"toby": [{"t": "Toby walks over the pass for my sandwiches. Twelve miles. For a sandwich. That's love, that is. Or hunger."}]
+	}
+}

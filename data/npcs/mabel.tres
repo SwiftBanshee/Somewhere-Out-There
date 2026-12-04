@@ -7,6 +7,7 @@ script = ExtResource("1_profile")
 id = "mabel"
 npc_name = "Mabel Thorn"
 title = "the shopkeeper"
+model = "OldClassy_Female,female"
 bio = "Runs the General Store. Officially on holiday. Unofficially bored."
 skin_color = Color(0.93, 0.74, 0.6, 1)
 shirt_color = Color(0.72, 0.32, 0.38, 1)

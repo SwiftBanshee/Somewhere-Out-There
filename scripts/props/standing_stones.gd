@@ -44,6 +44,11 @@ func _process(delta: float) -> void:
 
 
 func _on_touch(_by: Node) -> void:
+	if Finale.ready_now():
+		var f := get_tree().get_first_node_in_group("finale")
+		if f:
+			f.call("begin")
+			return
 	if _glowing:
 		EventBus.show_reading.emit("The Centre Stone", STONE_TEXT)
 		DiscoveryManager.find_secret("stones_listen")

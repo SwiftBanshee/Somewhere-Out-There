@@ -19,6 +19,7 @@ extends Node3D
 @export var limit := 138.0
 
 const GRASS_SHADER := preload("res://assets/shaders/grass.gdshader")
+const FOLIAGE_SHADER := preload("res://assets/shaders/foliage.gdshader")
 
 var _terrain: Terrain
 var _rng := RandomNumberGenerator.new()
@@ -262,6 +263,21 @@ func _build_meshes() -> void:
 	grass_mat.shader = GRASS_SHADER
 	grass_mesh.surface_set_material(0, grass_mat)
 	_meshes["grass"] = grass_mesh
+
+	# Trees and bushes sway in the wind and glow when backlit (foliage shader).
+	var tree_mat := ShaderMaterial.new()
+	tree_mat.shader = FOLIAGE_SHADER
+	var bush_mat := ShaderMaterial.new()
+	bush_mat.shader = FOLIAGE_SHADER
+	bush_mat.set_shader_parameter("stiff_height", 0.05)
+	bush_mat.set_shader_parameter("sway", 0.06)
+	var pine_mat := ShaderMaterial.new()
+	pine_mat.shader = FOLIAGE_SHADER
+	pine_mat.set_shader_parameter("deciduous", false)  # evergreens keep their needles
+	(_meshes["pine"] as ArrayMesh).surface_set_material(0, pine_mat)
+	for t in ["oak", "birch"]:
+		(_meshes[t] as ArrayMesh).surface_set_material(0, tree_mat)
+	(_meshes["bush"] as ArrayMesh).surface_set_material(0, bush_mat)
 
 	var petals := [Color(0.98, 0.97, 0.92), Color(0.99, 0.84, 0.25), Color(0.9, 0.45, 0.6), Color(0.6, 0.5, 0.9)]
 	for i in 4:

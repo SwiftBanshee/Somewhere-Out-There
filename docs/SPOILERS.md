@@ -72,6 +72,12 @@ Try playing first! The pause menu's Journal gives vague hints for secrets you ha
 | Sea Views | Buy Seaview Cottage (250 coins, from Mabel or Nell) |
 | Rainy Day Person | Sit on an outdoor bench while it's raining |
 | Frog Weather | During daytime rain, find the frogs out by the lake shore |
+| Green Thumb | Harvest a pumpkin from your farm beds (pumpkin seeds from Mabel, needs the Farm Fields project) |
+| Home Cooking | Cook a dish at the farmhouse stove (buy the Farmhouse Kitchen upgrade on the Town Board) |
+| Neither Rain Nor Sleet | After the post office reopens, take a round from the parcel rack and deliver every parcel |
+| Best in Show | Win first prize at the Harvest Fair (every 7th day; a pumpkin pie is a strong entry). Unlocks the Prize Boater |
+| Static on the Line | Follow the faint path west off the south road near the bus stop, up the hill to the hut with the radio mast, and read the duty roster on the floor |
+| Something to Be Bad At | Follow the faint path south off the Lookout Hill trail into the western woods; read the plaque on Norman's empty plinth in the walled garden |
 | Return Address | After lighting the beacon, collect all 5 strange stones, look through R.'s telescope at night, then go to the beam in the north-east woods and touch the pod |
 
 **Unlisted silliness:** throw non-firewood into the campfire; walk into a lit campfire; talk to
@@ -91,6 +97,24 @@ light hanging over the north-east woods, and a beam marks where it came down: th
 The pod there holds R.'s letter. "They" are more like a bus than invaders, coming round for anyone
 ready to go further. R. went with them. They'll be back "when the radio starts to sing".
 (To be continued.)
+
+**The main story (Milestone 11):** R. sent you the deed to Hollow Farm a year after vanishing.
+1. *Off the Last Bus* - walk into town, talk to Mabel, visit the farm, read the ledger on the farmhouse chair.
+2. *Managed Decline* - read the council notice on the Town Board, talk to Otis, do 3 favours, reach "Stirring".
+3. *Lights over Lookout Hill* - talk to Juniper, find the fragment, light the beacon.
+4. *Signs of Life* - fund 2 projects, reach "Waking", tell Mabel (reward: Flat Cap).
+5. *Return Address* - the pod (as before).
+6. *When the Radio Sings* - needs 4 + 5 done and "Thriving". Tune the cabin radio between midnight and 4 AM,
+   then touch the centre stone at night. **Stay** (lanterns the next night, Starry Wizard Hat) or **Go**
+   (you come back three days later to a WELCOME BACK banner). Both endings let you keep playing.
+
+**Favours:** Gerald - the gnome, then Old Whiskers (lake, night); Hattie - 3 carrots; Toby - the boot;
+Mabel - a cooked fish (she misses Arthur); Otis - bring Biscuit home; Juniper - find R.'s Lookout;
+Ada - 5 fish species; Nell - a Glimmerfin; Wendell - Juniper's letters (Otis kept 40 of them under his counter).
+
+**Dialogue secrets:** become close friends with people and ask about themselves repeatedly - Mabel still keeps
+R.'s Thursday shopping aside; Gerald fishes because his late wife Beryl told him to be bad at something;
+Wendell's grandmother drew the fragment in 1958.
 
 Brindle Cove extras: give Ada the old boot (it's hers, from 1971); give Wendell the Strange Fragment
 (he recognises it from his grandmother's plans); after the beacon, watch the lighthouse beam tilt

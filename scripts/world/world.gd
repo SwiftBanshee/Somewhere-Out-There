@@ -17,23 +17,46 @@ func _ready() -> void:
 	EventBus.input_locked = false
 	DiscoveryManager.reset()
 	Progress.reset()
+	Story.reset()
 	TimeManager.reset(8.0)
 	Weather.reset()
 	TimeManager.running = true
 	var save := SaveGame.pending  # set by the title screen's Continue
 	SaveGame.pending = {}
 	($Cove as BrindleCove).build(self)  # before nature, so trees keep clear of the houses
+	var extras := FernhollowExtras.new()
+	extras.name = "Extras"
+	add_child(extras)
+	extras.build(self)
 	nature.build()
+	var forest := ForestAtmosphere.new()
+	forest.name = "ForestAtmosphere"
+	add_child(forest)
+	forest.build(terrain, world_limit - 6.0)
 	_build_boundaries()
 	var sp := spawn.global_position
 	sp.y = terrain.sample_height(sp.x, sp.z) + 0.1
 	player.spawn_at(sp, spawn.global_rotation.y)
 	($NPCManager as NPCManager).start()
+	extras.after_villagers()
 	($TownEvents as TownEvents).start()
 	($Wildlife as Wildlife).start()
 	($Exploration as Exploration).start()
 	($Homes as Homes).start()
 	($Pastimes as Pastimes).start(self)
+	var revival := RevivalWorld.new()
+	revival.name = "Revival"
+	add_child(revival)
+	revival.start(self)
+	var board: CanvasLayer = preload("res://scripts/ui/board_ui.gd").new()
+	board.name = "BoardUI"
+	add_child(board)
+	var kitchen: CanvasLayer = preload("res://scripts/ui/kitchen_ui.gd").new()
+	kitchen.name = "KitchenUI"
+	add_child(kitchen)
+	var finale := Finale.new()
+	finale.name = "Finale"
+	add_child(finale)
 	# Small finds are different every playthrough (or fixed with --seed=N for testing).
 	var seed_value := int(DevTools.args.get("seed", str(randi())))
 	if not save.is_empty():
@@ -42,13 +65,15 @@ func _ready() -> void:
 	SaveGame.tag_items(self)
 	if not save.is_empty():
 		SaveGame.apply(self, save)
+	revival.apply_all()
 	($Regions as RegionStreamer).start(self)
 	($WeatherView as WeatherView).start(self)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Story.begin(save.is_empty())
 	DevTools.on_world_ready(self)
 	if DevTools.args.is_empty() and save.is_empty():
 		await get_tree().create_timer(1.2).timeout
-		EventBus.big_title.emit("Somewhere Out There", "The bus is gone. The road goes on. Have a look around.")
+		EventBus.big_title.emit("Somewhere Out There", "The bus is gone. The road goes on. Hollow Farm is somewhere ahead.")
 
 
 func _build_boundaries() -> void:

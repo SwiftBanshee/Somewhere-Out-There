@@ -27,6 +27,7 @@ var _rel: Label
 var _text: Label
 var _options: VBoxContainer
 var _text_tween: Tween
+var _about_who: NPC  ## who "What do you make of ...?" asks about this time
 
 
 func _ready() -> void:
@@ -85,6 +86,7 @@ func open(n: NPC) -> void:
 	EventBus.input_locked = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_panel.visible = true
+	_about_who = _pick_about_who()
 	_show(_greeting())
 	_update_header()
 
@@ -134,16 +136,24 @@ func _show(text: String) -> void:
 	_build_options()
 
 
-func _build_options() -> void:
+func _build_options(custom: Array = []) -> void:
 	for c in _options.get_children():
 		c.queue_free()
-	var opts := [
-		["How are you?", _ask_mood],
-		["Tell me about yourself.", _ask_about],
-		["Any tips for a newcomer?", _ask_tip],
-		["Heard anything strange lately?", _ask_rumor],
-		["Goodbye.", close],
-	]
+	var opts: Array = custom
+	if opts.is_empty():
+		for fid in Story.favours_from(_npc.profile.id):
+			opts.append(["About \"%s\"..." % Story.spec(fid)["title"], _favour_progress.bind(fid)])
+		var offers := Story.available_favours(_npc)
+		if not offers.is_empty() and _npc.memory["met"]:
+			opts.append(["You seem like something's on your mind.", _favour_offer.bind(String(offers[0]))])
+		opts.append(["How are you?", _ask_mood])
+		opts.append(["Tell me about yourself.", _ask_about])
+		if _about_who:
+			opts.append(["What do you make of %s?" % DialogueBank.first_name(_about_who), _ask_opinion])
+		opts.append(["Heard any news?", _ask_rumor])
+		if _npc.player_affinity < 0.4:
+			opts.append(["Any tips for a newcomer?", _ask_tip])
+		opts.append(["Goodbye.", _say_goodbye])
 	for i in opts.size():
 		var b := Button.new()
 		b.text = "%d.  %s" % [i + 1, opts[i][0]]
@@ -170,7 +180,11 @@ func _greeting() -> String:
 		_check_met_everyone()
 		if p.meet_secret != "":
 			DiscoveryManager.find_secret(p.meet_secret)
-		return p.greeting_first
+		var first_story := Story.talk_line(p.id)
+		return p.greeting_first + ("\n\n" + first_story if first_story != "" else "")
+	var story := Story.talk_line(p.id)  # the main story or a favour needs this conversation
+	if story != "":
+		return story
 	var heard := _gossip_line()
 	if heard != "":
 		return heard
@@ -178,6 +192,9 @@ func _greeting() -> String:
 	if mem["hits"] > 0 and mem.get("hit_mentioned", 0) < mem["hits"]:
 		mem["hit_mentioned"] = mem["hits"]
 		line = "You're the one who threw something at me. I haven't forgotten. "
+	var authored := DialogueBank.line(_npc, "greet")
+	if authored != "":
+		return line + authored
 	if _npc.player_affinity < -0.3:
 		return line + "Oh. It's you."
 	if TimeManager.is_between(22.0, 5.0):
@@ -185,7 +202,57 @@ func _greeting() -> String:
 	return line + _pick(p.greetings, "Hello again.")
 
 
+## Somebody else they could tell you about (a villager you've met, picked fresh each chat).
+func _pick_about_who() -> NPC:
+	var m := get_tree().get_first_node_in_group("npc_manager") as NPCManager
+	if m == null:
+		return null
+	var pool: Array = m.met_villagers().filter(func(o: NPC) -> bool: return o != _npc and o.profile.id != "visitor")
+	if pool.is_empty():
+		return null
+	return pool[randi() % pool.size()]
+
+
+func _ask_opinion() -> void:
+	var who := _about_who
+	_about_who = _pick_about_who()
+	_show(DialogueBank.opinion(_npc, who) if who else "Everyone's lovely. Mostly.")
+
+
+func _say_goodbye() -> void:
+	var bye := DialogueBank.line(_npc, "farewell")
+	var n := _npc
+	close()
+	if bye != "" and n:
+		n.say(bye, 3.0)
+
+
+func _favour_offer(fid: String) -> void:
+	_show(String(Story.spec(fid)["ask"]))
+	_build_options([
+		["I'll see what I can do.", func() -> void:
+			Story.accept_favour(fid)
+			_npc.change_affinity(0.03)
+			var yes := DialogueBank.line(_npc, "favour_yes")
+			_show(yes if yes != "" else "Oh, would you? Thank you.")],
+		["Sorry, not right now.", func() -> void:
+			_show("No, no, of course. Another time.")],
+	])
+
+
+func _favour_progress(fid: String) -> void:
+	var step := Story.current_step(fid)
+	var hint := String(step.get("text", ""))
+	var st: Dictionary = Story.state[fid]
+	var counted := " (%d so far)" % int(st["count"]) if int(st["count"]) > 0 else ""
+	_show(["Any luck? No rush. Well. A bit of rush.", "How's it going? I keep thinking about it.", "Still on it? You're a gem."][randi() % 3] + "\n\n(%s%s)" % [hint, counted])
+
+
 func _ask_mood() -> void:
+	var authored := DialogueBank.line(_npc, "mood")
+	if authored != "":
+		_show(authored)
+		return
 	var act := _npc.brain.current_activity_name()
 	var lines: Array = MOOD.get(act, ["Oh, just pottering about.", "Can't complain. Well, I can, but I won't."])
 	var line: String = lines[randi() % lines.size()]
@@ -196,8 +263,27 @@ func _ask_mood() -> void:
 	_show(line)
 
 
+## Their story, a little more each time as you get closer (tiers in their dialogue file).
 func _ask_about() -> void:
-	_show(_npc.profile.about_me if _npc.profile.about_me != "" else "Not much to tell, really.")
+	var tiers: Array = DialogueBank.data(_npc.profile.id).get("about", [])
+	var heard: Array = _npc.memory.get("about_heard", [])
+	for i in tiers.size():
+		var e: Dictionary = tiers[i]
+		if not heard.has(i) and DialogueBank.holds(_npc, String(e.get("if", ""))):
+			heard.append(i)
+			_npc.memory["about_heard"] = heard
+			_show(DialogueBank.fill(_npc, String(e["t"])))
+			return
+	var locked := tiers.size() > heard.size()
+	var base := _npc.profile.about_me if _npc.profile.about_me != "" else "Not much to tell, really."
+	if heard.is_empty():
+		_show(base)
+	else:
+		var e2: Dictionary = tiers[heard[randi() % heard.size()]]
+		if randf() < 0.5:
+			_show(DialogueBank.fill(_npc, String(e2["t"])))
+		else:
+			_show(base + ("\n\n(They might open up more when you know each other better.)" if locked else ""))
 
 
 func _ask_tip() -> void:
@@ -217,6 +303,10 @@ func _ask_rumor() -> void:
 		if line != "":
 			_show(line)
 			return
+	var news := DialogueBank.line(_npc, "news")
+	if news != "" and randf() < 0.75:
+		_show(news)
+		return
 	var list := _npc.profile.rumors
 	if DiscoveryManager.has_secret("beacon") and not _npc.profile.rumors_late.is_empty():
 		list = _npc.profile.rumors_late

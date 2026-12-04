@@ -1,0 +1,46 @@
+{
+	"greet": [
+		{"t": "Oh. Hello. I'm not usually awake for... daylight.", "if": "!night"},
+		{"t": "Good evening. Or good night. Or good... it's all one long shift to me.", "if": "night"},
+		{"t": "The fog's thick. The lamp cuts right through it. Up, I mean. It cuts up.", "if": "fog"},
+		{"t": "Ah, it's you. The one who, er. With the letters. Hello. Hello again.", "if": "favour:letters"},
+		{"t": "Hello, friend. The lamp's been humming. I think it likes you.", "if": "friend"}
+	],
+	"mood": [
+		{"t": "Sleepy. Wrong end of the day for me. Like talking to an owl at noon.", "if": "!night"},
+		{"t": "Watchful. Somebody has to be.", "if": "night"},
+		{"t": "I've read forty letters. I'm on my second reading. I'm, er. I'm very well, thank you.", "if": "done:letters"},
+		{"t": "Nervous. The lamp's been turning faster. It only does that when they're close.", "if": "active:radio_sings"}
+	],
+	"about": [
+		{"t": "Lighthouse keeper. Third of my family. My grandmother built the lamp herself, from plans nobody ever found. It turns the wrong way, you know. Not out to sea. Up.", "if": ""},
+		{"t": "Gran said the lamp isn't for ships. 'It's for the ones who come down, Wendell, so they know where the kind people live.' I thought she was joking. She wasn't a joker.", "if": "friendly"},
+		{"t": "I write to Juniper because she's the only other person who looks at the sky the way I do. I've never met her. I've never been brave enough to get on the bus.", "if": "friend"},
+		{"t": "Gran left me a drawing, folded small. A shape like a key, with a hole in the middle. The same shape as the thing you brought me. She drew it in 1958. I think she met them.", "if": "close,secret:fragment"}
+	],
+	"news": [
+		{"t": "The beam tilted. On its own. Pointed straight at Lookout Hill. Gran's notes say that means 'answered'.", "if": "secret:beacon"},
+		{"t": "There were lights out over the water last night. Not boats. Boats don't hum.", "if": "!secret:beacon"},
+		{"t": "The new glass in the lamp-room is beautiful. I sat up there all night. Well, I always do. But I ENJOYED it.", "if": "project:lighthouse"}
+	],
+	"bark": [
+		{"t": "Mm. Hello.", "if": ""},
+		{"t": "Lovely dark tonight.", "if": "night"},
+		{"t": "*yawn* Sorry. Hello.", "if": "!night"}
+	],
+	"ask": [{"t": "Er. Excuse me. Could I... ask you something? It's a bit personal. It's very personal."}],
+	"farewell": [
+		{"t": "Safe travels. Keep to the light.", "if": ""},
+		{"t": "Goodnight. Even if it isn't.", "if": "!night"}
+	],
+	"opinions": {
+		"juniper": [{"t": "Juniper? She, er. She writes beautifully. About the sky. And about... me, sometimes. Apparently. I'm going to need a moment.", "if": "done:letters"}, {"t": "Juniper Hale. I've never met her. I know her handwriting better than my own. Well. I know MY handwriting. You know what I mean."}],
+		"ada": [{"t": "Captain Ada thinks the lamp's broken. I don't argue with Captain Ada. Nobody argues with Captain Ada."}],
+		"nell": [{"t": "Nell brings me a fish supper at midnight. Every night. Never says why. I think she's just kind. People are, mostly."}],
+		"mabel": [{"t": "The shopkeeper? I've heard she's very warm. I'd like that. Warm people are good to know in winter."}],
+		"gerald": [{"t": "Gerald Pike delivered my letters for thirty years. Neat hand. Kind face. Terrible fisherman, I'm told."}],
+		"otis": [{"t": "Otis... had forty of Juniper's letters. Under a counter. For a year. I'm choosing to be grateful he kept them safe.", "if": "done:letters"}, {"t": "The postman's very cheerful. Very, very cheerful."}],
+		"hattie": [{"t": "Hattie Bell. Juniper says she keeps a tally of good things. I like that. I keep one too. Up in the lamp-room. In pencil."}],
+		"toby": [{"t": "A young man walked past at three in the morning once, eating a sandwich. Waved. Very calm. I think that was Toby."}]
+	}
+}

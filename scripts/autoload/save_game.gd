@@ -116,6 +116,7 @@ func collect(world: Node) -> Dictionary:
 		collected[s] = (DiscoveryManager.collected[s] as Dictionary).keys()
 	d["discovery"] = {"found": DiscoveryManager.found.keys(), "locations": DiscoveryManager.locations.duplicate(), "collected": collected}
 	d["progress"] = Progress.to_dict()
+	d["story"] = Story.to_dict()
 	d["player"] = {"pos": v(player.global_position), "yaw": player.camera_rig.yaw}
 	# Villagers.
 	var manager := world.get_node("NPCManager") as NPCManager
@@ -194,6 +195,7 @@ func apply(world: Node, d: Dictionary) -> void:
 	wl.suppress_restock = false
 	if d.has("weather"):
 		Weather.from_dict(d["weather"])
+	Story.from_dict(d.get("story", {}))
 	# Secrets, places, collections.
 	var disc: Dictionary = d.get("discovery", {})
 	DiscoveryManager.found.clear()

@@ -6,7 +6,8 @@ Each milestone leaves the game playable. ✅ done · 🔶 partly started · ⬜ 
 Milestone 3 is now being finished before moving on to 5. Small pieces of later milestones
 may appear early only when they fall out naturally from the current one.
 
-**All ten milestones are done.** Ideas for what's next: seasons, more regions, a boat, the mystery's third chapter (the radio "starts to sing"), villagers using imported bodies, more save slots.
+**Creative direction (from Milestone 11):** *a struggling countryside town that the player helps rebuild
+while creating their own life and uncovering its secrets.* Milestones 11-16 follow that direction, in order.
 
 ## ✅ Milestone 1 - Playable Foundation (Phase 1 + early pieces of 2, 3, 6, 7)
 - [x] Project structure, autoload managers, input map (keyboard + gamepad)
@@ -126,3 +127,58 @@ may appear early only when they fall out naturally from the current one.
 - [x] `--bench` performance tool: 270-400 fps, worst frame <= 8.3 ms; streaming halves draw calls in the cove
 - [x] 2 new secrets (69 total)
 - Later: seasons
+
+## ✅ Milestone 11 - Story, Identity & Progression
+- [x] `Story` autoload + `data/story/story.json`: chapters, favours, jobs, projects, town-spirit stages; goal strings (`place:`, `talk:`, `give:npc:item:n`, `secret:`, `flag:`, `stage:`, `favours:`, `projects:`, `species:`, `catch:`)
+- [x] Intro letter on a new game; R. sent you the deed to Hollow Farm (ties the old mystery to the new premise)
+- [x] 6 chapters: Off the Last Bus, Managed Decline, Lights over Lookout Hill, Signs of Life, Return Address, When the Radio Sings
+- [x] Town spirit: Fading / Stirring / Waking / Thriving / Home (big title on each stage)
+- [x] 10 favours (multi-step, some across both towns), daily odd jobs (3 a day, seeded by day)
+- [x] Town Board UI (notices, odd jobs, projects); 6 projects with world changes (`RevivalWorld`)
+- [x] Hollow Farm home, repairs + bed, 6 farm beds (plant / grow overnight / harvest), your market stall (sells overnight at 1.5x)
+- [x] HUD objective tracker, pause-menu Story tab, "!" markers, the finale choice (stay / go) with different epilogues
+- [x] Saved and restored; `--storytest`, `--projects`
+
+## ✅ Milestone 12 - People, Not Templates
+- [x] `DialogueBank` + `data/dialogue/*.json`: conditional lines (time, weather, friendship tiers, memory, story, events, activity, area), specificity weighting, anti-repetition memory (saved)
+- [x] Per-villager greetings, moods, tiered "about me" (opens up with friendship), news, call-outs, asks, farewells
+- [x] Opinions about every other resident (authored, falling back to relationship-based lines)
+- [x] Story-aware villager-to-villager chats, including pair-specific ones
+- [x] Dialogue options: favours offered / progress, "What do you make of ...?"
+
+## ✅ Milestone 13 - One Cast, One Style
+- [x] Villagers on `CharacterModel` (same Quaternius rig as the player); recoloured skin/shirt/trousers/hair; hats, caps, buns, beards on the model's head; props in hand bones
+- [x] Animations: idle, walk, sit, cheer (gifts, festivals), flinch (hit, soaked); animation sleeps when far away
+- [x] Optional per-villager bodies from the same pack (`assets/models/characters/`, profile `model` wish list) - see docs/ASSETS.md
+
+## ✅ Milestone 14 - Light & Atmosphere
+- [x] `DayNightCycle` rewritten around sun elevation: NIGHT / TWILIGHT / GOLDEN / DAY palettes (AM and PM variants) for sky, sun, ambient colour + energy, fog colour, saturation, glow
+- [x] ACES tone mapping, colour ambient (cool shadows), SSAO tuned, soft directional shadows (angular distance + soft filter), moon shadows, glow threshold by day/night
+- [x] Aerial perspective, sun scatter at golden hour, dawn valley mist (height fog)
+- [x] Shader globals in project.godot (sky colours, sun dir/colour, daylight, wind) shared by all shaders
+- [x] Sky: sun-side twilight band + belt of Venus, low-sun halo, lit clouds with glowing edges, milky way, tinted stars
+- [x] Water: refraction (screen texture), Fresnel sky reflection, sun/moon glints with sparkle, wind-scaled waves, night-dimmed body colour
+- [x] Grass gusts + tip highlight + backlight; new `foliage.gdshader` for trees/bushes (height-weighted sway, flutter, backlight)
+- [x] `ForestAtmosphere`: light shafts (one MultiMesh, faded by distance, angle and sun height) + daytime pollen motes in the woods
+- [x] `--bench` 249-316 fps (was 250-370 before M14; unchanged within noise). `--nohud`, `--noshafts` dev flags
+
+## ✅ Milestone 15 - Work & Play
+- [x] Crops data-driven (`story.json` "crops"): carrot 1 night x3, pumpkin 2 nights x2; seed packets (Mabel); 12 beds max
+- [x] `Progress.RECIPES` + farmhouse stove (`KitchenUI`): carrot soup, apple crumble, fish supper, pumpkin pie
+- [x] Stall: capacity (8/20), price locked at stocking, daily demand item at 2x (seeded by day)
+- [x] Upgrades (`story.json` "upgrades", Town Board "Your Business" tab): kitchen, stall_sign, stall_big, sprinklers, more_beds, parcel_bag
+- [x] Post rounds: parcel rack by the post office, named parcels, only the addressee accepts; cove pays more
+- [x] Harvest Fair (TownEvents "fair", every 7th day): judging table, entry scored vs local rivals at 4 PM, Prize Boater hat
+- [x] Gated new odd jobs (`requires` on jobs), new dialogue lines, 4 secrets (73)
+- Not done: seasons, random roadside encounters (kept for M16)
+
+## ✅ Milestone 16 - A Wider World
+- [x] Seasons (`TimeManager.season()`, 7 days each): `season_leaf` / `season_grass` / `season_frost` shader globals blended in `DayNightCycle`; new `terrain.gdshader`; evergreen pines (`deciduous = false`); seasonal weather bias; crop `best_season`; winter growth +1 night; seasonal fair names; season-change titles; dialogue conditions spring/summer/autumn/winter
+- [x] `FernhollowExtras` (built before nature): the Reading Room → Museum project (exhibits from collections, fish register, plaques, Juniper's paintings, donation box income in `Story.museum`, set-complete bonus)
+- [x] New resident Theodora "Teddy" Vale (curator, inactive until the museum opens) + `teddy.json` + favour *Project Lantern* (Signal Hut → logbook → Juniper → Teddy → exhibit)
+- [x] Hidden places on new terrain pads + trails: the Signal Hut (VDC Post 7) and Beryl's Garden (+ Gerald's favour *Beryl's Garden*)
+- [x] `Story.talk_line` advances every quest waiting on the same villager; post rounds skip inactive villagers
+- [x] 2 secrets (75); dev flags `--day=N`, `--collectall`
+
+## Next ideas
+- Snow on the ground in deep winter; a boat to the bay's island; more residents arriving as the town grows; a second save slot

@@ -7,6 +7,7 @@ script = ExtResource("1_profile")
 id = "juniper"
 npc_name = "Juniper Hale"
 title = "the stargazer"
+model = "Casual3_Female,female"
 bio = "Artist, night owl and Fernhollow's only believer in the lights. She's right, of course."
 skin_color = Color(0.98, 0.84, 0.72, 1)
 shirt_color = Color(0.35, 0.3, 0.6, 1)

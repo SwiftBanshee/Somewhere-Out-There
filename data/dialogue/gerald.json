@@ -1,0 +1,55 @@
+{
+	"greet": [
+		{"t": "Morning. Fish aren't biting. They never bite. I suspect they've unionised.", "if": "morning"},
+		{"t": "Ah. Hello. Have you seen Norman? Red hat, smug face. About this high.", "if": "!done:gnome,!favour:gnome"},
+		{"t": "Hello there. Norman sends his regards. He's in the flowerbed. Watching.", "if": "favour:gnome"},
+		{"t": "Rain! Best fishing weather there is. In theory.", "if": "rain"},
+		{"t": "You again. Good. Sit down, you're blocking my light.", "if": "friend"},
+		{"t": "Evening. Lake's like glass. Something big's down there. I can feel it judging me.", "if": "evening,!favour:big_one"},
+		{"t": "Old Whiskers is REAL. I keep saying it out loud. Hello, by the way.", "if": "favour:big_one"},
+		{"t": "Hm.", "if": "cold"}
+	],
+	"mood": [
+		{"t": "Terrible. Caught nothing. Best morning I've had all week.", "if": "doing:fish"},
+		{"t": "Can't complain. I do, though. Recreationally.", "if": ""},
+		{"t": "My hip says rain. My hip is usually wrong. I respect its optimism.", "if": "clear"},
+		{"t": "Better than I've been in years, if you want the truth. Town's got a bit of life in it again. Even the ducks seem cheerier.", "if": "stage2,friendly"},
+		{"t": "Tired. Norman was out all night. I heard him. Tiny footsteps.", "if": "morning,!favour:gnome"}
+	],
+	"about": [
+		{"t": "Forty years at the post office. Then Otis took over and now I fish. I'm terrible at it. I love it. Don't tell anyone that last part.", "if": ""},
+		{"t": "Norman was my wife's gnome. Beryl. She'd talk to him while she gardened. Since she passed he's taken to... wandering. I know how that sounds.", "if": "friendly"},
+		{"t": "Forty years, I never lost a letter. Not one. Then the post round got cut back and they told me I was 'surplus'. Surplus! I'd been the post office. I'd been the whole post office.", "if": "friend"},
+		{"t": "I'll tell you why I fish. Beryl used to say: 'Gerald, you need something you're allowed to be bad at.' So. Here I am. Being bad at it. Every morning. For her.", "if": "close"},
+		{"t": "When the post office opened again I went and stood at the counter. Just stood there. Otis let me stamp something. I may have got a bit emotional. Dust, I told him.", "if": "close,project:post_office"}
+	],
+	"news": [
+		{"t": "Otis lost a parcel. A parcel! In MY day... well. In my day the parcels were smaller.", "if": ""},
+		{"t": "Somebody's been feeding the ducks proper bread. Not the stale stuff. They're getting ideas above their station.", "if": ""},
+		{"t": "There's a catfish in this lake older than me. Old Whiskers. Bites at night, they say. I've never been brave enough to fish after dark.", "if": "!favour:big_one"},
+		{"t": "The post office reopening's the best thing to happen here since decimalisation. Don't laugh. I was there for decimalisation.", "if": "project:post_office"}
+	],
+	"bark": [
+		{"t": "Shh! You'll scare the fish. There aren't any. But still.", "if": "doing:fish"},
+		{"t": "Norman! There you are. No - it's a rock. Never mind.", "if": "!favour:gnome"},
+		{"t": "Lovely evening for catching nothing.", "if": "evening"}
+	],
+	"ask": [
+		{"t": "You there. Yes, you. Got a moment for an old man with a problem?"},
+		{"t": "Ahem. If you've a minute... it's a delicate matter."}
+	],
+	"farewell": [
+		{"t": "Off you go. Tight lines.", "if": ""},
+		{"t": "Mind Norman on your way out. He trips people. On purpose.", "if": "favour:gnome"}
+	],
+	"opinions": {
+		"otis": [{"t": "Otis? Good lad. Rubbish postman. Ask him what day it is. Go on. Ask him."}, {"t": "He lost a sack of letters for a YEAR, you know. A year! ...He was very sorry. I made him tea.", "if": "done:letters"}],
+		"mabel": [{"t": "Mabel? Kindest woman in the valley and the worst at minding her own business. Wouldn't change either."}],
+		"hattie": [{"t": "Hattie once told me my roses looked 'brave'. I've never recovered."}],
+		"juniper": [{"t": "Juniper paints lights in the sky. Nobody buys them. I bought one. It's in my hallway. Don't tell her."}],
+		"toby": [{"t": "Toby borrowed my best rod in 2021. I'm told it's 'on a journey'."}],
+		"ada": [{"t": "Ada Marsh caught more fish before breakfast than I've caught in my life. I've never forgiven her. Lovely woman."}],
+		"nell": [{"t": "Nell sells fish. I buy fish. From Nell. Then I tell people I caught them. We have an understanding."}],
+		"wendell": [{"t": "Odd chap, Wendell. Up all night with that lamp. Writes letters like a poet. I delivered some of his, once. Smelled of lamp oil and good intentions."}]
+	}
+}

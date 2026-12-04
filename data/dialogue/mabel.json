@@ -1,0 +1,61 @@
+{
+	"greet": [
+		{"t": "Oh, there you are, love! Come in out of that rain, you'll catch your death.", "if": "rain"},
+		{"t": "Morning, dear! Kettle's on. Kettle's always on. It's a problem.", "if": "morning,friendly"},
+		{"t": "Hello, hello! Busy day? Mine's been very busy. I sold a stamp.", "if": "afternoon,friendly,!stage2"},
+		{"t": "Hello, dear! I've had nine customers today. NINE. I had to sit down twice.", "if": "afternoon,stage2"},
+		{"t": "Still up? Me too. Pudding won't settle. She thinks the stars are moths.", "if": "night"},
+		{"t": "There's my favourite farmer! Well. My only farmer. But still favourite.", "if": "owns:farm,friend"},
+		{"t": "You're becoming quite the regular. I've started saving you the good apples.", "if": "friend"},
+		{"t": "Oh, it's you. I'd heard. Well. I'm sure there was a reason. Was there a reason?", "if": "hit,!friend"},
+		{"t": "Lanterns tonight, dear! I insisted. Nobody argues with me when I've got the ladder out.", "if": "flag:ending_stay,evening"}
+	],
+	"mood": [
+		{"t": "Run off my feet, dear. Well, walked briskly off them. The store's never been this busy.", "if": "doing:work,stage2"},
+		{"t": "Minding the till. The till's minding me back, mostly.", "if": "doing:work"},
+		{"t": "Lovely, actually. Arthur always said I was happiest with a full shop and somebody to fuss over. I've got both now.", "if": "friend,stage2"},
+		{"t": "A bit lonely, if you must know. Evenings are long when it's just you and a cat who thinks she owns the place.", "if": "evening,!stage2"},
+		{"t": "Wet through and cheerful about it. The rain brings folk into the shop to look at things they won't buy.", "if": "rain"},
+		{"t": "Oh, you know. Older than yesterday, younger than tomorrow.", "if": ""},
+		{"t": "Better since you came, if I'm honest. Don't let it go to your head.", "if": "close"}
+	],
+	"about": [
+		{"t": "Forty years behind that counter. I left a note saying 'back in 5 minutes' once and nobody ever took it down. I'm technically retired. The shop doesn't seem to know.", "if": ""},
+		{"t": "My Arthur built those shelves. Every one. They lean a bit to the left, because he did. I won't have them straightened.", "if": "friendly"},
+		{"t": "When the bank shut, I started doing cash-back out of the till. When the school shut, I started a reading corner. The council keeps closing things and I keep opening them. One of us will get tired first. It won't be me.", "if": "friend"},
+		{"t": "Can I tell you something silly? When R. vanished I kept R.'s account open. Bread, tea, the odd tin of peaches. I'd put it aside every Thursday. Just in case. ...I still do.", "if": "close"},
+		{"t": "R. came in the night before they went up the hill. Bought a torch, a flask, and a postcard of Fernhollow. Said 'for someone'. I think about that postcard a lot. I think it might have been for you.", "if": "close,done:return_address"}
+	],
+	"news": [
+		{"t": "Gerald's caught something. A cold, mostly. But he says there was a bite. There's always 'a bite'.", "if": ""},
+		{"t": "Hattie's started a tally of everything good that happens in town. It's on the back of a seed packet. It's getting full.", "if": "stage1"},
+		{"t": "Otis came in grinning like a cat with a whole fish. He's been practising stamping things. He stamped a bun.", "if": "project:post_office"},
+		{"t": "Juniper hasn't been in for coffee in three days. That girl forgets to eat when she's painting. If you see her, take her something.", "if": "!done:lights"},
+		{"t": "There's someone up on Lookout Hill most nights now. Long coat. I left a flask of tea on the bench. It was gone in the morning, and the flask was washed.", "if": "secret:visitor"}
+	],
+	"bark": [
+		{"t": "Yoo-hoo! Lovely to see you!", "if": "friendly"},
+		{"t": "Don't forget, honour system! I trust you! Mostly!", "if": "doing:work"},
+		{"t": "Have you eaten? You look like you haven't eaten.", "if": "friend"},
+		{"t": "Pudding! Get off that! Oh, hello dear.", "if": ""}
+	],
+	"ask": [
+		{"t": "Oh, love - when you've got a moment? Nothing urgent. Well. Slightly urgent."},
+		{"t": "Have you got a minute, dear? I've something to ask."}
+	],
+	"farewell": [
+		{"t": "Off you go, then! Wrap up warm!", "if": ""},
+		{"t": "Don't be a stranger. You're not one any more.", "if": "friend"},
+		{"t": "Ta-ra, dear!", "if": "friendly"}
+	],
+	"opinions": {
+		"gerald": [{"t": "Gerald? Forty years he ran the post office and never once lost a letter. Now he can't find a fish in a lake full of them. I adore him. Don't tell him."}],
+		"hattie": [{"t": "Hattie keeps this town upright. She'd tell you so herself. She'd be right, which is the annoying part."}],
+		"otis": [{"t": "Otis rings that bell at noon whether it's noon or not. Bless him. Heart of gold, sense of time like a sundial in a cupboard."}],
+		"juniper": [{"t": "Juniper's the only one of us who still looks up. I worry about her. I think she's lonely. Lonely people look up a lot."}],
+		"toby": [{"t": "Toby owes me for eleven tins of beans and one inflatable crocodile. He's a lovely boy. A lovely, lovely, unpaid boy."}],
+		"ada": [{"t": "Ada Marsh? We had a row about a crab in 1979. We're still not over it. She's wonderful."}],
+		"nell": [{"t": "Nell's mum and I used to swap recipes over the pass. Nell's got her laugh. Hearing it gives me a funny turn, in a nice way."}],
+		"wendell": [{"t": "Wendell writes the most beautiful letters, Juniper says. I wouldn't know. Nobody writes ME beautiful letters."}]
+	}
+}

@@ -109,6 +109,29 @@ func total_minutes() -> float:
 	return (day - 1) * MINUTES_PER_DAY + minutes
 
 
+# --- Seasons: a year is four 7-day seasons (day 1-7 spring, 8-14 summer...) ---
+
+const SEASONS := ["Spring", "Summer", "Autumn", "Winter"]
+const SEASON_DAYS := 7
+
+
+func season() -> int:
+	return int((day - 1) / SEASON_DAYS) % 4
+
+
+func season_name(s := -1) -> String:
+	return SEASONS[season() if s < 0 else s]
+
+
+## Where we are in the year as a smooth value: 0..4 (2.5 = halfway through autumn).
+## The last day of each season blends into the next.
+func season_blend() -> float:
+	var days := total_minutes() / MINUTES_PER_DAY
+	var pos := fmod(days / SEASON_DAYS, 4.0)
+	var whole := floorf(pos)
+	return whole + smoothstep(1.0 - 1.0 / SEASON_DAYS, 1.0, pos - whole)
+
+
 func get_clock_text() -> String:
 	return "%02d:%02d" % [get_hour(), get_minute()]
 

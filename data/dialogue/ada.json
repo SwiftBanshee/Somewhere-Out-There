@@ -1,0 +1,46 @@
+{
+	"greet": [
+		{"t": "Ahoy. Wipe your feet. On what? Don't care. Wipe 'em.", "if": ""},
+		{"t": "Morning. Tide's turning. So's my temper. Gulls.", "if": "morning"},
+		{"t": "Proper weather, this. Builds character. You look like you could use some.", "if": "rain"},
+		{"t": "Fog's in. Nobody sails in fog. Nobody sails anyway. Hello.", "if": "fog"},
+		{"t": "Ah, it's my landlubber. Sit. Don't touch the book.", "if": "friend"}
+	],
+	"mood": [
+		{"t": "Busy. Counting boats. Same number as yesterday. Writing it down anyway.", "if": "doing:work"},
+		{"t": "Fair to middling. Like the sea.", "if": ""},
+		{"t": "Better, since the page got filled. Fifty years, I never thought I'd write in that book again.", "if": "favour:harbour_book"},
+		{"t": "Sharp. Gulls had my sandwich. I'm planning revenge.", "if": "afternoon"}
+	],
+	"about": [
+		{"t": "Fifty years on the water. Now I count boats that don't go anywhere and write it in a big book. Somebody has to.", "if": ""},
+		{"t": "Lost a boot off the jetty in 1971. Left foot. Rowing race against the Penhallows. I lost the race too. I'm told the boot did better.", "if": "friendly"},
+		{"t": "Brindle Cove had forty boats when I was a girl. Now it's three, and two are for show. Nobody wants the sea any more. They want the city. Can't blame 'em. Can resent 'em.", "if": "friend"},
+		{"t": "My Tom went out in the '89 storm. Came back, mind. But never went out again. Sat in that window and watched. I took the harbour book after. Somebody has to write down who comes home.", "if": "close"}
+	],
+	"news": [
+		{"t": "Wendell's lamp turns the wrong way. Up. I've told him. He says it's 'correct'. Correct for WHAT, I'd like to know.", "if": "!secret:beacon"},
+		{"t": "Saw that beam go up from Fernhollow way. Wendell's lamp tilted to meet it. Fifty years on the water, I've never seen a lighthouse say hello.", "if": "secret:beacon"},
+		{"t": "The lamp-room's lit up proper now. And the lanes. Folk walk about after dark. Like a real harbour town.", "if": "project:lighthouse"}
+	],
+	"bark": [
+		{"t": "OI! GULL! Not you. The gull.", "if": ""},
+		{"t": "Mind the ropes.", "if": "doing:work"},
+		{"t": "Tide waits for no one. Neither do I. Hello.", "if": "friendly"}
+	],
+	"ask": [{"t": "You. Landlubber. Come here. I've a job, and it pays."}],
+	"farewell": [
+		{"t": "Fair winds.", "if": ""},
+		{"t": "Go on. And don't let the gulls see you leave. They'll take it personally.", "if": "friendly"}
+	],
+	"opinions": {
+		"nell": [{"t": "Nell? Her gran beat me in the '71 race. Nell's got the same grin. I'll beat her one day. In something."}],
+		"wendell": [{"t": "Wendell's a good keeper. Daft as a brush. Good keeper."}],
+		"mabel": [{"t": "Mabel Thorn and I have not spoken since the Crab Incident. I send her a card every Christmas. It has a crab on it."}],
+		"gerald": [{"t": "Gerald Pike couldn't catch a fish in a bucket. Lovely man. Hopeless."}],
+		"otis": [{"t": "The postman? Brings our post on that phantom bus. Never late. Never on time either."}],
+		"juniper": [{"t": "The painter over the pass? Wendell's always on about her. Writes her letters. Thinks I don't notice. I notice everything. It's my job."}],
+		"toby": [{"t": "Some lad walked over the pass for a fish finger sandwich. Twice. I respect commitment."}],
+		"hattie": [{"t": "Hattie Bell's chutney comes over at Christmas. Nell takes credit for it. I've said nothing. I'm saving it."}]
+	}
+}

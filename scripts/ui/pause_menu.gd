@@ -6,6 +6,7 @@ const CONTROLS := "MOVE\n   W A S D  /  left stick\n   Space - jump        Shift
 var _panel: PanelContainer
 var _journal: VBoxContainer
 var _collection: VBoxContainer
+var _story: VBoxContainer
 
 
 func _ready() -> void:
@@ -40,6 +41,14 @@ func _ready() -> void:
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(tabs)
+	var sscroll := ScrollContainer.new()
+	sscroll.name = "Story"
+	sscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(sscroll)
+	_story = VBoxContainer.new()
+	_story.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_story.add_theme_constant_override("separation", 4)
+	sscroll.add_child(_story)
 	var scroll := ScrollContainer.new()
 	scroll.name = "Journal"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -94,6 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func open() -> void:
+	_refresh_story()
 	_refresh_journal()
 	_refresh_collection()
 	visible = true
@@ -120,6 +130,68 @@ func _to_title() -> void:
 	get_tree().paused = false
 	TimeManager.running = false
 	get_tree().change_scene_to_file("res://scenes/main_menu/main_menu.tscn")
+
+
+func _line(text: String, size := 18, col := Color.WHITE) -> void:
+	var l := UITheme.make_label(text, size, size >= 20)
+	l.modulate = col
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story.add_child(l)
+
+
+## The story so far, favours, today's jobs and the town's spirit.
+func _refresh_story() -> void:
+	for c in _story.get_children():
+		c.queue_free()
+	var gold := Color(1, 0.88, 0.55)
+	var dim := Color(1, 1, 1, 0.55)
+	var s: Dictionary = Story.defs["stages"][Story.stage()]
+	_line("FERNHOLLOW IS %s" % String(s["name"]).to_upper(), 22)
+	var bar := ProgressBar.new()
+	bar.max_value = 1.0
+	bar.value = Story.stage_progress()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 12)
+	_story.add_child(bar)
+	_line("   %s  (town spirit %d)" % [s["blurb"], Story.revival], 17, dim)
+	_line(" ", 8)
+	_line("THE STORY", 20)
+	var chapters: Array = Story.defs["quests"].keys()
+	chapters.sort_custom(func(a, b) -> bool: return int(Story.spec(a)["chapter"]) < int(Story.spec(b)["chapter"]))
+	for id in chapters:
+		var q := Story.spec(id)
+		if Story.is_done(id):
+			_line("   ✓ %d. %s - %s" % [q["chapter"], q["title"], q.get("done", "")], 17, gold)
+		elif Story.is_active(id):
+			_line("   ★ %d. %s" % [q["chapter"], q["title"]], 19)
+			_line("        %s" % q.get("summary", ""), 16, dim)
+			_line("        → %s" % Story.current_step(id).get("text", ""), 17, gold)
+		else:
+			_line("   ?  Chapter %d" % int(q["chapter"]), 17, dim)
+	_line(" ", 8)
+	_line("FAVOURS  (%d done)" % Story.favours_done(), 20)
+	var any := false
+	for id in Story.state:
+		if Story.is_favour(id):
+			any = true
+			var f := Story.spec(id)
+			if Story.is_done(id):
+				_line("   ✓ %s" % f["title"], 17, gold)
+			else:
+				_line("   ★ %s  →  %s" % [f["title"], Story.current_step(id).get("text", "")], 17)
+	if not any:
+		_line("   Nobody's asked you for anything yet. Get to know people - they'll open up.", 17, dim)
+	_line(" ", 8)
+	_line("ODD JOBS TODAY", 20)
+	if (Story.jobs.get("taken", {}) as Dictionary).is_empty():
+		_line("   None taken. The Town Board in the square has three new ones every morning.", 17, dim)
+	for job_id in Story.jobs.get("taken", {}):
+		_line("   ★ %s  (%d coins)" % [Story.job_text(job_id), Story.job_pay(job_id)], 17)
+	_line(" ", 8)
+	_line("TOWN PROJECTS  %d / %d" % [Story.projects.size(), (Story.defs["projects"] as Dictionary).size()], 20)
+	for pid in Story.defs["projects"]:
+		var p := Story.project_spec(pid)
+		_line(("   ✓ " if Story.has_project(pid) else "   ·  ") + String(p["name"]), 17, gold if Story.has_project(pid) else dim)
 
 
 ## Collectible sets, plus this playthrough's small finds.

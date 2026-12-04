@@ -7,4 +7,11 @@ game's own code. The only third-party files are listed here.
 |---|---|---|---|
 | `models/Casual_Male.gltf`, `models/Casual_Female.gltf` (player bodies "Casual A" and "Casual B", with animations) | Quaternius | CC0 1.0 (public domain) | "Ultimate Animated Character Pack", https://quaternius.com/packs/ultimatedanimatedcharacter.html |
 
+Villagers use the same two bodies, recoloured. If you add the optional extra bodies from the same pack
+(see `docs/ASSETS.md`), they go in `models/characters/` and are covered by the same row:
+
+| Asset | Author | Licence | Source |
+|---|---|---|---|
+| `models/characters/*.gltf` (villager bodies, optional) | Quaternius | CC0 1.0 (public domain) | "Ultimate Animated Character Pack", https://quaternius.com/packs/ultimatedanimatedcharacter.html |
+
 CC0 means no credit is legally required, but it's nice to give it anyway. Thank you, Quaternius!

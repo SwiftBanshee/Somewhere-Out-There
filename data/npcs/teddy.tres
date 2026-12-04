@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "teddy"
+npc_name = "Theodora Vale"
+title = "the curator"
+model = "OldClassy_Female,female"
+bio = "Retired archivist. Came back to Fernhollow on Route 0 the day the museum opened, with two suitcases and a guilty conscience."
+skin_color = Color(0.62, 0.45, 0.34, 1)
+shirt_color = Color(0.28, 0.32, 0.45, 1)
+pants_color = Color(0.22, 0.22, 0.26, 1)
+hair_color = Color(0.86, 0.86, 0.88, 1)
+hair_style = "bun"
+height = 0.94
+build = 0.95
+sociable = 0.5
+curious = 0.95
+lazy = 0.15
+grumpy = 0.35
+cheerful = 0.45
+home_building = "Museum"
+work_kind = "work_museum"
+schedule = PackedStringArray("0-6.5 sleep", "6.5-9 wander@town:2 sit@town:1 socialize:1", "9-18 work", "18-21 socialize:2 sit@town:2 relax:2", "21-24 sleep")
+walk_speed = 1.2
+relationships = {"juniper": 0.4, "mabel": 0.3, "gerald": 0.3, "hattie": 0.1, "otis": 0.2}
+greeting_first = "Ah. You must be the one who reopened this place. Theodora Vale - Teddy, if we're going to be civil. I catalogue things. I've come back to catalogue Fernhollow. Properly, this time."
+greetings = PackedStringArray("Good day. Mind the exhibits.", "Ah, my most generous donor.", "Hello. Don't touch the Glimmerfin. It bites. It's also dead, but still.")
+about_me = "Forty years in archives. Cardboard boxes, mostly. I know where everything is and why it was put there. That's not always comfortable knowledge."
+town_tips = PackedStringArray("Every flower, postcard and odd stone you find has a place in here. People pay to look. Well - they put coins in the box. Same thing.", "Read the plaques. History is just gossip that's been allowed to sit down.")
+rumors = PackedStringArray("The council kept files on this valley. More than a valley this size needs. I should know.")
+rumors_late = PackedStringArray("Those lights on the hill. I've seen them before. 1977. I was very young and very wrong about what to do.")
+mutters = PackedStringArray("Accession number... accession number...", "Hm. That plaque's crooked.", "Dust. Everywhere, dust.")
+gift_reactions = {"logbook": ["My logbook. After all these years. I... thank you. Give me a moment.", 0.2, true]}

@@ -7,6 +7,7 @@ script = ExtResource("1_profile")
 id = "otis"
 npc_name = "Otis Bell"
 title = "the postman"
+model = "Casual2_Male,male"
 bio = "Fernhollow's postman, bell-ringer and unofficial town cheerleader. Married to Hattie."
 skin_color = Color(0.55, 0.38, 0.27, 1)
 shirt_color = Color(0.2, 0.35, 0.65, 1)

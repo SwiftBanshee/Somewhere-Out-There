@@ -1,0 +1,725 @@
+extends Node
+## The story and the town's revival (autoload "Story").
+##
+## Everything you can be asked to do lives in data/story/story.json:
+##   quests   - the main storyline, in chapters (start on their own)
+##   favours  - residents' personal problems (they ask you in conversation)
+##   jobs     - small paid odd jobs; three new ones on the notice board each day
+##   projects - things you fund at the notice board that visibly change the world
+##
+## GOALS are short strings, "type:arg[:arg]":
+##   place:<location id>   secret:<secret id>   flag:<flag>      stage:<n>
+##   talk:<npc id>         give:<npc>:<item>[:count]             favours:<n>
+##   projects:<n>          species:<n> (fish species caught)     catch:<fish name>
+##   quest:<id> / favour:<id> / project:<id> (done) - also used in "requires"
+##
+## Town spirit ("revival" points) comes from favours, jobs, projects and the
+## story. Its stage (Fading .. Home) changes what people say and what happens.
+
+signal changed
+signal stage_changed(stage: int)
+signal project_funded(id: String)
+signal flag_set(flag: String)
+
+const DATA := "res://data/story/story.json"
+const JOBS_PER_DAY := 3
+
+var defs: Dictionary = {}
+var state: Dictionary = {}     ## quest/favour id -> {step, count, done}
+var flags: Dictionary = {}
+var revival := 0
+var projects: Dictionary = {}  ## funded project id -> day funded
+var jobs: Dictionary = {}      ## {day, offers: [job ids], taken: {id: count}, done: [ids]}
+var stall: Dictionary = {}     ## {stock: [{id, name}], takings}
+var plots: Array = []          ## farm beds: [{planted: day or -1, crop}]
+var upgrades: Dictionary = {}  ## bought business upgrade id -> true
+var deliveries: Dictionary = {}  ## today's parcels: villager id -> pay
+var delivery_day := -1
+var museum: Dictionary = {}    ## {takings}: visitors' donations waiting in the box
+var fair: Dictionary = {}      ## this week's Harvest Fair entry: {day, item, name, score, judged}
+
+signal upgrade_bought(id: String)
+
+const PLOTS_BASE := 6
+const PLOTS_MAX := 12
+const FAIR_EVERY := 7          ## the Harvest Fair is on day 7, 14, 21...
+var _checking := false
+var _running := false  ## false while the world is still loading (no quests start, no toasts)
+
+
+func _ready() -> void:
+	var f := FileAccess.open(DATA, FileAccess.READ)
+	if f:
+		defs = JSON.parse_string(f.get_as_text())
+	DiscoveryManager.secret_found.connect(func(_id: String) -> void: check())
+	DiscoveryManager.location_discovered.connect(func(_id: String) -> void: check())
+	Progress.changed.connect(check)
+	TimeManager.day_changed.connect(func(_d: int) -> void: _new_day())
+	reset()
+
+
+func reset() -> void:
+	_running = false
+	state.clear()
+	flags.clear()
+	revival = 0
+	projects.clear()
+	jobs = {"day": -1, "offers": [], "taken": {}, "done": []}
+	stall = {"stock": [], "takings": 0}
+	plots = []
+	for i in PLOTS_MAX:
+		plots.append({"planted": -1, "crop": "carrot"})
+	upgrades.clear()
+	deliveries.clear()
+	delivery_day = -1
+	fair = {"day": -1}
+	museum = {"takings": 0}
+
+
+## Called by the world once everything is loaded. `fresh` = a brand-new game.
+func begin(fresh: bool) -> void:
+	_running = true
+	check()
+	if fresh and DevTools.args.is_empty():
+		await get_tree().create_timer(1.0).timeout
+		var intro: Dictionary = defs.get("intro", {})
+		EventBus.show_reading.emit(String(intro.get("title", "")), String(intro.get("body", "")))
+
+
+# --- Lookups --------------------------------------------------------------------
+
+func spec(id: String) -> Dictionary:
+	var q: Dictionary = defs["quests"].get(id, {})
+	return q if not q.is_empty() else defs["favours"].get(id, {})
+
+
+func is_favour(id: String) -> bool:
+	return defs["favours"].has(id)
+
+
+func is_active(id: String) -> bool:
+	return state.has(id) and not state[id]["done"]
+
+
+func is_done(id: String) -> bool:
+	return state.has(id) and state[id]["done"]
+
+
+func has_project(id: String) -> bool:
+	return projects.has(id)
+
+
+func current_step(id: String) -> Dictionary:
+	var steps: Array = spec(id).get("steps", [])
+	var i: int = state[id]["step"]
+	return steps[i] if i < steps.size() else {}
+
+
+func favours_done() -> int:
+	var n := 0
+	for id in state:
+		if is_favour(id) and state[id]["done"]:
+			n += 1
+	return n
+
+
+func stage() -> int:
+	var s := 0
+	var stages: Array = defs["stages"]
+	for i in stages.size():
+		if revival >= int(stages[i]["at"]):
+			s = i
+	return s
+
+
+func stage_name(s := -1) -> String:
+	return String(defs["stages"][stage() if s < 0 else s]["name"])
+
+
+## 0..1 progress towards the next stage.
+func stage_progress() -> float:
+	var stages: Array = defs["stages"]
+	var s := stage()
+	if s >= stages.size() - 1:
+		return 1.0
+	var lo := float(stages[s]["at"])
+	return clampf((revival - lo) / (float(stages[s + 1]["at"]) - lo), 0.0, 1.0)
+
+
+func set_flag(flag: String) -> void:
+	if flags.has(flag):
+		return
+	flags[flag] = true
+	flag_set.emit(flag)
+	check()
+
+
+# --- Conditions -----------------------------------------------------------------
+
+## True if every comma-separated condition holds.
+func meets(requires: String) -> bool:
+	for c in requires.split(",", false):
+		if not _goal_met(c.strip_edges()):
+			return false
+	return true
+
+
+func _goal_met(goal: String) -> bool:
+	var p := goal.split(":")
+	var arg := p[1] if p.size() > 1 else ""
+	match p[0]:
+		"place": return DiscoveryManager.locations.has(arg)
+		"secret": return DiscoveryManager.has_secret(arg)
+		"flag": return flags.has(arg)
+		"stage": return stage() >= int(arg)
+		"favours": return favours_done() >= int(arg)
+		"projects": return projects.size() >= int(arg)
+		"species": return Progress.fish_log.size() >= int(arg)
+		"catch": return Progress.fish_log.has(arg)
+		"quest", "favour": return is_done(arg)
+		"project": return projects.has(arg)
+		"upgrade": return upgrades.has(arg)
+		"home": return Progress.owns(arg)
+	return false  # talk / give are events, not states
+
+
+# --- Progress -------------------------------------------------------------------
+
+## Start quests whose time has come and tick off goals that are already true.
+func check() -> void:
+	if _checking or not _running or defs.is_empty():
+		return
+	_checking = true
+	var again := true
+	while again:
+		again = false
+		for id in defs["quests"]:
+			var q: Dictionary = defs["quests"][id]
+			if not state.has(id) and q.get("auto", false) and meets(String(q.get("requires", ""))):
+				_start(id)
+				again = true
+		for id in state.keys():
+			if is_active(id) and _goal_met(String(current_step(id).get("goal", ""))):
+				_advance(id)
+				again = true
+	_checking = false
+	changed.emit()
+
+
+func _start(id: String) -> void:
+	state[id] = {"step": 0, "count": 0, "done": false}
+	var q := spec(id)
+	if q.get("kind", "") == "main":
+		EventBus.notify.emit("New chapter - %s: %s" % [q["title"], q.get("summary", "")])
+	else:
+		EventBus.notify.emit("Favour accepted: %s." % q["title"])
+	SoundBank.play("chime", null, -8.0)
+
+
+func _advance(id: String) -> void:
+	var st: Dictionary = state[id]
+	st["step"] += 1
+	st["count"] = 0
+	var steps: Array = spec(id).get("steps", [])
+	if st["step"] >= steps.size():
+		_complete(id)
+	else:
+		EventBus.notify.emit("%s: %s" % [spec(id)["title"], steps[st["step"]]["text"]])
+
+
+func _complete(id: String) -> void:
+	state[id]["done"] = true
+	var q := spec(id)
+	var r: Dictionary = q.get("reward", {})
+	if q.get("kind", "") == "main":
+		EventBus.big_title.emit(String(q["title"]), "Chapter %d complete" % int(q.get("chapter", 0)))
+		if q.get("done", "") != "":
+			EventBus.notify.emit(String(q["done"]))
+	else:
+		EventBus.notify.emit("Favour done: %s." % q["title"])
+	_reward(r, String(q.get("giver", "")))
+
+
+func _reward(r: Dictionary, giver: String) -> void:
+	if r.has("coins"):
+		Progress.add_coins(int(r["coins"]))
+		EventBus.notify.emit("+%d coins" % int(r["coins"]))
+	if r.has("hat") and not Progress.hats.has(r["hat"]):
+		Progress.hats.append(r["hat"])
+		EventBus.notify.emit("New hat: %s (bag -> Outfit)." % Progress.HATS[r["hat"]]["name"])
+	if r.has("home"):
+		var homes := get_tree().get_first_node_in_group("homes")
+		if homes:
+			homes.call("claim", String(r["home"]))
+	if r.has("affinity") and giver != "":
+		_npc_affinity(giver, float(r["affinity"]))
+	for other in r.get("affinity_also", {}):
+		_npc_affinity(String(other), float(r["affinity_also"][other]))
+	if r.has("flag"):
+		set_flag(String(r["flag"]))
+	if r.has("revival"):
+		add_revival(int(r["revival"]))
+
+
+func _npc_affinity(npc_id: String, amount: float) -> void:
+	for n in get_tree().get_nodes_in_group("npc"):
+		if (n as NPC).profile.id == npc_id:
+			(n as NPC).change_affinity(amount)
+
+
+func add_revival(n: int) -> void:
+	var before := stage()
+	revival += n
+	EventBus.notify.emit("Town spirit +%d" % n)
+	if stage() > before:
+		var s: Dictionary = defs["stages"][stage()]
+		EventBus.big_title.emit("Fernhollow is %s" % s["name"], String(s["blurb"]))
+		SoundBank.play("chime", null, -2.0, 0.8)
+		stage_changed.emit(stage())
+	check()
+
+
+# --- Conversation hooks ------------------------------------------------------------
+
+## What this villager has to say for every quest waiting on talking to them
+## (each of those goals is ticked off), or "" if nothing.
+func talk_line(npc_id: String) -> String:
+	var lines: Array = []
+	for id in _ordered_active():
+		var step := current_step(id)
+		if String(step.get("goal", "")) == "talk:" + npc_id:
+			lines.append(String(step.get("line", "")))
+			_advance(id)
+	if lines.is_empty():
+		return ""
+	check()
+	return "\n\n".join(lines.filter(func(l: String) -> bool: return l != ""))
+
+
+## Favours this villager could ask you for right now.
+func available_favours(npc: NPC) -> Array:
+	var out: Array = []
+	for id in defs["favours"]:
+		var f: Dictionary = defs["favours"][id]
+		if f["giver"] != npc.profile.id or state.has(id):
+			continue
+		if npc.player_affinity >= float(f.get("friend", 0.0)) and meets(String(f.get("requires", ""))):
+			out.append(id)
+	return out
+
+
+func accept_favour(id: String) -> void:
+	if state.has(id):
+		return
+	_start(id)
+	check()
+
+
+## Active favours this villager gave you.
+func favours_from(npc_id: String) -> Array:
+	var out: Array = []
+	for id in state:
+		if is_favour(id) and is_active(id) and spec(id)["giver"] == npc_id:
+			out.append(id)
+	return out
+
+
+## Does this villager have something to say to you? (shows a "!" over their head)
+func has_news_for(npc: NPC) -> bool:
+	for id in _ordered_active():
+		if String(current_step(id).get("goal", "")) == "talk:" + npc.profile.id:
+			return true
+	return npc.memory["met"] and not available_favours(npc).is_empty()
+
+
+## Would this villager take this item for a quest or job?
+func wants(npc_id: String, item_id: String) -> bool:
+	return _give_target(npc_id, item_id) != ""
+
+
+func _give_target(npc_id: String, item_id: String) -> String:
+	var prefix := "give:%s:%s" % [npc_id, item_id]
+	for id in _ordered_active():
+		var g := String(current_step(id).get("goal", ""))
+		if g == prefix or g.begins_with(prefix + ":"):
+			return id
+	for job_id in jobs["taken"]:
+		var g := String(_job(job_id).get("goal", ""))
+		if g == prefix or g.begins_with(prefix + ":"):
+			return "job:" + job_id
+	return ""
+
+
+## The player handed `item_id` to a villager. Returns what they say, or "" if
+## it wasn't for anything.
+func on_give(npc_id: String, item_id: String) -> String:
+	var target := _give_target(npc_id, item_id)
+	if target == "":
+		return ""
+	if target.begins_with("job:"):
+		var job_id := target.substr(4)
+		var j := _job(job_id)
+		var need := _count_of(String(j["goal"]))
+		jobs["taken"][job_id] += 1
+		if jobs["taken"][job_id] < need:
+			return "That's %d of %d. Lovely." % [jobs["taken"][job_id], need]
+		jobs["taken"].erase(job_id)
+		(jobs["done"] as Array).append(job_id)
+		var pay := int(j["pay"])
+		if has_project("post_office"):
+			pay += 2
+		Progress.add_coins(pay)
+		EventBus.notify.emit("Odd job done: %s. +%d coins" % [j["text"], pay])
+		add_revival(1)
+		return ["Perfect, that's just what I needed. Here's your pay.", "You're a lifesaver. Here you go.", "Spot on. Pleasure doing business."][randi() % 3]
+	var st: Dictionary = state[target]
+	var need2 := _count_of(String(current_step(target)["goal"]))
+	st["count"] += 1
+	if st["count"] < need2:
+		changed.emit()
+		return "That's %d of %d. Thank you!" % [st["count"], need2]
+	var last: bool = st["step"] >= (spec(target)["steps"] as Array).size() - 1
+	_advance(target)
+	check()
+	return String(spec(target).get("thanks", "")) if last and spec(target).get("thanks", "") != "" else "Oh, thank you!"
+
+
+func _count_of(goal: String) -> int:
+	var p := goal.split(":")
+	return int(p[3]) if p.size() > 3 else 1
+
+
+func _ordered_active() -> Array:
+	var ids: Array = []
+	for id in state:
+		if is_active(id):
+			ids.append(id)
+	return ids
+
+
+# --- Odd jobs -------------------------------------------------------------------
+
+func _job(job_id: String) -> Dictionary:
+	for j in defs["jobs"]:
+		if j["id"] == job_id:
+			return j
+	return {}
+
+
+## Today's offers on the notice board (rolled fresh each day).
+func todays_jobs() -> Array:
+	if int(jobs["day"]) != TimeManager.day:
+		_roll_jobs()
+	return jobs["offers"]
+
+
+func _roll_jobs() -> void:
+	jobs["day"] = TimeManager.day
+	jobs["taken"] = {}
+	jobs["done"] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(TimeManager.day * 7919)
+	var pool: Array = []
+	for j in defs["jobs"]:
+		if meets(String(j.get("requires", ""))):
+			pool.append(j["id"])
+	var offers: Array = []
+	while offers.size() < JOBS_PER_DAY and not pool.is_empty():
+		offers.append(pool.pop_at(rng.randi() % pool.size()))
+	jobs["offers"] = offers
+
+
+func take_job(job_id: String) -> void:
+	if not jobs["taken"].has(job_id) and not (jobs["done"] as Array).has(job_id):
+		jobs["taken"][job_id] = 0
+		EventBus.notify.emit("Odd job taken: %s." % _job(job_id)["text"])
+		changed.emit()
+
+
+func job_text(job_id: String) -> String:
+	return String(_job(job_id).get("text", ""))
+
+
+func job_pay(job_id: String) -> int:
+	return int(_job(job_id).get("pay", 0)) + (2 if has_project("post_office") else 0)
+
+
+# --- Projects -------------------------------------------------------------------
+
+func project_spec(id: String) -> Dictionary:
+	return defs["projects"][id]
+
+
+func can_fund(id: String) -> bool:
+	var p: Dictionary = defs["projects"][id]
+	return not projects.has(id) and meets(String(p.get("requires", "")))
+
+
+func fund(id: String) -> bool:
+	if not can_fund(id) or not Progress.spend(int(project_spec(id)["cost"])):
+		return false
+	projects[id] = TimeManager.day
+	EventBus.big_title.emit(String(project_spec(id)["name"]), "Funded")
+	EventBus.notify.emit(String(project_spec(id)["done"]))
+	EventBus.player_deed.emit("project", {"target": String(project_spec(id)["name"])}, Vector3.ZERO)
+	project_funded.emit(id)
+	add_revival(int(project_spec(id)["revival"]))
+	return true
+
+
+# --- Farm beds ------------------------------------------------------------------
+
+func crop_spec(crop: String) -> Dictionary:
+	return defs["crops"].get(crop, defs["crops"]["carrot"])
+
+
+## How many farm beds you have.
+func plot_count() -> int:
+	return PLOTS_MAX if upgrades.has("more_beds") else PLOTS_BASE
+
+
+func grow_days(crop: String) -> int:
+	var winter := 1 if TimeManager.season() == 3 else 0  # everything's slower in the cold
+	return maxi(1, int(crop_spec(crop)["days"]) + winter - (1 if upgrades.has("sprinklers") else 0))
+
+
+## "empty", "growing" or "ready".
+func plot_state(i: int) -> String:
+	var planted := int(plots[i]["planted"])
+	if planted < 0:
+		return "empty"
+	return "ready" if TimeManager.day - planted >= grow_days(String(plots[i]["crop"])) else "growing"
+
+
+func plant(i: int, crop := "carrot") -> void:
+	plots[i]["planted"] = TimeManager.day
+	plots[i]["crop"] = crop
+	changed.emit()
+
+
+## Clears the bed. Returns [item id, how many].
+func harvest(i: int) -> Array:
+	var spec := crop_spec(String(plots[i]["crop"]))
+	plots[i]["planted"] = -1
+	var n := int(spec["yield"]) + (1 if Progress.level("foraging") >= 3 else 0) + (1 if upgrades.has("sprinklers") else 0)
+	if String(spec.get("best_season", "")) == TimeManager.season_name():
+		n += 1  # in season: a bumper crop
+	changed.emit()
+	return [String(spec["item"]), n]
+
+
+# --- Your stall and daily demand ------------------------------------------------
+
+const STALL_FOOD := ["apple", "baked_apple", "carrot", "bread", "fish", "cooked_fish", "pumpkin", "carrot_soup", "fish_supper", "apple_crumble", "pumpkin_pie"]
+const DEMAND_POOL := ["carrot", "pumpkin", "apple", "fish", "bread", "carrot_soup", "apple_crumble", "fish_supper", "pumpkin_pie"]
+
+
+func stall_capacity() -> int:
+	return 20 if upgrades.has("stall_big") else 8
+
+
+## What folk are after today (sells at double on your stall). Same all day.
+func demand_today() -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(TimeManager.day * 104729)
+	return DEMAND_POOL[rng.randi() % DEMAND_POOL.size()]
+
+
+## Stall price: half as much again as Mabel pays (more with a sign), double for today's demand.
+func stall_price(item_id: String, item_name: String) -> int:
+	var mult := 1.8 if upgrades.has("stall_sign") else 1.5
+	if item_id == demand_today():
+		mult *= 2.0
+	return maxi(2, int(ceil(Progress.sell_price(item_id, item_name) * mult)))
+
+
+func _new_day() -> void:
+	if TimeManager.day > 1 and (TimeManager.day - 1) % TimeManager.SEASON_DAYS == 0:
+		var blurbs := ["Blossom on the hedges, lambs somewhere, mud everywhere.", "Long golden evenings. The lake is warm enough to regret.", "The woods turn to gold and copper. Pumpkin weather.", "Frost on the fences. Breath in the air. Everything slows down."]
+		EventBus.big_title.emit(TimeManager.season_name(), blurbs[TimeManager.season()])
+	# Your stall sold what it had overnight (priced at the day it was stocked).
+	var sold := 0
+	for it in stall["stock"]:
+		sold += int(it.get("price", stall_price(String(it["id"]), String(it.get("name", "")))))
+	if sold > 0:
+		stall["takings"] = int(stall["takings"]) + sold
+		stall["stock"] = []
+		EventBus.notify.emit("Your market stall sold out overnight: %d coins waiting for you." % sold)
+	if has_project("museum"):
+		var visitors := 3 + FernhollowExtras.exhibit_count()
+		museum["takings"] = int(museum.get("takings", 0)) + visitors
+		for set_id in ["flowers", "postcards", "stones"]:
+			if DiscoveryManager.collected_count(set_id) >= (DiscoveryManager.COLLECTIONS[set_id]["items"] as Dictionary).size() and not flags.has("museum_full_" + set_id):
+				flags["museum_full_" + set_id] = true
+				EventBus.notify.emit("The museum's %s display is complete. Visitors are coming from over the pass to see it!" % String(DiscoveryManager.COLLECTIONS[set_id]["title"]).to_lower())
+				add_revival(2)
+	if has_project("produce_stall"):
+		EventBus.notify.emit("Wanted today at the market: %s (double price on your stall)." % Progress.item_display_name(demand_today()).to_lower())
+	check()
+
+
+# --- Business upgrades ------------------------------------------------------------
+
+func upgrade_spec(id: String) -> Dictionary:
+	return defs["upgrades"][id]
+
+
+func can_buy_upgrade(id: String) -> bool:
+	return not upgrades.has(id) and meets(String(upgrade_spec(id).get("requires", "")))
+
+
+func buy_upgrade(id: String) -> bool:
+	if not can_buy_upgrade(id) or not Progress.spend(int(upgrade_spec(id)["cost"])):
+		return false
+	upgrades[id] = true
+	EventBus.big_title.emit(String(upgrade_spec(id)["name"]), "Your business grows")
+	upgrade_bought.emit(id)
+	add_revival(2)
+	return true
+
+
+# --- Post rounds (after the post office reopens) ----------------------------------
+
+const COVE_FOLK := ["ada", "nell", "wendell"]
+
+
+func round_size() -> int:
+	return 5 if upgrades.has("parcel_bag") else 3
+
+
+## Hand out today's parcels (once a day). Returns the villager ids, or [] if already taken.
+func take_round(villager_ids: Array) -> Array:
+	if delivery_day == TimeManager.day or villager_ids.is_empty():
+		return []
+	delivery_day = TimeManager.day
+	deliveries.clear()
+	var pool := villager_ids.duplicate()
+	pool.shuffle()
+	for id in pool.slice(0, mini(round_size(), pool.size())):
+		var far: bool = COVE_FOLK.has(id)
+		deliveries[id] = 6 + (6 if far else 0) + (3 if far and upgrades.has("parcel_bag") else 0)
+	changed.emit()
+	return deliveries.keys()
+
+
+## Is this parcel addressed to this villager (and still owed)?
+func parcel_for(npc_id: String, parcel_name: String, first_name: String) -> bool:
+	return deliveries.has(npc_id) and parcel_name == "Parcel for " + first_name
+
+
+func deliver(npc_id: String) -> String:
+	if not deliveries.has(npc_id):
+		return ""
+	var pay := int(deliveries[npc_id])
+	deliveries.erase(npc_id)
+	Progress.add_coins(pay)
+	EventBus.notify.emit("Parcel delivered. +%d coins%s" % [pay, "" if not deliveries.is_empty() else " - round finished!"])
+	if deliveries.is_empty():
+		add_revival(1)
+		DiscoveryManager.find_secret("postie")
+	changed.emit()
+	return ["Ooh, post! For me! Thank you, love.", "A parcel? I wasn't expecting anything. How exciting!", "Delivered by hand. Very professional.", "Is it... ticking? No. Good. Thank you!"][randi() % 4]
+
+
+# --- The Harvest Fair (every 7th day) ----------------------------------------------
+
+## Each season's fair has its own name (it's held on the last day of the season).
+func fair_name() -> String:
+	return ["Blossom Fair", "Midsummer Fair", "Harvest Fair", "Frost Fair"][TimeManager.season()]
+
+
+func is_fair_day(day := -1) -> bool:
+	return (TimeManager.day if day < 0 else day) % FAIR_EVERY == 0
+
+
+## How good an entry is: a dish by its value, a pumpkin by luck and care.
+func fair_score(item_id: String) -> int:
+	var base := Progress.sell_price(item_id)
+	if item_id == "pumpkin":
+		base = 8 + randi() % 6 + (3 if upgrades.has("sprinklers") else 0)
+	return base + Progress.level("cooking") + randi() % 4
+
+
+func can_enter_fair() -> bool:
+	return is_fair_day() and int(fair.get("day", -1)) != TimeManager.day and TimeManager.get_hours() < 16.0
+
+
+func enter_fair(item_id: String, item_name: String) -> int:
+	var score := fair_score(item_id)
+	fair = {"day": TimeManager.day, "item": item_id, "name": item_name, "score": score, "judged": false}
+	changed.emit()
+	return score
+
+
+## At 4 PM on a fair day: the judges decide. Returns the result text ("" if nothing to judge).
+func judge_fair() -> String:
+	if int(fair.get("day", -1)) != TimeManager.day or fair.get("judged", true):
+		return ""
+	fair["judged"] = true
+	var rivals: Dictionary = defs.get("fair_rivals", {})
+	var place := 1
+	var best_rival := ""
+	var best_score := 0
+	for r in rivals:
+		var s := int(rivals[r]) + randi() % 6
+		if s > int(fair["score"]):
+			place += 1
+		if s > best_score:
+			best_score = s
+			best_rival = String(r)
+	var prize: int = [0, 40, 20, 10][mini(place, 3)] if place <= 3 else 0
+	var text := ""
+	if place == 1:
+		text = "The judges have spoken: your %s wins FIRST PRIZE at the %s! +%d coins and a rosette." % [String(fair["name"]).to_lower(), fair_name(), prize]
+		add_revival(3)
+		DiscoveryManager.find_secret("harvest_fair")  # unlocks the Prize Boater
+		EventBus.player_deed.emit("fair", {}, Vector3.ZERO)
+	elif prize > 0:
+		text = fair_name() + " results: your %s came %s! +%d coins. (%s won, and won't stop talking about it.)" % [String(fair["name"]).to_lower(), ["", "first", "second", "third"][place], prize, best_rival.capitalize()]
+		add_revival(1)
+	else:
+		text = fair_name() + " results: no rosette this time. %s won with something enormous. There's always next week." % best_rival.capitalize()
+	if prize > 0:
+		Progress.add_coins(prize)
+	changed.emit()
+	return text
+
+
+# --- Saving ---------------------------------------------------------------------
+
+func to_dict() -> Dictionary:
+	return {"state": state.duplicate(true), "flags": flags.keys(), "revival": revival,
+		"projects": projects.duplicate(), "jobs": jobs.duplicate(true), "stall": stall.duplicate(true), "plots": plots.duplicate(true),
+		"upgrades": upgrades.keys(), "deliveries": deliveries.duplicate(), "delivery_day": delivery_day, "fair": fair.duplicate(), "museum": museum.duplicate()}
+
+
+func from_dict(d: Dictionary) -> void:
+	reset()
+	for id in d.get("state", {}):
+		var s: Dictionary = d["state"][id]
+		state[id] = {"step": int(s.get("step", 0)), "count": int(s.get("count", 0)), "done": bool(s.get("done", false))}
+	for f in d.get("flags", []):
+		flags[f] = true
+	revival = int(d.get("revival", 0))
+	for p in d.get("projects", {}):
+		projects[p] = int(d["projects"][p])
+	if d.has("jobs"):
+		jobs = d["jobs"]
+		var taken := {}
+		for k in jobs.get("taken", {}):
+			taken[k] = int(jobs["taken"][k])
+		jobs["taken"] = taken
+	if d.has("stall"):
+		stall = d["stall"]
+	var saved_plots: Array = d.get("plots", [])
+	for i in mini(saved_plots.size(), plots.size()):
+		plots[i]["planted"] = int(saved_plots[i].get("planted", -1))
+		plots[i]["crop"] = String(saved_plots[i].get("crop", "carrot"))
+	for u in d.get("upgrades", []):
+		upgrades[u] = true
+	for k in d.get("deliveries", {}):
+		deliveries[k] = int(d["deliveries"][k])
+	delivery_day = int(d.get("delivery_day", -1))
+	fair = d.get("fair", {"day": -1})
+	museum = {"takings": int((d.get("museum", {}) as Dictionary).get("takings", 0))}
+	changed.emit()

@@ -1,0 +1,49 @@
+{
+	"greet": [
+		{"t": "Morning! Morning! Lovely morning! Is it Tuesday? Doesn't matter. Morning!", "if": "morning"},
+		{"t": "Hello hello! Post for you! No there isn't. Sorry. Habit.", "if": "!friend"},
+		{"t": "There's my favourite person who isn't Hattie! Don't tell Hattie. She knows.", "if": "friend"},
+		{"t": "Postmaster Bell, at your service! Open nine till five! I've never said that before. Open! Nine till five!", "if": "project:post_office"},
+		{"t": "Rain or shine, the post goes through! Mostly rain, today.", "if": "rain"},
+		{"t": "Have you seen Biscuit? Small dog, brown, unbearably handsome?", "if": "event:lost_dog"}
+	],
+	"mood": [
+		{"t": "Smashing! Delivered eleven letters. Nine were for me. I write to myself. Keeps the round going.", "if": "doing:deliver"},
+		{"t": "Brilliant, thanks! Well. Bit sore. Bell rope's stiff. But brilliant!", "if": ""},
+		{"t": "Over the moon. Over it and out the other side. Did you SEE the post office?", "if": "project:post_office"},
+		{"t": "Sick with worry. Biscuit's never been gone this long. Well. Never been gone since last time.", "if": "event:lost_dog"},
+		{"t": "Honestly? A bit flat, before you came. Now I'm all bouncy again. Hattie says it's not dignified.", "if": "friend"}
+	],
+	"about": [
+		{"t": "I deliver the post, I ring the bell at noon, and I married the best gardener in the valley. Life's pretty good, all things considered.", "if": ""},
+		{"t": "I write letters to myself. Don't laugh. When they cut the round, there was nothing to deliver some days. So I post myself a postcard. Keeps the legs going. Keeps the town on the map.", "if": "friendly"},
+		{"t": "I ring the bell at noon so people know the town's still here. Even when nobody's listening. ESPECIALLY then.", "if": "friend"},
+		{"t": "Gerald trained me. Forty years he did the job, and they called him surplus. I've never told him, but every letter I deliver, I deliver it the way he would. Properly. Both hands.", "if": "close"}
+	],
+	"news": [
+		{"t": "The bell rope's frayed. If I ring it thirteen times something odd happens with the lamps. I don't do that. Often.", "if": ""},
+		{"t": "Got a letter from the council! I opened it. I shouldn't have. It's for everyone, really. It says we're SAVED. Read it on the board!", "if": "done:signs_of_life"},
+		{"t": "There's a parcel at the depot addressed to 'The Farmer, Hollow Farm'. No sender. Ticking slightly. I've left it in a bucket of water just in case.", "if": "owns:farm,!stage3"},
+		{"t": "I took forty letters over the pass on the bus. Forty! Wendell cried. I cried. The bus driver cried. Well, there isn't a driver. But SOMEONE cried.", "if": "done:letters"}
+	],
+	"bark": [
+		{"t": "Post! Well. Leaflets!", "if": "doing:deliver"},
+		{"t": "Hello hello hello!", "if": "friendly"},
+		{"t": "Ding dong! That's me doing the bell. With my mouth.", "if": ""}
+	],
+	"ask": [{"t": "Oi! Friend! Got a sec? It's a bit embarrassing, actually."}],
+	"farewell": [
+		{"t": "Cheerio! Stay posted! That's a post joke.", "if": ""},
+		{"t": "Ta-ta! Mind the dog. He won't mind you.", "if": "friendly"}
+	],
+	"opinions": {
+		"hattie": [{"t": "Hattie? Light of my life. Fire of my vegetable patch. She'd say that's too much. It's not enough."}],
+		"gerald": [{"t": "Gerald's the best postman this valley ever had. I'm second. Distant second. Different postcode."}],
+		"mabel": [{"t": "Mabel gives me a biscuit every day on my round. I've put on a stone. Worth it."}],
+		"juniper": [{"t": "Juniper gets LOVELY post from the cove. Big thick envelopes. Well. She does now. Ahem.", "if": "done:letters"}, {"t": "Juniper never gets post. Seems a shame. Artist like that ought to get fan mail."}],
+		"toby": [{"t": "Toby's address is 'Tent, Near the Lake'. I deliver there twice a year. It's always a catalogue for tents."}],
+		"ada": [{"t": "Captain Ada once posted a crab to Mabel. Alive. Recorded delivery."}],
+		"nell": [{"t": "Nell slips me a kipper when I'm over the pass. Smells like heaven, makes the bus smell like the opposite."}],
+		"wendell": [{"t": "Wendell? Lovely chap. Writes a LOT of letters. I may owe him an apology. Several apologies. A sack of apologies."}]
+	}
+}

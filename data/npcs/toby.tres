@@ -7,6 +7,7 @@ script = ExtResource("1_profile")
 id = "toby"
 npc_name = "Toby Finch"
 title = "the camper"
+model = "Casual3_Male,male"
 bio = "Lives in a tent by the campsite. Professional napper. Wrote the campsite logbook."
 skin_color = Color(0.85, 0.66, 0.5, 1)
 shirt_color = Color(0.85, 0.45, 0.2, 1)

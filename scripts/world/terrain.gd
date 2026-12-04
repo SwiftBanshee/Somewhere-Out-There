@@ -56,6 +56,8 @@ const WATER_SCRIPT := preload("res://scripts/world/water_volume.gd")
 	Vector4(295, 10, 22, 2.5),    # Brindle Cove village
 	Vector4(350, -62, 12, 6.0),   # Lighthouse headland
 	Vector4(232, 24, 6, 3.0),     # Brindle Cove bus stop
+	Vector4(-40, 95, 6, 7.5),     # The Signal Hut, on the south-west hill
+	Vector4(-48, 3, 7, 3.6),      # Beryl's Garden, in the western woods
 ]
 @export var hills: Array[Vector4] = [
 	Vector4(-88, 40, 34, 16),
@@ -101,6 +103,10 @@ const WATER_SCRIPT := preload("res://scripts/world/water_volume.gd")
 	PackedVector2Array([Vector2(79, -29), Vector2(77, -22), Vector2(73, -18)]),
 	# Along the north shore of the lake, west to the fairy ring
 	PackedVector2Array([Vector2(-26, -40), Vector2(-46, -39), Vector2(-68, -37), Vector2(-88, -33)]),
+	# Off the south road, west up the hill to the Signal Hut
+	PackedVector2Array([Vector2(5, 101), Vector2(-10, 99), Vector2(-24, 97), Vector2(-35, 95)]),
+	# Off the Lookout Hill trail, south into the woods to Beryl's Garden
+	PackedVector2Array([Vector2(-41, 18), Vector2(-44, 11), Vector2(-46, 7)]),
 ]
 @export var trail_width := 0.9
 
@@ -312,9 +318,8 @@ func build() -> void:
 	arrays[Mesh.ARRAY_COLOR] = _c
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
+	var mat := ShaderMaterial.new()  # vertex colours, plus seasonal grass and frost
+	mat.shader = preload("res://assets/shaders/terrain.gdshader")
 	mesh.surface_set_material(0, mat)
 
 	var mi := MeshInstance3D.new()

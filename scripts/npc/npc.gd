@@ -20,6 +20,11 @@ const DEFAULT_GIFTS := {
 	"cooked_fish": ["Supper! Oh, that smells wonderful. Thank you!", 0.15, true],
 	"carrot": ["A carrot! Fresh from Hollow Farm, I'd bet. Thank you!", 0.06, true],
 	"bread": ["Ooh, a nice crusty loaf. Thank you!", 0.08, true],
+	"pumpkin": ["A whole pumpkin! Grown it yourself? Look at the size of it!", 0.1, true],
+	"carrot_soup": ["Homemade soup? Oh, that's warmed me right through just looking at it.", 0.18, true],
+	"apple_crumble": ["Crumble! With proper lumpy bits! You're spoiling me.", 0.2, true],
+	"fish_supper": ["A fish supper! Like the old days. Thank you, really.", 0.22, true],
+	"pumpkin_pie": ["A whole pumpkin pie?! I may weep. I may also eat it all tonight.", 0.25, true],
 	"boot": ["A wet boot. For me? You shouldn't have. Really, you shouldn't have.", -0.02, true],
 }
 
@@ -28,6 +33,7 @@ const DEFAULT_GIFTS := {
 var brain: NPCBrain
 var manager: NPCManager
 var visual: CharacterVisual
+var model: CharacterModel = null         ## the animated body (null = code-built body)
 var bubble: Label3D
 var rod: Node3D
 var props: Dictionary = {}              ## Things they can hold: "rod", "bucket", "bag".
@@ -52,6 +58,8 @@ var _last_pos := Vector3.ZERO
 var _stuck_t := 0.0
 var _bubble_t := 0.0
 var _mutter_t := 30.0
+var _marker: Label3D        ## "!" over their head when they have something for you
+var _marker_t := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _terrain: Terrain
 var _player: Player
@@ -211,6 +219,7 @@ func _build_body() -> void:
 		(props[k] as Node3D).visible = false
 	visual.scale = Vector3(1.0, p.height, 1.0)
 	add_child(visual)
+	_attach_model(p)
 
 	bubble = Label3D.new()
 	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -223,6 +232,62 @@ func _build_body() -> void:
 	bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bubble.visible = false
 	add_child(bubble)
+	_marker = Label3D.new()
+	_marker.text = "!"
+	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_marker.font_size = 96
+	_marker.outline_size = 18
+	_marker.pixel_size = 0.005
+	_marker.modulate = Color(1.0, 0.82, 0.3)
+	_marker.position = Vector3(0, 2.5 * p.height, 0)
+	_marker.no_depth_test = true
+	_marker.visible = false
+	add_child(_marker)
+
+
+## Swap the code-built body for an animated one from the same family as the
+## player's (the old rig stays, hidden, for head-look and props). Hats, caps,
+## buns and beards move onto the new head; held props move into its hands.
+func _attach_model(p: NPCProfile) -> void:
+	var body_id := CharacterModel.resolve(p.model)
+	if body_id == "":
+		return
+	var m := CharacterModel.new()
+	m.name = "CharacterModel"
+	visual.add_child(m)
+	if not m.setup(body_id):
+		m.queue_free()
+		return
+	model = m
+	var width := lerpf(1.0, p.build, 0.5)
+	# visual is stretched (1, height, 1); stretch x/z to match so the body stays in proportion.
+	(m.get_node("Model") as Node3D).scale *= Vector3(p.height * width, 1.0, p.height * width)
+	m.set_skin_color(p.skin_color)
+	m.set_part_color("Shirt", p.shirt_color)
+	m.set_part_color("Pants", p.pants_color)
+	m.set_part_color("Hair", p.hair_color)
+	var rig := visual.get_node("Rig") as Node3D
+	var head := rig.get_node("Head") as Node3D
+	var holder := Node3D.new()
+	holder.name = "HatHolder"
+	m.head_anchor.add_child(holder)
+	holder.scale = Vector3.ONE * (m.head_radius / 0.22)
+	holder.position.y = m.head_radius * 0.15
+	for part in ["Hat", "Brim", "Cap", "Visor", "Bun", "Beard"]:
+		var n := head.get_node_or_null(part) as Node3D
+		if n:
+			n.reparent(holder, false)
+	if p.hair_style == "bald":
+		m.set_part_color("Hair", p.skin_color)
+	var right := m.hand_anchor("R")
+	var left := m.hand_anchor("L")
+	rod.reparent(right, false)
+	rod.transform = Transform3D(Basis(Vector3.RIGHT, -0.95), Basis(Vector3.RIGHT, -0.95) * Vector3(0, 0.75, 0))
+	(props["bucket"] as Node3D).reparent(right, false)
+	(props["bucket"] as Node3D).position = Vector3(0, -0.2, 0)
+	(props["bag"] as Node3D).reparent(left, false)
+	(props["bag"] as Node3D).position = Vector3(0, -0.15, 0)
+	rig.visible = false
 
 
 # --- Speech ----------------------------------------------------------------
@@ -302,15 +367,43 @@ func _physics_process(delta: float) -> void:
 		else:
 			visual.look_target = Vector3.INF
 		visual.animate_state(minf(hv, 6.0), 4.0, true, seat != null, false, holding_pose, delta)
+		if model:
+			model.update(minf(hv, 6.0), true, seat != null, false, holding_pose, false, visual.head.rotation.y, visual.head.rotation.x, delta)
+			model.position.y = lerpf(model.position.y, 0.26 if seat else 0.0, 1.0 - exp(-10.0 * delta))
+			if dancing and not model.busy_with_oneshot():
+				model.play_once("Victory", randf_range(0.8, 1.1))
 		if dancing:
 			visual.rig.position.y = absf(sin(Time.get_ticks_msec() * 0.008)) * 0.15
-			visual.rotation.y += delta * 1.5
+			visual.rotation.y += delta * (0.6 if model else 1.5)
+	if model:
+		model.anim.active = dist_p < 70.0 or lying
 
-	if dist_p < 14.0 and _bubble_t <= 0.0 and talk_partner == null and not profile.mutters.is_empty():
+	if dist_p < 14.0 and _bubble_t <= 0.0 and talk_partner == null:
 		_mutter_t -= delta
 		if _mutter_t <= 0.0:
 			_mutter_t = randf_range(25.0, 70.0)
-			say(profile.mutters[randi() % profile.mutters.size()])
+			_ambient_line(dist_p)
+	_marker_t -= delta
+	if _marker_t <= 0.0:
+		_marker_t = 1.5
+		_marker.visible = dist_p < 40.0 and talk_partner == null and not brain.is_asleep() and Story.has_news_for(self)
+
+
+## Something to say out loud when the player is around: call out to them if
+## they're close (or ask for help), otherwise mutter to themselves.
+func _ambient_line(dist_p: float) -> void:
+	var text := ""
+	if dist_p < 7.0 and memory["met"] and not brain.is_asleep():
+		if Story.has_news_for(self):
+			text = DialogueBank.line(self, "ask")
+			if text == "":
+				text = "Oh - have you got a minute?"
+		elif randf() < 0.6:
+			text = DialogueBank.line(self, "bark")
+	if text == "" and not profile.mutters.is_empty():
+		text = profile.mutters[randi() % profile.mutters.size()]
+	if text != "":
+		say(text)
 
 
 func _idle_physics(delta: float) -> void:
@@ -449,6 +542,9 @@ func lie_on(bed: Bed) -> void:
 	var b := bed.get_body()
 	bed.set_meta("sleeper", self)
 	lying = true
+	_marker.visible = false
+	if model:
+		model.update(0.0, true, false, false, false, false, 0.0, 0.0, 0.016)  # lie still
 	_shape.disabled = true
 	stop_travel()
 	var bx := b.global_basis.x.normalized()
@@ -537,6 +633,8 @@ func unhide() -> void:
 func get_soaked() -> void:
 	DiscoveryManager.find_secret("soaked")
 	EventBus.player_deed.emit("soaked", {"target": profile.npc_name, "victim": self}, global_position)
+	if model and seat == null:
+		model.play_once("RecieveHit", 1.0)
 	if profile.id == "toby":
 		say("Ahh. Refreshing, actually. Saves me a bath.", 4.0)
 		change_affinity(0.02)
@@ -587,18 +685,26 @@ static func relationship_label(value: float, met: bool) -> String:
 # --- Gifts -------------------------------------------------------------------
 
 func accepts_gift(item: Carryable) -> bool:
-	return can_talk() and (DEFAULT_GIFTS.has(item.item_id) or profile.gift_reactions.has(item.item_id))
+	if item.item_id == "parcel":  # only the parcel with their name on it
+		return can_talk() and Story.parcel_for(profile.id, item.display_name, DialogueBank.first_name(self))
+	return can_talk() and (DEFAULT_GIFTS.has(item.item_id) or profile.gift_reactions.has(item.item_id) or Story.wants(profile.id, item.item_id))
 
 
 func receive_gift(item: Carryable) -> void:
 	var reaction: Array = profile.gift_reactions.get(item.item_id, DEFAULT_GIFTS.get(item.item_id, ["Oh! Thank you.", 0.05, true]))
 	var text: String = reaction[0]
+	var story_line := Story.deliver(profile.id) if item.item_id == "parcel" else Story.on_give(profile.id, item.item_id)  # post, a favour or an odd job
+	if story_line != "":
+		text = story_line
+		memory["favours"] = int(memory.get("favours", 0)) + 1
 	var change: float = reaction[1] if reaction.size() > 1 else 0.05
 	var consume: bool = reaction[2] if reaction.size() > 2 else true
 	memory["met"] = true
 	memory["gifts"] += 1
 	change_affinity(change)
 	say(text, 5.0)
+	if model and (change >= 0.1 or story_line != "") and seat == null:
+		model.play_once("Victory", 1.1)  # a little cheer
 	EventBus.notify.emit("%s: \"%s\"" % [profile.npc_name, text])
 	DiscoveryManager.find_secret("generous")
 	EventBus.player_deed.emit("gnome" if item.item_id == "gnome" else "gift", {"target": profile.npc_name, "victim": self}, global_position)
@@ -628,6 +734,8 @@ func _on_physics_impact(pos: Vector3, strength: float, source: Node) -> void:
 	if source and source.has_meta("thrown_at"):
 		by_player = Time.get_ticks_msec() - int(source.get_meta("thrown_at")) < 5000
 	if d < 1.3:
+		if model and not lying and seat == null:
+			model.play_once("RecieveHit", 1.2)
 		if by_player:
 			memory["hits"] += 1
 			change_affinity(-0.15)

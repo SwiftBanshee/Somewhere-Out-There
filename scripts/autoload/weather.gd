@@ -18,6 +18,13 @@ const NEXT := {
 	"rain": {"clear": 1.5, "cloudy": 3.0, "rain": 1.5, "fog": 0.5},
 	"fog": {"clear": 3.0, "cloudy": 2.0, "rain": 0.5, "fog": 0.5},
 }
+## Seasons tilt the odds: showery springs, bright summers, misty autumns, grey winters.
+const SEASON_BIAS := [
+	{"rain": 1.3, "clear": 1.0},
+	{"clear": 1.7, "rain": 0.5, "fog": 0.5},
+	{"fog": 1.6, "rain": 1.3, "clear": 0.8},
+	{"cloudy": 1.5, "fog": 1.8, "clear": 0.7},
+]
 const TARGETS := {
 	"clear": [0.1, 0.0, 0.0], "cloudy": [0.75, 0.0, 0.1],
 	"rain": [0.95, 1.0, 0.25], "fog": [0.55, 0.0, 1.0],
@@ -64,7 +71,10 @@ func _on_hour(h: int) -> void:
 	if h == 6 or h == 14:
 		if TimeManager.day == 1:
 			return  # the first day is always fine: a proper welcome
-		var options: Dictionary = NEXT[kind]
+		var options: Dictionary = (NEXT[kind] as Dictionary).duplicate()
+		var bias: Dictionary = SEASON_BIAS[TimeManager.season()]
+		for k in options:
+			options[k] = float(options[k]) * float(bias.get(k, 1.0))
 		var total := 0.0
 		for k in options:
 			total += float(options[k])

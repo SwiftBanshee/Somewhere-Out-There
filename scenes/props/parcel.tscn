@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_light.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cream.tres" id="m2"]
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.34, 0.22, 0.26)
+
+[sub_resource type="BoxMesh" id="box"]
+material = ExtResource("m1")
+size = Vector3(0.34, 0.22, 0.26)
+
+[sub_resource type="BoxMesh" id="string_a"]
+material = ExtResource("m2")
+size = Vector3(0.35, 0.23, 0.03)
+
+[sub_resource type="BoxMesh" id="string_b"]
+material = ExtResource("m2")
+size = Vector3(0.03, 0.23, 0.27)
+
+[node name="Parcel" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 1.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("box")
+
+[node name="StringA" type="MeshInstance3D" parent="."]
+mesh = SubResource("string_a")
+
+[node name="StringB" type="MeshInstance3D" parent="."]
+mesh = SubResource("string_b")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Parcel"
+hold_distance = 1.0
+impact_sound = "thud"
+item_id = "parcel"

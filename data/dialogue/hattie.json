@@ -1,0 +1,49 @@
+{
+	"greet": [
+		{"t": "Morning. Mind the marigolds. No, the OTHER marigolds.", "if": "morning"},
+		{"t": "Hello, pet. Rain's good for the beds, bad for my temper.", "if": "rain"},
+		{"t": "There's the farmer. Show me your hands. Hm. Soft. We'll fix that.", "if": "owns:farm,!project:farm_fields"},
+		{"t": "How are the beds? Don't overwater. Everyone overwaters.", "if": "project:farm_fields"},
+		{"t": "Oh, it's you. Good. I need a second opinion on these apples. They're perfect. Say they're perfect.", "if": "friend"},
+		{"t": "Well. If it isn't the one who threw things. Don't think I haven't written it down.", "if": "hit"}
+	],
+	"mood": [
+		{"t": "Busy. Stall doesn't run itself. Well, it does when I'm not here, honour box, but it runs BADLY.", "if": "doing:work"},
+		{"t": "Knees are complaining. I'm ignoring them. We've an arrangement.", "if": ""},
+		{"t": "Better than I've been in years. I've had to start a SECOND page of the tally.", "if": "stage2"},
+		{"t": "Worried sick. Biscuit's out there somewhere. He can't even open gates.", "if": "event:lost_dog"},
+		{"t": "Soggy. Content. The soil's drinking it all up.", "if": "rain"}
+	],
+	"about": [
+		{"t": "Otis and I have been married thirty years. He rings the bell, I grow the apples, and between us we keep this town ticking. Well. Ticking slowly.", "if": ""},
+		{"t": "I keep a tally. Everything good that happens in Fernhollow. A new baby, a mended fence, someone smiling at the bus stop. Back of a seed packet. It was very short for a long while.", "if": "friendly"},
+		{"t": "When the council put us on that list I cried in the potting shed for an hour. Then I came out and planted bulbs. You plant bulbs because you think there'll be a spring. That's what bulbs are for.", "if": "friend"},
+		{"t": "We had a daughter, Otis and I. Rosie. She went to the city and she's happy there, and I'm glad. But I look at you working that farm and I think - that's what it looks like when somebody comes BACK. Even if it isn't ours.", "if": "close"}
+	],
+	"news": [
+		{"t": "The tally's up to {stage}. That's my word, not the council's. I'm the one with the seed packet.", "if": "stage1"},
+		{"t": "Somebody's been pinching carrots from the farm patch. Long ears, I suspect. Or a fox with a plan.", "if": ""},
+		{"t": "Your stall's doing better than mine. I'm not bitter. I'm a bit bitter.", "if": "project:produce_stall"},
+		{"t": "Bunting all year round! Otis wanted it lit up in the shape of a duck. I said no. He's doing it anyway.", "if": "project:square"}
+	],
+	"bark": [
+		{"t": "Apples! Fresh apples! Well. Apples!", "if": "doing:work"},
+		{"t": "Don't step on the edging!", "if": ""},
+		{"t": "That's going on the tally, that is.", "if": "friendly,stage1"}
+	],
+	"ask": [{"t": "You. Yes. Come here a minute, I've a job that wants younger knees."}],
+	"farewell": [
+		{"t": "Go on, then. Shoo. Lovely to see you.", "if": ""},
+		{"t": "Take an apple. Don't argue. Well, don't actually take one, it's the honour system.", "if": "friend"}
+	],
+	"opinions": {
+		"otis": [{"t": "Otis? Silliest man alive. Married him anyway. Best decision I ever made, and I once planted forty tulips in the rain."}],
+		"mabel": [{"t": "Mabel would give you the shirt off her back and then tell everyone about it. Heart of gold. Mouth of a town crier."}],
+		"gerald": [{"t": "Gerald's roses are a cry for help. I tell him they're brave. It's the kindest word I've got."}],
+		"juniper": [{"t": "Juniper needs to eat a vegetable. One. I'd settle for one."}],
+		"toby": [{"t": "Toby's been 'about to leave' for three years. He's the most permanent temporary person I know."}],
+		"ada": [{"t": "Never met Ada. Heard her once, from this side of the pass. Shouting at a gull. I think we'd get on."}],
+		"nell": [{"t": "Nell sends her mum's chutney over on the bus at Christmas. Best chutney in two valleys. Don't tell her I said 'best', she'll put the price up."}],
+		"wendell": [{"t": "The lighthouse man? Juniper goes pink when you mention him. That's all I'll say. That's all I need to say."}]
+	}
+}

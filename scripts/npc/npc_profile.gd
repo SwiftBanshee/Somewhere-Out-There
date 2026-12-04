@@ -20,6 +20,11 @@ extends Resource
 @export var meet_secret := ""
 
 @export_group("Look")
+## Animated body, as a wish list: the first one that exists is used, e.g.
+## "OldClassy_Female,female" (extra bodies live in assets/models/characters/).
+## Empty = the old code-built body. Colours below tint the shirt, trousers,
+## hair and skin; hair_style adds a hat, cap, bun or beard on top.
+@export var model := ""
 @export var skin_color := Color(0.96, 0.78, 0.62)
 @export var shirt_color := Color(0.4, 0.55, 0.75)
 @export var pants_color := Color(0.25, 0.27, 0.35)

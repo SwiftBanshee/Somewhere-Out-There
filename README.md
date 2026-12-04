@@ -2,22 +2,31 @@
 
 *A little countryside, a lot of maybe.*
 
-**Somewhere Out There** is a cozy, open-world 3D countryside sandbox made with **Godot 4.7**.
-You step off a bus that never comes back and find yourself near Fernhollow, a sleepy little
-town surrounded by forests, a lake, an abandoned farm and a hill where strange lights appear at night.
+**Somewhere Out There** is a cozy, open-world countryside life sim made with **Godot 4.7**.
 
-There's no quest line telling you what to do. Explore, meet the villagers, pick things up
-and throw them, find hidden places, and, if you want to, piece together what's really going on
-up on Lookout Hill.
+**A struggling countryside town that you help rebuild, while making a life of your own and
+uncovering its secrets.**
 
-> **Status:** early prototype (v0.6). Playable, growing one milestone at a time.
-> Every milestone leaves the game in a working state.
+Six weeks ago a letter found you: the deed to an abandoned farm in a town called Fernhollow,
+and four words - *THEY NEED SOMEONE. COME. - R.* Nobody has seen R. for a year. Fernhollow is
+down to nine people, and the council has it on a list for "managed decline".
 
-![Arriving at the bus stop](docs/screenshots/spawn.png)
+You get off the bus with one bag. What happens next is up to you: restore Hollow Farm, sell
+your carrots on your own market stall, do favours for the neighbours, fund town projects that
+change the place for good, fish, explore, befriend a fox... or follow the story up Lookout Hill,
+where strange lights come down at night. The story gives you direction; it never takes the
+wheel.
+
+> **Status:** v1.0 - the story, the town's revival, people who feel like people, a new look, a business to run, and four seasons (Milestones 11-16).
+> Playable, growing one milestone at a time. Every milestone leaves the game in a working state.
+
+![Evening light over Whispering Lake](docs/screenshots/m14_lake_evening.png)
 
 | | |
 |---|---|
-| ![Fernhollow at night](docs/screenshots/night.png) | ![Whispering Lake at sunset](docs/screenshots/lake.png) |
+| ![Mabel and the deed](docs/screenshots/m12_talk_mabel.png) | ![Hollow Farm restored, with six farm beds](docs/screenshots/m11_farm.png) |
+| ![The town board: notices, odd jobs, projects](docs/screenshots/m11_board.png) | ![The Story journal](docs/screenshots/m11_journal.png) |
+| ![Fernhollow's square at night, after the town has come back to life](docs/screenshots/m11_square_night.png) | ![Dawn over Fernhollow](docs/screenshots/m14_dawn.png) |
 | ![Lantern Night in the square](docs/screenshots/m5_festival.png) | ![Talking to Hattie](docs/screenshots/m4_npc_talk.png) |
 | ![Market Day](docs/screenshots/m5_market.png) | ![Fast asleep](docs/screenshots/m5_bed.png) |
 | ![The hidden cave](docs/screenshots/m2_cave_in.png) | ![Something in the barn](docs/screenshots/m3_barn.png) |
@@ -40,6 +49,44 @@ up on Lookout Hill.
 ---
 
 ## What you can do right now
+
+**Follow the story (or don't)**
+- Six chapters: *Off the Last Bus*, *Managed Decline*, *Lights over Lookout Hill*, *Signs of Life*,
+  *Return Address* and *When the Radio Sings*. They start by themselves when their time comes, and the
+  current step is always shown in the top-right corner and in the pause menu's **Story** tab.
+- The town's **spirit** grows from *Fading* to *Stirring*, *Waking*, *Thriving* and *Home* as you help.
+  People notice: what they say, what they gossip about and what the town looks like all change.
+- A finale with a real choice, and two different outcomes. The game carries on after either.
+
+**Help Fernhollow come back to life**
+- **Favours:** ten residents' personal problems (a gnome that walks, a lost boot, a catfish older than
+  Gerald, forty undelivered love letters...). Villagers with something to ask have a **!** over their head.
+- **Odd jobs:** three new paid jobs on the **Town Board** every morning.
+- **Town projects:** fund them at the board and the world changes - repair Hollow Farm, bunting and
+  string lights in the square, farm beds, your own market stall, the post office reopening, lamps
+  along the cove's lanes.
+- **Run a little business:** buy carrot and pumpkin seeds from Mabel, grow them in your farm beds, cook
+  soups, crumbles, suppers and pies on your farmhouse stove, and sell it all from your own stall (it sells
+  overnight; something different is in demand each day at double price). Upgrade your stall, beds and kitchen
+  on the Town Board's **Your Business** tab.
+- **Post rounds:** once the post office reopens, take a daily round of parcels and hand each one to the right person.
+- **The Harvest Fair:** every seventh day, enter your best pumpkin or dish in the square. Beat Hattie's marrow.
+
+**Live through the year**
+- Four seasons of seven days each. Leaves turn gold and red in autumn, frost settles in winter, spring is
+  showery and summer is bright. Crops have their best seasons, and each season ends with its own fair.
+- **The Fernhollow Museum:** reopen the old Reading Room and everything you collect goes on display.
+  Visitors leave donations, and a new resident arrives to run it - with a secret of her own.
+- **Hidden places with a story:** a council listening post on a lonely hill, and a forgotten garden in the woods.
+
+**Get to know people who feel like people**
+- Every resident has their own voice, history, opinions about everyone else and things they'll only
+  tell you once you're friends.
+- They talk differently in the rain, at night, at work, on festival days, after you've helped them -
+  or thrown a crate at them - and as the story moves on. They try not to repeat themselves.
+- They call out to you as you pass, ask for help, pass on gossip and chat with each other about the
+  town (and about you).
+- All villagers now share the player's animated art style, each with their own colours, hair and hats.
 
 **Explore a handcrafted valley**
 - The town of **Fernhollow**: a general store, a house for sale, a post office, homes, a fountain,
@@ -107,7 +154,7 @@ up on Lookout Hill.
 - **Your progress is saved.** Continue from the title screen; the game also saves when you sleep, go back to the title or quit.
 
 **Discover things**
-- Named places to discover and **69 hidden secrets and easter eggs**, tracked in the Journal (Esc)
+- Named places to discover and **75 hidden secrets and easter eggs**, tracked in the Journal (Esc)
   with vague hints for the ones you haven't found.
 - **Collections:** rare pressed flowers, old postcards from people who passed through, and strange blue stones.
 - **Small finds** that are different every time you start a new game. Wander off the paths.
@@ -299,6 +346,84 @@ We build the game in milestones, **in order**. Each one ends with the game worki
 - [x] 2 more secrets (69 total)
 - Later: seasons
 
+### ✅ Milestone 11 – Story, Identity & Progression
+*Give the player a reason to be here.*
+- [x] An opening that explains why you're in Fernhollow (R.'s letter and the deed to Hollow Farm)
+- [x] Six-chapter main story, data-driven (`data/story/story.json`), tying the old mystery to the town's revival
+- [x] Town spirit (Fading → Home) that changes dialogue, gossip and the world
+- [x] Ten favours from residents, daily odd jobs, six town projects with visible results
+- [x] Hollow Farm becomes yours: repair it, dig farm beds, grow carrots, sell them on your own stall
+- [x] Story tab in the pause menu, objective tracker on screen, the Town Board window
+- [x] A finale with a choice and two outcomes (stay, or go with them for a while)
+
+![The square once it's been spruced up](docs/screenshots/m11_square_day.png)
+
+### ✅ Milestone 12 – People, Not Templates
+*Make residents feel like actual people.*
+- [x] Data-driven dialogue (`data/dialogue/<villager>.json`) with conditions: time, weather, friendship, memory, story, events, activity, place
+- [x] Personal histories that open up as you become friends; opinions about every other resident
+- [x] Villagers remember what they've said and avoid repeating themselves
+- [x] They call out to you, ask for help (a **!** marker), react to the story and the town's mood
+- [x] Story-aware villager-to-villager conversations (couples, rivals, old friends)
+
+### ✅ Milestone 13 – One Cast, One Style
+*Every character belongs in the same game.*
+- [x] Villagers use the same rigged, animated Quaternius bodies as the player (idle, walk, sit, cheer, flinch)
+- [x] Per-villager colours (skin, shirt, trousers, hair), hats, caps, buns and beards on the new heads; held props in their hands
+- [x] Optional: drop more bodies from the same pack into `assets/models/characters/` and villagers pick them up automatically (see [Art, audio and assets](#art-audio-and-assets))
+
+![Villagers in the new style](docs/screenshots/m13_villagers.png)
+
+### ✅ Milestone 14 – Light & Atmosphere
+*A world that looks as good at 6 AM as it does at midnight.*
+- [x] Lighting follows the sun's height, not the clock: night → twilight → golden hour → day, with pinker mornings and more orange evenings
+- [x] Colour grading per time of day, cooler shadows, richer midday colour (ACES tone mapping), stronger ambient occlusion, soft-edged shadows, moonlit shadows at night
+- [x] Atmosphere: distant hills take on the sky's colour, the sun glows through the haze, low valley mist at dawn
+- [x] Sky: sunrise/sunset glow gathered around the sun, sun-lit clouds with glowing edges, a milky way, tinted stars, a softer moon halo
+- [x] Water: see-through shallows that bend what's beneath, sky reflections, sparkling sun and moon glints, waves that grow in the wind
+- [x] Wind: gusts roll across the meadows; trees and bushes now sway (trunks stay put) and glow when backlit
+- [x] Forests: soft shafts of morning and evening sun under the trees, pollen drifting around you in the woods
+- [x] Same performance as before (250-315 fps on the development PC)
+
+![Before and after](docs/screenshots/m14_before_after.png)
+
+| | |
+|---|---|
+| ![Dawn over Fernhollow](docs/screenshots/m14_dawn.png) | ![Evening at the lake](docs/screenshots/m14_lake_evening.png) |
+| ![Moonlit lake](docs/screenshots/m14_night.png) | ![Morning in the woods](docs/screenshots/m14_woods.png) |
+
+### ✅ Milestone 15 – Work & Play
+*Earning a living should be fun, not a grind.*
+- [x] Two crops: carrots (one night) and pumpkins (two nights), grown from seed packets bought at Mabel's
+- [x] Farmhouse kitchen with four recipes (carrot soup, apple crumble, fish supper, pumpkin pie): dishes sell for far more than their ingredients and make the best gifts
+- [x] Your stall: limited shelf space, prices locked when you stock it, and a different item in demand every day at double price
+- [x] Six business upgrades on the Town Board (kitchen, sign & awning, bigger stall, sprinklers, six more beds, postbag)
+- [x] Post rounds: a daily set of parcels for named residents (the cove pays extra)
+- [x] The Harvest Fair every seventh day: enter a pumpkin or a dish, judged at 4 PM against the locals; first prize unlocks the Prize Boater
+- [x] New odd jobs that need your crops and cooking; residents talk about your farm, stall and the fair
+- [x] 4 more secrets (73 total)
+
+| | |
+|---|---|
+| ![Ripe carrots and pumpkins at Hollow Farm](docs/screenshots/m15_farm.png) | ![The farmhouse stove](docs/screenshots/m15_kitchen.png) |
+
+### ✅ Milestone 16 – A Wider World
+*Somewhere worth coming back to, all year round.*
+- [x] Seasons: four 7-day seasons with seasonal leaves, grass and frost (blending over the last day), seasonal weather, crops with a best season, and a fair to close each one (Blossom, Midsummer, Harvest, Frost)
+- [x] The Fernhollow Museum (town project): your flowers, postcards, strange stones and fish catches on display, daily visitor donations, a bonus when a display is complete, history plaques and Juniper's paintings
+- [x] A new resident, **Theodora "Teddy" Vale**, the curator, and her storyline *Project Lantern*: why Fernhollow was really put on the council's list
+- [x] The Signal Hut: a 1977 council listening post with a radio mast, a survey map and a logbook to return
+- [x] Beryl's Garden: Gerald's late wife's walled garden, and his favour to find it
+- [x] One conversation now settles every quest waiting on that person
+- [x] 2 more secrets (75 total)
+
+![The four seasons](docs/screenshots/m16_seasons.png)
+
+| | |
+|---|---|
+| ![Inside the museum](docs/screenshots/m16_museum.png) | ![The Signal Hut](docs/screenshots/m16_signal_hut.png) |
+| ![Beryl's Garden](docs/screenshots/m16_garden.png) | ![Autumn at Hollow Farm](docs/screenshots/m16_autumn.png) |
+
 ---
 
 ## How the project is built
@@ -313,6 +438,12 @@ Written in **GDScript** with Godot 4.7, the Forward+ renderer and **Jolt** physi
 | `TimeManager` | The world clock: hours, days, when lights come on. Villager schedules run off it |
 | `DiscoveryManager` | Secrets found and places discovered |
 | `SoundBank` | Generates every sound effect from code |
+| `Story` | The main story, favours, odd jobs, town projects, town spirit, farm beds and your stall (all defined in `data/story/story.json`) |
+
+**Dialogue:** `DialogueBank` (`scripts/npc/dialogue_bank.gd`) picks lines from `data/dialogue/<villager>.json`
+by condition (`"if": "rain,friend,!done:lights"`), prefers more specific lines, fills in names and skips
+anything said recently. `_town.json` holds lines everyone shares and villager-to-villager chats. The world
+side of the story (the board, farm beds, your stall, project changes) is `scripts/story/revival_world.gd`.
 | `Music` | Composes gentle music as you play, from a few synthesised instruments; moods in its `MOODS` table |
 | `Weather` | Clear, cloudy, rain or fog, and how strongly; everything else reads it (sky, rain, villagers, animals, fish) |
 | `DevTools` | Testing helpers (screenshots, self-tests); does nothing during normal play |
@@ -415,6 +546,8 @@ assets/
   CREDITS.md             Credits for any third-party assets
 data/
   npcs/                  One file per villager
+  dialogue/              What each villager says, and when (plus _town.json for everyone)
+  story/story.json       Chapters, favours, odd jobs, town projects, town spirit stages
 docs/
   ROADMAP.md             Detailed milestone checklist
   DEVLOG.md              Development history, decisions and bugs fixed
@@ -434,6 +567,7 @@ scripts/
   npc/                   Villager body, brain, manager, places, talking
   exploration/           Collectibles, hidden places, small procedural finds, the mystery
   progress/              Homes and furniture placement
+  story/                 The world side of the story: town board, farm beds, your stall, projects, finale
   regions/               Brindle Cove and region streaming
   activities/            Bus, bicycle, stone skipping, bedroll
   wildlife/              Animals: species data, behaviour, interactions, spawning
@@ -448,12 +582,16 @@ scripts/
 
 ## Art, audio and assets
 
-- **Style:** stylised low-poly, flat-shaded, built from simple coloured shapes generated in code
-  (`scripts/world/mesh_kit.gd`). Change one colour in `assets/materials/` and every object using it updates.
+- **Style:** polished, stylised low-poly. The world is flat-shaded and built from coloured shapes in code
+  (`scripts/world/mesh_kit.gd`); characters (player and every villager) use the Quaternius CC0
+  *Ultimate Animated Character Pack* so they share proportions, materials and animations.
+- **Light:** `DayNightCycle` blends four moods (night, twilight, golden hour, day) by the sun's height and publishes
+  shader globals (`sky_top_color`, `sky_horizon_color`, `sun_light_dir`, `sun_light_color`, `daylight`, `wind_strength`,
+  declared in `project.godot`) that the sky, water, grass, foliage and light-shaft shaders in `assets/shaders/` all share.
 - **Sound:** every sound effect and ambient loop is generated from code (`SoundBank`).
-- **No third-party assets are used yet**, so there's nothing to license. When we add some, they'll be
-  CC0 / public domain (for example from Kenney or Quaternius) and listed in `assets/CREDITS.md`.
-  See `docs/ASSETS.md`.
+- **Third-party assets:** CC0 only, listed in `assets/CREDITS.md`. The art direction and the optional
+  download list (more bodies from the same character pack, so each villager gets their own outfit)
+  are in `docs/ASSETS.md`.
 
 ---
 
@@ -476,6 +614,13 @@ godot --path . -- --world --hour=21
 | `--npcday=24 --timescale=20` | Fast-forward a whole day and print what every villager does each hour |
 | `--talk=mabel` | Open a conversation with a villager |
 | `--event=festival,lost_dog` | Force today's town events (market, lost_dog, power_cut, festival, visitor) |
+| `--storytest` | Run the story test: chapters, favours, jobs, projects, farm beds, stall, dialogue, villager bodies, saving, the finale (`--ending=go` for the other ending) |
+| `--nohud` | Hide all on-screen UI (clean screenshots) |
+| `--noshafts` | Hide the forest light shafts (for comparisons) |
+| `--day=N` | Start on day N (and its season: 1-7 spring, 8-14 summer, 15-21 autumn, 22-28 winter) |
+| `--collectall` | Find every collectible (to see the museum full) |
+| `--farmdemo` | (With `--projects=all`) buy every upgrade and fill the beds with ripe crops |
+| `--projects=all` | Fund town projects straight away (or a list: `square,farm_repair`) for screenshots |
 | `--quit` | Exit when done |
 
 Every milestone is checked with the self-test, simulated villager days and screenshots before it's called done.
@@ -485,7 +630,9 @@ Every milestone is checked with the self-test, simulated villager days and scree
 ## Known issues
 
 - One save slot. Villagers go back to their normal routine when you load (they don't remember exactly where they were standing).
-- The new character bodies have no swimming or cycling animations of their own (they're posed from the walk and sit animations). Villagers still use the code-built bodies.
+- The character bodies have no swimming or cycling animations of their own (they're posed from the walk and sit animations).
+- Until the optional extra bodies are added, villagers share two body shapes (told apart by colours, hair and hats).
+- The square's spruce-up adds flower tubs that are placed a little loosely; the story's finale has no cutscene yet (it's told in text).
 - Villagers' steering is simple: in tight doorways they can still bump into each other.
 - Some one-off items can be lost for good (for example, thrown down the well). Food regrows and Mabel restocks.
 - Small gaps between the cave's boulders let daylight peek through.
@@ -495,6 +642,7 @@ Every milestone is checked with the self-test, simulated villager days and scree
 ## Credits and licence
 
 - Made with [Godot Engine](https://godotengine.org) (MIT licence).
-- All art, sound and code in this repository were made for this project. No third-party assets yet.
+- Character models: Quaternius, *Ultimate Animated Character Pack* (CC0). See `assets/CREDITS.md`.
+- Everything else (world art, sound, music, code, writing) was made for this project.
 - **Licence:** not chosen yet. Until one is added, all rights are reserved by the project owner.
   (If you want others to be able to reuse the code, MIT is a common choice. Add a `LICENSE` file.)

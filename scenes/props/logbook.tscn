@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/logbook.gd" id="s_log"]
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/cloth_green.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/paper.tres" id="m2"]
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.26, 0.06, 0.34)
+
+[sub_resource type="BoxMesh" id="cover"]
+material = ExtResource("m1")
+size = Vector3(0.26, 0.06, 0.34)
+
+[sub_resource type="BoxMesh" id="pages"]
+material = ExtResource("m2")
+size = Vector3(0.235, 0.045, 0.33)
+
+[node name="Logbook" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.5
+script = ExtResource("s_log")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Cover" type="MeshInstance3D" parent="."]
+mesh = SubResource("cover")
+
+[node name="Pages" type="MeshInstance3D" parent="."]
+position = Vector3(0.015, 0, 0)
+mesh = SubResource("pages")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Survey Logbook"
+hold_distance = 0.9
+impact_sound = "paper"
+item_id = "logbook"
+use_hint = "Read"

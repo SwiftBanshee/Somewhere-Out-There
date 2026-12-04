@@ -1,0 +1,95 @@
+{
+	"greet": [
+		{"t": "Lovely spring morning. Everything's trying its best.", "if": "spring,morning"},
+		{"t": "Hot one, isn't it? Even the ducks look tired.", "if": "summer,afternoon,clear"},
+		{"t": "Smell that? Leaves and woodsmoke. Best smell of the year.", "if": "autumn"},
+		{"t": "Brr! Frost on the fences this morning. Wrap up.", "if": "winter,morning"},
+		{"t": "Oh, hello. Mind the puddles.", "if": "rain"},
+		{"t": "Can barely see my own feet in this fog. Hello, whoever you are. Oh, it's you.", "if": "fog"},
+		{"t": "You're up late.", "if": "night"},
+		{"t": "Oh. You again. Hm.", "if": "cold"}
+	],
+	"farewell": [
+		{"t": "Mind how you go.", "if": ""},
+		{"t": "See you about.", "if": "friendly"},
+		{"t": "Get home before it chucks it down.", "if": "rain"},
+		{"t": "Don't go wandering up the hill in the dark.", "if": "night"},
+		{"t": "Hmph.", "if": "cold"}
+	],
+	"bark": [
+		{"t": "Good luck at the fair! Not too much luck. I've entered too.", "if": "event:fair"},
+		{"t": "Thanks for the post!", "if": "favoured,project:post_office"},
+		{"t": "Lovely bit of {weather} today.", "if": "clear,afternoon"},
+		{"t": "Hello again!", "if": "friendly"},
+		{"t": "Have you seen the square? Bunting! All year!", "if": "project:square"},
+		{"t": "The post office is OPEN. Open! I keep going in just to look.", "if": "project:post_office"},
+		{"t": "Thank you. For the town, I mean. Somebody had to say it.", "if": "stage3,friend"}
+	],
+	"news": [
+		{"t": "The museum's open! There's a woman called Teddy in there who knows EVERYTHING. It's unsettling.", "if": "project:museum"},
+		{"t": "Have you heard? The council knew about the lights since 1977. Teddy put the whole report in a glass case. Mabel cried. Hattie wrote a letter to the newspaper.", "if": "favour:lantern_files"},
+		{"t": "Gerald's been going out to some garden in the woods every morning with a flask. He comes back smiling. Nobody dares ask.", "if": "favour:secret_garden"},
+		{"t": "Leaves are turning on the hill. Juniper's run out of orange paint.", "if": "autumn"},
+		{"t": "Long days! Toby was awake for six whole hours yesterday. A record.", "if": "summer"},
+		{"t": "Harvest Fair today! Hattie's been polishing a marrow since dawn. Polishing it. With a cloth.", "if": "event:fair"},
+		{"t": "Your stall's the talk of the square. Mabel pretends not to mind. She minds a bit.", "if": "project:produce_stall"},
+		{"t": "Somebody's cooking at Hollow Farm again. You can smell it from the road. Pies, I think.", "if": "upgrade:kitchen"},
+		{"t": "Have you noticed? Folk are out more. Talking. Fernhollow's {stage}, Hattie says. She keeps a tally.", "if": "stage1"},
+		{"t": "Somebody said the council man drove through and actually stopped. STOPPED. Bought an apple.", "if": "done:decline"},
+		{"t": "The council's letter came. We're off their list! I've been grinning like a fool all week.", "if": "done:signs_of_life"},
+		{"t": "There was a light on the hill again last night. A big one. Juniper's beside herself.", "if": "secret:beacon,!done:return_address"},
+		{"t": "The radio at R.'s old cabin's been humming on its own. Juniper heard it from the road.", "if": "active:radio_sings"},
+		{"t": "I heard the whole sky came down to Lookout Hill. And you STAYED. Mabel's planning lanterns.", "if": "flag:ending_stay"},
+		{"t": "You went UP there. With THEM. And came back! You have to tell me everything. Not now. But one day.", "if": "flag:ending_go"}
+	],
+	"favour_yes": [
+		{"t": "Would you? Oh, you're a treasure."},
+		{"t": "Really? Thank you. Honestly. Thank you."},
+		{"t": "Right. Good. I owe you one. Possibly two."}
+	],
+	"opinion_fond": [
+		{"t": "{other}? One of the good ones. Don't tell them I said so, they'll be unbearable."},
+		{"t": "I'd do anything for {other}. Within reason. Within quite generous reason."},
+		{"t": "{other} makes this place feel like a place. You know?"}
+	],
+	"opinion_neutral": [
+		{"t": "{other}? We get on. Wave across the square, that sort of thing."},
+		{"t": "{other}'s alright. Keeps themselves to themselves. Mostly."},
+		{"t": "Can't say I know {other} that well. Small town, and somehow still."}
+	],
+	"opinion_cool": [
+		{"t": "{other}. Hm. We have... history. Let's leave it there."},
+		{"t": "I'm sure {other} is lovely to SOMEONE."},
+		{"t": "Don't get me started on {other}. No, really, don't, I'll be here all afternoon."}
+	],
+	"chat": [
+		{"a": "Leaves are coming down.", "b": "And I've only just swept the step.", "if": "autumn"},
+		{"a": "Cold enough for you?", "b": "My nose has filed a complaint.", "if": "winter"},
+		{"a": "Blossom's out on the old tree by the well.", "b": "Every year I forget it does that. Every year it surprises me.", "if": "spring"},
+		{"a": "Been to the museum yet?", "b": "Three times. I keep finding new things. Mostly my own postcards.", "if": "project:museum"},
+		{"a": "Rain again.", "b": "Good for the gardens. Bad for my knees.", "if": "rain"},
+		{"a": "Can you see the hill?", "b": "I can barely see you.", "if": "fog"},
+		{"a": "Have you met the newcomer properly yet?", "b": "They've got R.'s farm, you know. R. picked them, apparently.", "if": "done:arrival"},
+		{"a": "Did you see the council notice?", "b": "Managed decline. I'll manage THEIR decline.", "if": "active:decline"},
+		{"a": "The square looks a picture now.", "b": "I sat by the fountain for an hour yesterday. Just because I could.", "if": "project:square"},
+		{"a": "Did you get your post today?", "b": "Through the actual post office! Like a real town!", "if": "project:post_office"},
+		{"a": "Have you been to the newcomer's stall?", "b": "Bought six carrots. Didn't need six carrots. Couldn't help it.", "if": "project:produce_stall"},
+		{"a": "Hollow Farm's got smoke from the chimney again.", "b": "First time since Harrow left. Made me well up, that did.", "if": "project:farm_repair"},
+		{"a": "Fernhollow's off the council's list!", "b": "I KNOW. I've told everyone twice.", "if": "done:signs_of_life"},
+		{"a": "Did you hear the radio up at the cabin?", "b": "Singing, they said. A radio! Singing!", "if": "active:radio_sings"},
+		{"a": "Do you think about that night on the hill?", "b": "Every time I look up.", "if": "flag:ending"},
+		{"a": "Bit chilly tonight.", "b": "Lights are on in every window, though. Remember when they weren't?", "if": "night,stage2"},
+		{"a": "{other}, you're in my spot.", "b": "It's a bench, not a mortgage.", "tone": "rival"},
+		{"a": "Still not talking to me?", "b": "I'm talking to you right now, aren't I. Unfortunately.", "tone": "rival"},
+		{"a": "Lovely to see you, {other}.", "b": "And you. Always.", "if": "", "who": "hattie,otis"},
+		{"a": "Did you feed Biscuit?", "b": "Twice. He told me you hadn't. He lies, that dog.", "who": "hattie,otis"},
+		{"a": "Norman's back in the flowerbed.", "b": "That gnome gets more visitors than I do.", "who": "gerald,mabel"},
+		{"a": "Catch anything this morning, Gerald?", "b": "A cold. And some weed. Lovely morning.", "who": "gerald,mabel", "if": "morning"},
+		{"a": "Juniper, have you slept?", "b": "Sleep is for people who aren't waiting for the sky to do something.", "who": "juniper,mabel"},
+		{"a": "You'll fall in that lake one day, Toby.", "b": "I've fallen in it four times. It's quite nice.", "who": "toby,hattie"},
+		{"a": "Back in my day the post came on TIME, Otis.", "b": "Back in your day there was a road that didn't flood, Gerald.", "who": "gerald,otis"},
+		{"a": "Gulls had another go at the nets.", "b": "Gulls are just pigeons with ambition.", "who": "ada,nell"},
+		{"a": "Did you see the beam last night, Wendell?", "b": "I see it every night. I MAKE it. ...It tilted, though. It tilted up.", "who": "ada,wendell", "if": "secret:beacon"},
+		{"a": "Any letters, Wendell?", "b": "Forty. FORTY. I'm rationing them. One a day.", "who": "nell,wendell", "if": "done:letters"}
+	]
+}

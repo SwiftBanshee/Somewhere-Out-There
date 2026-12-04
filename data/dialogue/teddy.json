@@ -1,0 +1,48 @@
+{
+	"greet": [
+		{"t": "Good morning. You're early. I approve.", "if": "morning"},
+		{"t": "Ah. My most generous donor. Mind the postcards, they're arranged by emotional weight.", "if": "friendly"},
+		{"t": "You again. Good. I've a question about a stone you brought in. Several, actually.", "if": "friend"},
+		{"t": "Hello, my dear. Sit, if you like. The chairs are exhibits but I'll allow it.", "if": "close"},
+		{"t": "There you are. I've been reading my own handwriting from 1977. It's very earnest.", "if": "favour:lantern_files"},
+		{"t": "Rain's good for museums. People come in to drip on things.", "if": "rain"}
+	],
+	"mood": [
+		{"t": "Busy. Cataloguing. Did you know Fernhollow has had four separate Great Floods? None of them more than ankle deep.", "if": "doing:work"},
+		{"t": "Well enough. Older than the building, younger than the hills.", "if": ""},
+		{"t": "Lighter than I've felt in years, if you want honesty. You usually do.", "if": "favour:lantern_files"},
+		{"t": "Cold. Archivists are always cold. It's the job.", "if": "winter"}
+	],
+	"about": [
+		{"t": "Forty years in archives. Cardboard boxes, mostly. I know where everything is and why it was put there. That's not always comfortable knowledge.", "if": ""},
+		{"t": "I was here before, you know. Long ago. I was twenty-two and I thought maps were the truth. They're not. They're just what somebody decided to draw.", "if": "friendly"},
+		{"t": "Every town I've worked in, I've seen the same thing: a place doesn't die, it's allowed to. Somebody signs a form. I've signed some of those forms.", "if": "friend"},
+		{"t": "When the museum letter came - your project - I read it eleven times. Eleven. Like the lights. I took it as a sign. I'm not a person who takes signs.", "if": "close"}
+	],
+	"news": [
+		{"t": "The museum had thirty visitors last week. Mostly the same nine people. Gerald came four times. He stands by the flowers.", "if": ""},
+		{"t": "Somebody donated a jar of Hattie's chutney to the collection. I've accessioned it. Exhibit 211: Chutney (Contested).", "if": ""},
+		{"t": "Look for a mast on the south-west hill, if you're curious. Some of us were listening to the sky long before Juniper.", "if": "!secret:signal_hut"}
+	],
+	"bark": [
+		{"t": "Please don't lick the exhibits.", "if": "doing:work"},
+		{"t": "Ah. Hello.", "if": ""},
+		{"t": "More stones for me? Splendid.", "if": "friendly"}
+	],
+	"ask": [{"t": "A moment of your time? I have something to confess, and I'd rather confess it to you than to a plaque."}],
+	"farewell": [
+		{"t": "Good day. Close the door gently, it's original.", "if": ""},
+		{"t": "Do come back. The museum is better with you in it. Don't tell anyone I said so.", "if": "friend"}
+	],
+	"opinions": {
+		"juniper": [{"t": "Juniper was right about everything, for forty years, and nobody listened. I'd like to make that up to her. I'm not sure how. Perhaps a very long apology with footnotes."}],
+		"mabel": [{"t": "Mabel brought me a casserole on my first night and stayed four hours. I know everyone's business now. I didn't ask to."}],
+		"gerald": [{"t": "Gerald visits the flower display and says nothing for twenty minutes. Then he says 'very nice' and leaves. It's the best review I've ever had."}],
+		"hattie": [{"t": "Hattie has asked me to put her tally on display. The seed packet. I've said yes. It's the most honest document in this building."}],
+		"otis": [{"t": "Otis delivers my post with tremendous ceremony. Most of it is from the council. I enjoy returning it unopened."}],
+		"toby": [{"t": "The young man from the campsite fell asleep in the reading corner. I've labelled him. 'Exhibit: Contentment, c. now.'"}],
+		"ada": [{"t": "Captain Marsh's harbour book is a better archive than most I've worked in. Pencil, salt-stained, entirely accurate. I'm jealous."}],
+		"nell": [{"t": "Nell wants the Glimmerfin on display. I've explained that it would need to be dead. She's thinking about it."}],
+		"wendell": [{"t": "His grandmother's lamp. I read the 1958 file on it. The council's engineer wrote one word in the margin: 'Beautiful.' Then he resigned."}]
+	}
+}

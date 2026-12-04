@@ -10,6 +10,7 @@ extends Node3D
 
 const HOMES := {
 	"cabin": {"name": "R.'s Cabin", "path": "Locations/ForestCabin"},
+	"farm": {"name": "Hollow Farm", "path": "Locations/HollowFarm/Farmhouse"},
 	"corner_house": {"name": "The Corner House", "path": "Locations/Fernhollow/HouseForSale", "price": 150,
 		"blurb": "Two rooms (one room). Cosy (small). Full of character (creaks). In the middle of Fernhollow.",
 		"title": "home, sweet (small, creaky) home", "deed": "Dresser/DrawerTop/Contents/Deed/Readable", "secret": "homeowner"},
@@ -90,6 +91,8 @@ func claim(home_id: String) -> void:
 	Progress.changed.emit()
 	if home_id == "cabin":
 		EventBus.notify.emit("R.'s cabin is yours now. Make yourself at home: open your bag (I) to arrange furniture here.")
+	elif home_id == "farm":
+		EventBus.notify.emit("Hollow Farm is yours. It's a wreck. The Town Board in the square takes funding for repairs.")
 
 
 func buy_house(home_id := "corner_house") -> bool:

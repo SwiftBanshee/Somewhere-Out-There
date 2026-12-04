@@ -63,6 +63,7 @@ const DEEDS := {
 	"power": {"tone": 1.0, "text": "the newcomer got the lights back on during the power cut!", "public": true},
 	"house": {"tone": 0.9, "text": "the newcomer bought the corner house! They're staying!", "public": true},
 	"adopt": {"tone": 0.8, "text": "the newcomer took in %s. That stray finally has a home!", "public": true},
+	"project": {"tone": 1.0, "text": "the newcomer paid for '%s' out of their own pocket!", "public": true},
 }
 
 var _terrain: Terrain
@@ -333,6 +334,10 @@ func find_chat_partner(npc: NPC) -> NPC:
 
 func pick_chat_pair(a: NPC, b: NPC) -> Array:
 	var rel := get_rel(a, b)
+	if randf() < 0.65:
+		var authored := DialogueBank.chat_pair(a, b, rel)  # data/dialogue/_town.json: weather, story, each other
+		if not authored.is_empty():
+			return authored
 	if rel > 0.75 and randf() < 0.6:
 		return CHAT_LOVE[randi() % CHAT_LOVE.size()]
 	if rel < -0.1:

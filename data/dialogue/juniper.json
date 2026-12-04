@@ -1,0 +1,50 @@
+{
+	"greet": [
+		{"t": "Oh! Sorry. I was looking up. I'm always looking up. Hello.", "if": ""},
+		{"t": "You're awake too. Good. The best colours are after midnight.", "if": "night"},
+		{"t": "Fog. Ugh. The sky's hiding. I hate it when it hides.", "if": "fog"},
+		{"t": "Morning? Is it? I haven't slept. Have you seen this blue? LOOK at this blue.", "if": "morning"},
+		{"t": "You. You saw the beam. You MADE the beam. I need to paint you. Hold still. No, keep walking, I'll paint from memory.", "if": "secret:beacon,!friend"},
+		{"t": "There you are. I saved you some of the good coffee. It's cold now. It's still good.", "if": "friend"}
+	],
+	"mood": [
+		{"t": "Restless. Something's going to happen. I can feel it in my teeth.", "if": "!secret:beacon"},
+		{"t": "VINDICATED. Do you know how long I've waited to be vindicated? I'm painting it. I'm calling it 'Told You So'.", "if": "secret:beacon"},
+		{"t": "Waiting. Watching. There's a particular kind of dark just before they come.", "if": "doing:stargaze"},
+		{"t": "Happy, which is new. I keep getting letters. I keep reading them twice.", "if": "done:letters"},
+		{"t": "Strange. Like the night before a long trip. Can you hear the radio humming? From the forest?", "if": "active:radio_sings"}
+	],
+	"about": [
+		{"t": "I came here to paint the hills. Then I saw the lights over Lookout Hill, and now I mostly paint those. Nobody buys them. That's fine. They're not for selling. They're evidence.", "if": ""},
+		{"t": "R. was my friend. The only one who never laughed. We'd sit on the hill with a flask and count lights like other people count sheep. Some nights there were eleven.", "if": "friendly"},
+		{"t": "I was going to leave, you know. The week R. vanished. Bag packed. I couldn't do it. If R. came back and nobody was watching... I couldn't do it.", "if": "friend"},
+		{"t": "I'm afraid of what happens if they never come back. More afraid of what happens if they do and I'm too scared to go. Don't tell anyone. They think I'm the brave one.", "if": "close"},
+		{"t": "R. asked you. Not me. I've thought about it a lot. I think R. was right. I'd have gone. You'll do the right thing, whatever it is. I trust that more than I trust the sky.", "if": "close,active:radio_sings"}
+	],
+	"news": [
+		{"t": "The lights were low last night. Lower than I've ever seen. Eleven of them, then twelve. Then one very bright one, right over the stones.", "if": "secret:beacon"},
+		{"t": "R. kept everything. Notes, charts, a radio that picks up things it shouldn't. If you want to understand, start at the cabin.", "if": "!secret:fragment"},
+		{"t": "There's a stranger on the hill some nights. Long coat. I said hello. They said 'not yet'. Then they were gone.", "if": "secret:beacon"},
+		{"t": "I've been painting the square at night, with the string lights. It's the first thing I've painted in years that isn't the sky.", "if": "project:square"}
+	],
+	"bark": [
+		{"t": "Look up. No, UP.", "if": "night"},
+		{"t": "Have you got any blue? No? Never mind.", "if": "!night"},
+		{"t": "Hello, fellow believer!", "if": "secret:beacon,friendly"}
+	],
+	"ask": [{"t": "Hey. Hey! Come here. I need to ask you something and I need you not to laugh."}],
+	"farewell": [
+		{"t": "Keep looking up.", "if": ""},
+		{"t": "If you see eleven lights, come and get me. Twelve, RUN and get me.", "if": "secret:beacon"}
+	],
+	"opinions": {
+		"wendell": [{"t": "Wendell? He writes about the sky like it's someone he's been in love with for years. I... might keep his letters under my pillow. Don't you dare.", "if": "done:letters"}, {"t": "The lighthouse keeper? His lamp turns UP, did you know? Up! I've never met him. I'd like to."}],
+		"mabel": [{"t": "Mabel leaves sandwiches on my doorstep. Never knocks. I pretend I don't know it's her. She pretends she doesn't know I know."}],
+		"gerald": [{"t": "Gerald bought one of my paintings. He thinks I don't know. He paid in exact change, in an envelope marked 'anonymous'. In his handwriting."}],
+		"hattie": [{"t": "Hattie thinks I'll starve. She might be right. She's usually right. It's exhausting."}],
+		"otis": [{"t": "Otis is a lovely man who has, it turns out, been sitting on my post for a YEAR.", "if": "done:letters"}, {"t": "Otis waves at me every single morning like I've just come home from war. It's the nicest thing."}],
+		"toby": [{"t": "Toby saw the lights too, once. He says he was dreaming. He wasn't dreaming. He wrote it in his logbook."}],
+		"ada": [{"t": "Captain Ada told me sailors used to steer by lights that weren't stars. She said it like a warning. I took it like a promise."}],
+		"nell": [{"t": "Nell's gran had a glowing fish. Everybody laughs. I don't. Nothing that glows should be laughed at."}]
+	}
+}

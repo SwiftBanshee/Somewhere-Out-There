@@ -78,6 +78,12 @@ const SECRETS := {
 	"sea_views": {"title": "Sea Views", "hint": "There's a cottage for sale by the sea."},
 	"rainy_day": {"title": "Rainy Day Person", "hint": "Everyone goes indoors when it rains. Not everyone has to."},
 	"frog_weather": {"title": "Frog Weather", "hint": "Some creatures only come out by day when the weather turns."},
+	"green_thumb": {"title": "Green Thumb", "hint": "Some things take more than one night to grow."},
+	"home_cooking": {"title": "Home Cooking", "hint": "A campfire is fine. A kitchen is better."},
+	"postie": {"title": "Neither Rain Nor Sleet", "hint": "Otis could use a hand with the round, once the post office is open again."},
+	"harvest_fair": {"title": "Best in Show", "hint": "Every seventh day, the town judges what it's grown."},
+	"signal_hut": {"title": "Static on the Line", "hint": "Somebody was listening to the lights long before Juniper. Look for a mast on a hill."},
+	"beryls_garden": {"title": "Something to Be Bad At", "hint": "Gerald's gnome came from somewhere. So did Gerald's love of being bad at things."},
 }
 
 ## Collectible sets: set id -> {title, secret, items: {item id: name}}.

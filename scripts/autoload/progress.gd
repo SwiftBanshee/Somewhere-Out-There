@@ -27,6 +27,25 @@ const ITEMS := {
 	"bucket_water": {"scene": "res://scenes/props/bucket.tscn", "name": "Bucket of Water", "show": "Water", "sell": 0},
 	"flat_stone": {"scene": "res://scenes/props/flat_stone.tscn", "sell": 0},
 	"bedroll": {"scene": "res://scenes/props/bedroll.tscn", "sell": 4, "buy": 15, "vendor": "nell"},
+	# Farming (Milestone 15): seeds from Mabel, crops from your farm beds.
+	"seeds_carrot": {"scene": "res://scenes/props/seed_packet.tscn", "name": "Carrot Seeds", "tint": Color(0.95, 0.55, 0.15), "sell": 0, "buy": 1},
+	"seeds_pumpkin": {"scene": "res://scenes/props/seed_packet.tscn", "name": "Pumpkin Seeds", "tint": Color(0.35, 0.6, 0.25), "sell": 0, "buy": 5},
+	"pumpkin": {"scene": "res://scenes/props/crop_pumpkin.tscn", "sell": 9},
+	"parcel": {"scene": "res://scenes/props/parcel.tscn", "sell": 0},
+	"logbook": {"scene": "res://scenes/props/logbook.tscn", "sell": 0},
+	# Home cooking (made in the farmhouse kitchen, see RECIPES).
+	"carrot_soup": {"scene": "res://scenes/props/dish.tscn", "name": "Carrot Soup", "tint": Color(0.95, 0.5, 0.15), "sell": 9, "cooked": true},
+	"fish_supper": {"scene": "res://scenes/props/dish.tscn", "name": "Fish Supper", "tint": Color(0.88, 0.75, 0.45), "sell": 17, "cooked": true},
+	"apple_crumble": {"scene": "res://scenes/props/dish.tscn", "name": "Apple Crumble", "tint": Color(0.72, 0.48, 0.28), "sell": 12, "cooked": true},
+	"pumpkin_pie": {"scene": "res://scenes/props/dish.tscn", "name": "Pumpkin Pie", "tint": Color(0.86, 0.46, 0.14), "sell": 22, "cooked": true},
+}
+
+## Farmhouse kitchen recipes: dish -> ingredients {item id: how many}.
+const RECIPES := {
+	"carrot_soup": {"carrot": 2},
+	"apple_crumble": {"apple": 2, "bread": 1},
+	"fish_supper": {"fish": 1, "carrot": 1},
+	"pumpkin_pie": {"pumpkin": 1, "apple": 1},
 }
 
 ## Every fish you can catch. water: lake or sea. value: what it sells for.
@@ -68,6 +87,7 @@ const HATS := {
 	"top_hat": {"name": "Top Hat", "price": 35},
 	"flower_crown": {"name": "Flower Crown", "price": 0, "reward": "florist"},
 	"star_hat": {"name": "Starry Wizard Hat", "price": 0, "reward": "landing"},
+	"rosette": {"name": "Prize Boater", "price": 0, "reward": "harvest_fair"},
 	"sou_wester": {"name": "Sou'wester", "price": 18, "vendor": "nell"},
 }
 
@@ -231,6 +251,45 @@ func put_in_bag(c: Carryable) -> bool:
 func add_to_bag(item_id: String, item_name := "") -> void:
 	bag.append({"id": item_id, "name": item_name if item_name != "" else item_display_name(item_id)})
 	changed.emit()
+
+
+## How many of an item are in the bag.
+func bag_count(item_id: String) -> int:
+	return bag.filter(func(e: Dictionary) -> bool: return e["id"] == item_id).size()
+
+
+## Take `n` of an item out of the bag (returns false, and takes nothing, if there aren't enough).
+func take_from_bag(item_id: String, n := 1) -> bool:
+	if bag_count(item_id) < n:
+		return false
+	for k in n:
+		for i in bag.size():
+			if bag[i]["id"] == item_id:
+				bag.remove_at(i)
+				break
+	changed.emit()
+	return true
+
+
+func can_cook(dish: String) -> bool:
+	var need: Dictionary = RECIPES[dish]
+	for ing in need:
+		if bag_count(ing) < int(need[ing]):
+			return false
+	return true
+
+
+## Cook a dish from what's in the bag. The dish goes into the bag.
+func cook(dish: String) -> bool:
+	if not can_cook(dish):
+		return false
+	var need: Dictionary = RECIPES[dish]
+	for ing in need:
+		take_from_bag(ing, int(need[ing]))
+	add_to_bag(dish)
+	add_xp("cooking", 4)
+	DiscoveryManager.find_secret("home_cooking")
+	return true
 
 
 func remove_from_bag(index: int) -> Dictionary:
@@ -408,6 +467,14 @@ func _hat_mesh(id: String) -> ArrayMesh:
 			var y := Color(0.95, 0.78, 0.15)
 			kit.cylinder(Vector3(0, -0.04, 0), 0.24, 0.2, 0.18, 10, y)
 			kit.cylinder(Vector3(0, -0.06, 0.06), 0.36, 0.36, 0.02, 12, y, Basis(Vector3.RIGHT, -0.25))
+		"rosette":
+			# A straw boater with a big blue prize rosette pinned to the front.
+			var straw := Color(0.9, 0.78, 0.48)
+			kit.cylinder(Vector3(0, -0.06, 0), 0.34, 0.34, 0.02, 14, straw)
+			kit.cylinder(Vector3(0, -0.05, 0), 0.21, 0.21, 0.12, 12, straw)
+			kit.cylinder(Vector3(0, 0.0, 0), 0.215, 0.215, 0.035, 12, Color(0.2, 0.35, 0.75))
+			kit.cylinder(Vector3(0, 0.0, -0.22), 0.07, 0.07, 0.02, 10, Color(0.2, 0.35, 0.8), Basis(Vector3.RIGHT, PI * 0.5))
+			kit.cylinder(Vector3(0, 0.0, -0.235), 0.035, 0.035, 0.02, 8, Color(1, 0.85, 0.3), Basis(Vector3.RIGHT, PI * 0.5))
 		"star_hat":
 			var n := Color(0.2, 0.22, 0.5)
 			kit.cylinder(Vector3(0, -0.06, 0), 0.36, 0.36, 0.02, 12, n)

@@ -1,0 +1,47 @@
+{
+	"greet": [
+		{"t": "Heyyy. You caught me between naps. Rare window. Treasure it.", "if": ""},
+		{"t": "Morning. Is it morning? Tent's very dark. I've been up since... I've been up.", "if": "morning"},
+		{"t": "Rain on canvas is the best sound in the world. Change my mind. You can't. Hi.", "if": "rain"},
+		{"t": "Night owl, eh? Me too. Well. Night sleeper. Day sleeper. Owl adjacent.", "if": "night"},
+		{"t": "My friend! My boot-finding friend!", "if": "favour:lost_sole"},
+		{"t": "Hey, legend. Sit. Campfire's lit. Ish.", "if": "friend"}
+	],
+	"mood": [
+		{"t": "Horizontal. Spiritually and physically.", "if": ""},
+		{"t": "One boot down. Living my truth.", "if": "active:lost_sole"},
+		{"t": "Honestly? Pretty great. Town's getting busy. I don't LIKE busy. But I like watching busy from a bench.", "if": "stage2"},
+		{"t": "Damp. Happy. Damp-happy.", "if": "rain"}
+	],
+	"about": [
+		{"t": "Came for a weekend camping trip. That was three years ago. Never left. Why would I? Free lake, free stars, and nobody minds if I nap on their bench.", "if": ""},
+		{"t": "I used to work in an office. Twelfth floor. You could see the whole city and none of the sky. Came out here and saw the sky and just... sat down. Haven't really got up.", "if": "friendly"},
+		{"t": "I wrote the campsite logbook. Most of it's naps. But there's a page... I saw them, once. The lights. Wrote it down, then told everyone I was dreaming. Easier.", "if": "friend"},
+		{"t": "You know what I like about you? You came here on purpose. I came here by accident and stayed out of laziness. You came here to DO something. Makes me want to do something. Not today. But something.", "if": "close"}
+	],
+	"news": [
+		{"t": "Something nicks stuff from the campsite at night. Little red thief. Took my spoon. I've made peace with it.", "if": ""},
+		{"t": "There's an owl on the dead tree by the campsite. We have staring contests. He's undefeated.", "if": ""},
+		{"t": "Scruff's been hanging round the fire. Proper scruffy dog. Likes cooked fish. Don't we all.", "if": "!secret:forever_home"}
+	],
+	"bark": [
+		{"t": "Zzz... huh? Oh. Hey.", "if": "doing:sit"},
+		{"t": "Nice day for doing nothing. Every day is, really.", "if": "clear"},
+		{"t": "Yo.", "if": ""}
+	],
+	"ask": [{"t": "Psst. Hey. Weird question incoming. Brace."}],
+	"farewell": [
+		{"t": "Later. Or sooner. I'll be here.", "if": ""},
+		{"t": "Don't do anything I wouldn't do. Which is most things.", "if": "friendly"}
+	],
+	"opinions": {
+		"mabel": [{"t": "Mabel's basically my mum now. She doesn't know. She sort of knows. She charges me for beans like a mum would. Which is to say, not really."}],
+		"gerald": [{"t": "Gerald lent me a fishing rod. I lent it to the lake. He's still upset."}],
+		"hattie": [{"t": "Hattie gave me a carrot once and said 'Do SOMETHING with your life'. I ate the carrot. That was something."}],
+		"otis": [{"t": "Otis brings me catalogues for tents. I've got a tent. I think he just wants to come and say hi. Nice guy."}],
+		"juniper": [{"t": "Juniper's the realest person here. Kind of scary. Kind of great. Mostly scary."}],
+		"ada": [{"t": "Ada told me to 'get a job or get a boat'. I'm thinking about the boat."}],
+		"nell": [{"t": "Nell does a fish finger sandwich that changed my life. I'd walk the pass for it. I HAVE walked the pass for it."}],
+		"wendell": [{"t": "Lighthouse guy? Never met him. Sounds like a night person. Respect."}]
+	}
+}

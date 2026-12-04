@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/orange.tres" id="m1"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/paper.tres" id="m2"]
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.14, 0.2, 0.04)
+
+[sub_resource type="BoxMesh" id="packet"]
+material = ExtResource("m1")
+size = Vector3(0.14, 0.2, 0.03)
+
+[sub_resource type="BoxMesh" id="label"]
+material = ExtResource("m2")
+size = Vector3(0.1, 0.08, 0.035)
+
+[node name="SeedPacket" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.1
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Packet" type="MeshInstance3D" parent="."]
+mesh = SubResource("packet")
+
+[node name="Label" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.03, 0)
+mesh = SubResource("label")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Carrot Seeds"
+hold_distance = 0.8
+impact_sound = "paper"
+item_id = "seeds_carrot"

@@ -75,6 +75,34 @@ func on_world_ready(world: Node) -> void:
 		return
 	var player: Player = world.get_node("Player")
 	var terrain: Terrain = world.get_node("Terrain")
+	if args.has("day"):  # jump to a day (and its season): --day=17 is autumn
+		TimeManager.day = int(args["day"])
+	if args.has("nohud"):  # clean screenshots: hide every on-screen UI layer
+		for c in world.get_children():
+			if c is CanvasLayer:
+				(c as CanvasLayer).visible = false
+	if args.has("projects"):  # --projects=all or --projects=square,farm_repair (for screenshots)
+		var want := String(args["projects"])
+		Progress.add_coins(5000)
+		Story.state["arrival"] = {"step": 9, "count": 0, "done": true}
+		Story.revival = 30
+		for pid in Story.defs["projects"]:
+			if want == "all" or want.split(",").has(pid):
+				Story.fund(pid)
+	if args.has("collectall"):  # every collectible found, Project Lantern donated (museum screenshots)
+		Story.flags["lantern_exhibit"] = true
+		for set_id in DiscoveryManager.COLLECTIONS:
+			for item_id in DiscoveryManager.COLLECTIONS[set_id]["items"]:
+				DiscoveryManager.collect(set_id, item_id)
+	if args.has("farmdemo"):  # all upgrades, beds full of ripe carrots and pumpkins (for screenshots)
+		for uid in Story.defs["upgrades"]:
+			Story.buy_upgrade(uid)
+		for i in Story.plot_count():
+			Story.plant(i, "pumpkin" if i % 2 == 0 else "carrot")
+			Story.plots[i]["planted"] = 0  # long enough ago to be ripe
+		Story.changed.emit()
+		for it in ["carrot", "carrot", "apple", "apple", "bread", "fish", "pumpkin"]:
+			Progress.add_to_bag(it)
 	if args.has("hour"):
 		TimeManager.minutes = float(args["hour"]) * 60.0
 		TimeManager.advance(0.0)
@@ -129,6 +157,8 @@ func on_world_ready(world: Node) -> void:
 		pt.bike().mount(player)
 	if args.has("selftest"):
 		await _selftest(world, player)
+	if args.has("storytest"):
+		await _story_test(world, player)
 	if args.has("savecheck"):
 		_save_check(world, player)
 	if args.has("bench"):
@@ -158,6 +188,213 @@ func on_world_ready(world: Node) -> void:
 		print("DevTools: saved screenshot ", args["shot"])
 	if args.has("quit"):
 		get_tree().quit()
+
+
+## Milestones 11-13: the story, favours, jobs, projects, farm, stall, dialogue,
+## villager bodies, saving, and both endings.
+func _story_test(world: Node, player: Player) -> void:
+	var manager := world.get_node("NPCManager") as NPCManager
+	while not manager.ready_done:
+		await get_tree().process_frame
+	var result := {"ok": true}  # lambdas capture by value, so keep the flag in a dictionary
+	var check := func(label: String, cond: bool) -> void:
+		print("STORYTEST: %s %s" % ["ok  " if cond else "FAIL", label])
+		if not cond:
+			result["ok"] = false
+	check.call("data loaded (%d quests, %d favours, %d jobs, %d projects)" % [Story.defs["quests"].size(), Story.defs["favours"].size(), Story.defs["jobs"].size(), Story.defs["projects"].size()], Story.defs["quests"].size() >= 6)
+	check.call("chapter 1 started by itself", Story.is_active("arrival"))
+	DiscoveryManager.discover_location("fernhollow", "Fernhollow")
+	check.call("walked into town -> step 2 (talk to Mabel)", Story.current_step("arrival").get("goal", "") == "talk:mabel")
+	check.call("Mabel has a '!' for you", Story.has_news_for(world.get_node("Villagers/Mabel") as NPC))
+	check.call("Mabel's story line", Story.talk_line("mabel").begins_with("A deed?"))
+	DiscoveryManager.discover_location("farm", "Hollow Farm")
+	var ledger := world.get_node("Locations/HollowFarm/Farmhouse/FarmLedger/Readable") as Readable
+	ledger.interact(player)
+	EventBus.input_locked = false
+	check.call("ledger read -> chapter 1 done, farm owned", Story.is_done("arrival") and Progress.owns("farm"))
+	check.call("chapter 2 + 3 started", Story.is_active("decline") and Story.is_active("lights"))
+	var board := world.get_node("BoardUI")
+	board.call("open")
+	board.call("close_window")
+	check.call("council notice read -> talk to Otis", Story.current_step("decline").get("goal", "") == "talk:otis")
+	Story.talk_line("otis")
+	var gerald := world.get_node("Villagers/Gerald") as NPC
+	gerald.memory["met"] = true
+	check.call("Gerald offers a favour", Story.available_favours(gerald).has("gnome"))
+	for f in ["gnome", "stall_stock", "lost_sole"]:
+		Story.accept_favour(f)
+	Story.on_give("gerald", "gnome")
+	for i in 3:
+		Story.on_give("hattie", "carrot")
+	check.call("Hattie counts carrots (wants more after 3? %s)" % Story.wants("hattie", "carrot"), not Story.wants("hattie", "carrot"))
+	Story.on_give("toby", "boot")
+	check.call("three favours done (%d), town spirit %d -> %s" % [Story.favours_done(), Story.revival, Story.stage_name()], Story.favours_done() == 3 and Story.stage() >= 1)
+	check.call("chapter 2 done -> chapter 4 started", Story.is_done("decline") and Story.is_active("signs_of_life"))
+	Progress.add_coins(1000)
+	for pid in ["farm_repair", "square", "farm_fields", "produce_stall", "post_office"]:
+		check.call("fund " + pid, Story.fund(pid))
+	await get_tree().process_frame
+	var farmhouse := world.get_node("Locations/HollowFarm/Farmhouse") as Building
+	check.call("farmhouse repaired, has a bed", not farmhouse.abandoned and farmhouse.get_node_or_null("YourBed") != null)
+	var po := world.get_node("Locations/Fernhollow/PostOffice") as Building
+	check.call("post office unlocked 9-5", po.get_door() != null and not po.get_door().locked)
+	check.call("chapter 4 at 'tell Mabel' (stage %s)" % Story.stage_name(), Story.current_step("signs_of_life").get("goal", "") == "talk:mabel")
+	Story.talk_line("mabel")
+	check.call("chapter 4 done, cap reward", Story.is_done("signs_of_life") and Progress.hats.has("cap"))
+	# Farm beds and the stall.
+	var revival := world.get_node("Revival")
+	revival.call("_use_plot", 0, player)
+	check.call("planted bed 0", Story.plot_state(0) == "growing")
+	TimeManager.advance(TimeManager.MINUTES_PER_DAY)
+	check.call("next day: ready", Story.plot_state(0) == "ready")
+	var before := Progress.bag.filter(func(it: Dictionary) -> bool: return it["id"] == "carrot").size()
+	revival.call("_use_plot", 0, player)
+	var after := Progress.bag.filter(func(it: Dictionary) -> bool: return it["id"] == "carrot").size()
+	check.call("harvested %d carrots" % (after - before), after - before >= 3)
+	revival.call("_use_stall")
+	check.call("stall stocked (%d)" % (Story.stall["stock"] as Array).size(), (Story.stall["stock"] as Array).size() >= 3)
+	TimeManager.advance(TimeManager.MINUTES_PER_DAY)
+	var takings := int(Story.stall["takings"])
+	var coins := Progress.coins
+	revival.call("_use_stall")
+	check.call("overnight takings %d collected" % takings, takings > 0 and Progress.coins == coins + takings)
+	# Odd jobs.
+	var offers := Story.todays_jobs()
+	check.call("3 odd jobs today %s" % [offers], offers.size() == 3)
+	var job := String(offers[0])
+	Story.take_job(job)
+	var goal := String(Story._job(job)["goal"]).split(":")
+	coins = Progress.coins
+	for i in (int(goal[3]) if goal.size() > 3 else 1):
+		Story.on_give(goal[1], goal[2])
+	check.call("job '%s' paid %d" % [job, Progress.coins - coins], Progress.coins > coins and (Story.jobs["done"] as Array).has(job))
+	# Milestone 15: upgrades, crops, cooking, post rounds, the Harvest Fair.
+	Progress.add_coins(1000)
+	for uid in ["kitchen", "sprinklers", "more_beds", "stall_sign", "stall_big", "parcel_bag"]:
+		check.call("upgrade " + uid, Story.buy_upgrade(uid))
+	await get_tree().process_frame
+	check.call("12 beds, bed 7 visible", Story.plot_count() == 12 and (revival.get_node("FarmBed7") as Node3D).visible)
+	check.call("stove in the farmhouse", world.get_node_or_null("Locations/HollowFarm/Farmhouse/Stove") != null)
+	Progress.bag.clear()
+	Progress.add_to_bag("seeds_pumpkin")
+	revival.call("_use_plot", 7, player)
+	check.call("pumpkin planted from seeds (%s, %d nights with sprinklers)" % [Story.plots[7]["crop"], Story.grow_days("pumpkin")], Story.plots[7]["crop"] == "pumpkin" and Progress.bag_count("seeds_pumpkin") == 0)
+	TimeManager.advance(TimeManager.MINUTES_PER_DAY)
+	revival.call("_use_plot", 7, player)
+	check.call("harvested %d pumpkins, green_thumb" % Progress.bag_count("pumpkin"), Progress.bag_count("pumpkin") >= 3 and DiscoveryManager.has_secret("green_thumb"))
+	for it in ["carrot", "carrot", "apple"]:
+		Progress.add_to_bag(it)
+	check.call("cook carrot soup", Progress.cook("carrot_soup") and Progress.bag_count("carrot_soup") == 1)
+	check.call("cook pumpkin pie (home_cooking)", Progress.cook("pumpkin_pie") and DiscoveryManager.has_secret("home_cooking"))
+	check.call("can't cook without ingredients", not Progress.cook("fish_supper"))
+	check.call("stall: 20 slots, sign price %d (Mabel %d)" % [Story.stall_price("pumpkin_pie", ""), Progress.sell_price("pumpkin_pie")], Story.stall_capacity() == 20 and Story.stall_price("pumpkin_pie", "") >= int(Progress.sell_price("pumpkin_pie") * 1.8))
+	check.call("parcel rack at the post office", revival.get_node_or_null("ParcelRack") != null)
+	revival.call("_take_round", player)
+	var round_ids: Array = Story.deliveries.keys()
+	check.call("post round: %s" % [round_ids], round_ids.size() == 5 and Progress.bag_count("parcel") == 5)
+	var first_npc := manager.npcs.filter(func(n: NPC) -> bool: return n.profile.id == round_ids[0])[0] as NPC
+	check.call("parcel only fits its addressee", Story.parcel_for(first_npc.profile.id, "Parcel for " + DialogueBank.first_name(first_npc), DialogueBank.first_name(first_npc)) and not Story.parcel_for(first_npc.profile.id, "Parcel for Nobody", DialogueBank.first_name(first_npc)))
+	coins = Progress.coins
+	for id in round_ids:
+		Story.deliver(String(id))
+	check.call("round delivered: +%d coins, postie" % (Progress.coins - coins), Progress.coins > coins and DiscoveryManager.has_secret("postie"))
+	while not Story.is_fair_day():
+		TimeManager.advance(TimeManager.MINUTES_PER_DAY)
+	TimeManager.skip_to_hour(10.0)
+	check.call("fair day %d: can enter" % TimeManager.day, Story.can_enter_fair())
+	Story.enter_fair("pumpkin_pie", "Pumpkin Pie")
+	var verdict := Story.judge_fair()
+	print("STORYTEST:   " + verdict)
+	check.call("fair judged (score %d)" % int(Story.fair["score"]), verdict != "" and not Story.can_enter_fair())
+	# Milestone 16: seasons, the museum, Teddy, the Signal Hut, Beryl's Garden.
+	var real_day := TimeManager.day
+	var names: Array = []
+	for d in [3, 10, 17, 24, 31]:
+		TimeManager.day = d
+		names.append(TimeManager.season_name())
+	TimeManager.day = real_day
+	check.call("seasons by day %s" % [names], names == ["Spring", "Summer", "Autumn", "Winter", "Spring"])
+	var extras := world.get_node("Extras") as FernhollowExtras
+	check.call("museum starts boarded up, curator away", extras.museum.abandoned and not extras.teddy.active)
+	check.call("fund the museum", Story.fund("museum"))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check.call("museum open 9-6, Teddy arrived", not extras.museum.abandoned and extras.museum.get_door() != null and not extras.museum.get_door().locked and extras.teddy.active)
+	DiscoveryManager.collect("flowers", "bluebell")
+	await get_tree().process_frame
+	check.call("exhibits on display (%d)" % FernhollowExtras.exhibit_count(), FernhollowExtras.exhibit_count() > 0 and extras.get_node("../Locations/Fernhollow/Museum/Exhibits").get_child_count() > 0)
+	TimeManager.advance(TimeManager.MINUTES_PER_DAY)
+	check.call("museum donations %d" % int(Story.museum["takings"]), int(Story.museum["takings"]) > 3)
+	var hut_roster := world.get_node("Locations/SignalHut/Hut/Roster/Readable") as Readable
+	check.call("signal hut + logbook exist", hut_roster != null and world.get_node_or_null("Locations/SignalHut/Hut/Logbook") != null)
+	extras.teddy.memory["met"] = true
+	check.call("Teddy offers Project Lantern", Story.available_favours(extras.teddy).has("lantern_files"))
+	Story.accept_favour("lantern_files")
+	hut_roster.interact(player)
+	EventBus.input_locked = false
+	check.call("found the hut -> bring the logbook", Story.current_step("lantern_files").get("goal", "") == "give:teddy:logbook")
+	check.call("Teddy wants the logbook", extras.teddy.accepts_gift(Interactable.find_on(world.get_node("Locations/SignalHut/Hut/Logbook")) as Carryable))
+	Story.on_give("teddy", "logbook")
+	Story.talk_line("juniper")  # one chat covers every quest waiting on Juniper
+	Story.talk_line("teddy")
+	check.call("Project Lantern done, exhibit flag", Story.is_done("lantern_files") and Story.flags.has("lantern_exhibit"))
+	gerald.player_affinity = 0.6
+	check.call("Gerald asks about Beryl's garden", Story.available_favours(gerald).has("secret_garden"))
+	Story.accept_favour("secret_garden")
+	var garden_plaque := world.get_node_or_null("Locations/BerylsGarden/Note/Readable") as Readable
+	check.call("garden plaque exists", garden_plaque != null)
+	if garden_plaque:
+		garden_plaque.interact(player)
+	EventBus.input_locked = false
+	Story.talk_line("gerald")
+	check.call("Beryl's garden found and told", Story.is_done("secret_garden") and DiscoveryManager.has_secret("beryls_garden"))
+	# Dialogue.
+	var n_lines := 0
+	var n_models := 0
+	for npc: NPC in manager.npcs:
+		if npc.profile.id == "visitor":
+			continue
+		npc.memory["met"] = true
+		var g := DialogueBank.line(npc, "greet")
+		var o := DialogueBank.opinion(npc, manager.npcs[0] if manager.npcs[0] != npc else manager.npcs[1])
+		var dd := DialogueBank.data(npc.profile.id)
+		if o != "" and not (dd.get("greet", []) as Array).is_empty() and (dd.get("about", []) as Array).size() >= 4 and (dd.get("opinions", {}) as Dictionary).size() >= 7:
+			n_lines += 1
+		if npc.model:
+			n_models += 1
+		print("STORYTEST:   %s: \"%s\" / \"%s\"" % [npc.profile.id, g.left(60), o.left(60)])
+	check.call("everyone has greetings + opinions (%d)" % n_lines, n_lines == manager.npcs.size() - 1)
+	check.call("villagers on animated bodies (%d / %d)" % [n_models, manager.npcs.size() - 1], n_models == manager.npcs.size() - 1)
+	var pair := DialogueBank.chat_pair(world.get_node("Villagers/Hattie") as NPC, world.get_node("Villagers/Otis") as NPC, 0.9)
+	check.call("villager chat: %s" % [pair], pair.size() == 3)
+	var said: Array = []
+	var mabel := world.get_node("Villagers/Mabel") as NPC
+	mabel.player_affinity = 0.8
+	for i in 8:
+		var l := DialogueBank.line(mabel, "greet")
+		if l != "":
+			said.append(l)
+	var unique := {}
+	for l in said:
+		unique[l] = true
+	check.call("Mabel never repeats an authored greeting (%d said, %d unique)" % [said.size(), unique.size()], said.size() == unique.size() and said.size() >= 2)
+	# Saving.
+	var d := SaveGame.collect(world)
+	check.call("story saved (revival %d)" % int(d["story"]["revival"]), int(d["story"]["revival"]) == Story.revival)
+	# The finale.
+	Story._start("radio_sings")
+	TimeManager.skip_to_hour(1.0)
+	var radio := world.get_node("Locations/ForestCabin/Radio")
+	for c in radio.get_children():
+		if c is Radio:
+			(c as Radio).interact(player)
+	EventBus.input_locked = false
+	check.call("radio sang", Story.flags.has("radio_sang") and Finale.ready_now())
+	(world.get_node("Finale") as Finale).begin()
+	(world.get_node("Finale") as Finale)._choose(String(args.get("ending", "stay")))
+	check.call("ending chosen -> chapter 6 done (%s)" % Story.stage_name(), Story.is_done("radio_sings"))
+	print("STORYTEST: saved = %s" % SaveGame.save_game())
+	print("STORYTEST: %s" % ("ALL PASSED" if result["ok"] else "SOME FAILED"))
 
 
 func _selftest(world: Node, player: Player) -> void:
@@ -588,6 +825,11 @@ func _bench(world: Node, player: Player) -> void:
 
 ## Run after loading the save written by the self-test.
 func _save_check(world: Node, player: Player) -> void:
+	var done_q: Array = Story.state.keys().filter(func(id: String) -> bool: return Story.is_done(id))
+	print("SAVECHECK: story done %s | spirit %d (%s) | projects %s | flags %s | farm repaired = %s, stall = %s, beds = %d" % [done_q, Story.revival, Story.stage_name(), Story.projects.keys(), Story.flags.keys(),
+		not (world.get_node("Locations/HollowFarm/Farmhouse") as Building).abandoned, world.get_node_or_null("Revival/YourStall") != null, world.get_node("Revival").get_child_count()])
+	print("SAVECHECK: upgrades %s | beds %d | stove = %s | parcel rack = %s | fair %s" % [Story.upgrades.keys(), Story.plot_count(),
+		world.get_node_or_null("Locations/HollowFarm/Farmhouse/Stove") != null, world.get_node_or_null("Revival/ParcelRack") != null, Story.fair])
 	var door := world.get_node("Locations/Fernhollow/HouseForSale/Generated/Door/DoorInteract") as Door
 	var ginger: Animal = null
 	for n in get_tree().get_nodes_in_group("animals"):

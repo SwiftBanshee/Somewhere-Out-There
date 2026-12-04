@@ -14,7 +14,19 @@ const BODIES := {
 }
 const MODEL_HEIGHT := 3.3    ## model units, measured from the files
 const TARGET_HEIGHT := 1.9   ## metres, about the same as the old body
-const LOOPING := ["Idle", "Walk", "Run", "Walk_Carry", "Run_Carry"]
+const LOOPING := ["Idle", "Walk", "Run", "Walk_Carry", "Run_Carry", "Victory"]
+## Extra bodies from the same pack (same skeleton and animations) can be dropped
+## into this folder as <Name>.gltf and used by name, e.g. "OldClassy_Female".
+const EXTRA_DIR := "res://assets/models/characters/"
+
+
+## The first body in a comma-separated wish list that exists ("OldClassy_Female,female").
+static func resolve(wishes: String) -> String:
+	for w in wishes.split(",", false):
+		var id := w.strip_edges()
+		if BODIES.has(id) or ResourceLoader.exists(EXTRA_DIR + id + ".gltf"):
+			return id
+	return ""
 
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
@@ -27,8 +39,8 @@ var _air := 0.0
 
 
 func setup(body_id: String) -> bool:
-	var spec: Dictionary = BODIES.get(body_id, {})
-	if spec.is_empty() or not ResourceLoader.exists(String(spec["scene"])):
+	var spec: Dictionary = BODIES.get(body_id, {"scene": EXTRA_DIR + body_id + ".gltf"})
+	if not ResourceLoader.exists(String(spec["scene"])):
 		return false
 	var model := (load(String(spec["scene"])) as PackedScene).instantiate() as Node3D
 	model.name = "Model"
@@ -39,6 +51,11 @@ func setup(body_id: String) -> bool:
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	skeleton = model.find_child("Skeleton3D", true, false) as Skeleton3D
 	body_mesh = model.find_child("Body", true, false) as MeshInstance3D
+	if body_mesh == null:  # some pack bodies name their mesh differently
+		for mi in model.find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).skin:
+				body_mesh = mi
+				break
 	if anim == null or skeleton == null:
 		return false
 	for a in LOOPING:
@@ -112,8 +129,39 @@ func scale_factor() -> float:
 	return TARGET_HEIGHT / MODEL_HEIGHT
 
 
+## An upright point in a hand (held props hang from it), in metres.
+func hand_anchor(side: String) -> Node3D:
+	var bone := "Fist.R" if side == "R" else "Fist.L"
+	var a := _anchor(bone, _bind_pose(bone).affine_inverse().origin)
+	var holder := Node3D.new()
+	a.add_child(holder)
+	holder.scale = Vector3.ONE / scale_factor()
+	return holder
+
+
+var _oneshot_until := 0.0
+
+
+## Play an animation once (a flinch, a cheer), then go back to normal.
+func play_once(name_: String, speed := 1.0) -> void:
+	if anim == null or not anim.has_animation(name_):
+		return
+	anim.play(name_, 0.1)
+	anim.speed_scale = speed
+	_current = name_
+	_oneshot_until = Time.get_ticks_msec() / 1000.0 + anim.get_animation(name_).length / speed * 0.9
+
+
+func busy_with_oneshot() -> bool:
+	return Time.get_ticks_msec() / 1000.0 < _oneshot_until
+
+
 func set_shirt_color(col: Color) -> void:
 	_recolour("Shirt", col)
+
+
+func set_part_color(surface_name: String, col: Color) -> void:
+	_recolour(surface_name, col)
 
 
 func set_skin_color(col: Color) -> void:
@@ -153,6 +201,8 @@ func _hold(name_: String, at_end: bool) -> void:
 func update(hv: float, on_floor: bool, sitting: bool, swimming: bool, carrying: bool, riding: bool, look_yaw: float, look_pitch: float, delta: float) -> void:
 	head_turn.yaw = look_yaw
 	head_turn.pitch = -look_pitch
+	if busy_with_oneshot():
+		return
 	var model := get_node("Model") as Node3D
 	model.rotation.x = lerpf(model.rotation.x, 0.0, 1.0 - exp(-8.0 * delta))
 	if sitting or riding:

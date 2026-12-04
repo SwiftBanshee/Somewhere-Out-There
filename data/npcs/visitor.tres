@@ -7,6 +7,7 @@ script = ExtResource("1_profile")
 id = "visitor"
 npc_name = "The Visitor"
 title = "a stranger in a long coat"
+model = "Suit_Male,male"
 bio = "Arrives on Lookout Hill some nights, after the signal was sent. Nobody sees them come or go."
 meet_secret = "visitor"
 skin_color = Color(0.86, 0.88, 0.9, 1)

@@ -7,6 +7,7 @@ script = ExtResource("1_profile")
 id = "wendell"
 npc_name = "Wendell Strand"
 title = "the lighthouse keeper"
+model = "Worker_Male,male"
 bio = "Keeps the Brindle Cove light. Sleeps by day, watches by night. Writes letters to Juniper about the sky."
 skin_color = Color(0.7, 0.52, 0.4, 1)
 shirt_color = Color(0.55, 0.15, 0.15, 1)
