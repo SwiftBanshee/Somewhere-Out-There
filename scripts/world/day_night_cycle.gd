@@ -170,4 +170,5 @@ func _update_season() -> void:
 	var t := b - floorf(b)
 	RenderingServer.global_shader_parameter_set("season_leaf", (a[0] as Vector4).lerp(n[0], t))
 	RenderingServer.global_shader_parameter_set("season_grass", (a[1] as Vector4).lerp(n[1], t))
-	RenderingServer.global_shader_parameter_set("season_frost", lerpf(float(a[2]), float(n[2]), t) * (1.0 - smoothstep(0.3, 0.7, Weather.rain)))
+	var frost := lerpf(float(a[2]), float(n[2]), t)
+	RenderingServer.global_shader_parameter_set("season_frost", maxf(frost, Weather.snow_cover))

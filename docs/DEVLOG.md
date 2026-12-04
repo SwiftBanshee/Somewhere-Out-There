@@ -1,5 +1,47 @@
 # Development Log
 
+## 2026-12-04 - Finishing pass: voices, tips, snow, finale
+
+- **Voices** still sounded alike (same instrument, different settings). Each villager now has a voice *type*:
+  hum, buzz, reed, growl, croak, whistle, chirp or warble (different harmonics, envelopes, flutter/pulses,
+  per-syllable swoops), plus `voice_glide`. Preview re-rendered (no clipping).
+- **Tips:** `Story.suggestion()` picks one concrete next thing (money waiting, crops ready, food to stock,
+  fair day, post round, an affordable project/upgrade, someone with a favour, odd jobs). Shown under the
+  objective; hidden in conversations.
+- **Conversation box** now shrinks to fit its text and buttons.
+- **Snow:** rain falls as snow in winter (`Weather.is_snowing()`), snow settles (`Weather.snow_cover`, melts
+  slowly) and covers paths as well as grass. Found on the way: wet ground after rain had silently stopped
+  working when the terrain moved to its own shader in M16 - it's a shader parameter now.
+- **Finale:** the light sinks out of the sky over the stones while the camera looks up and the music hushes;
+  after your choice it lifts away (stay) or swallows the screen (go). `--finale`, `--snow` dev flags.
+
+## 2026-12-04 - Polish pass: messages, conversations, voices, first minutes
+
+From playtesting feedback:
+- **Messages** moved bottom-left, max three, hidden during conversations/notes. Same-kind messages replace each
+  other ("Town spirit +3" -> "+5", "Radio: ..."), identical ones show "x2" instead of stacking. Next-step
+  messages removed (the tracker glows instead).
+- **Achievements** (favours done, collections complete, skill levels, fair wins) get their own card at the top,
+  one at a time, with a fanfare. **Secrets** use the same card with a soft twinkle and no counter - they're
+  optional extras. `EventBus.achievement(title, detail, kind)`.
+- **First minutes:** a real bug made birds and rabbits befriend you while you stood at the bus stop (they ate
+  food lying around and that counted as *you* feeding them), causing two skill level-ups in 10 seconds. Only
+  food you've handled builds trust now. No chapter-1 toast (the letter covers it), no Day-1 events toast.
+  Measured with `--asnew --logtoasts --fixed-fps 60`: the first two minutes now show just the opening title.
+- **Conversations:** Chat (E) / one favour button when relevant / Goodbye (Esc). Chat picks the topic itself.
+- **Voices:** each villager has their own synthesised syllable set: formants (timbre), brightness, breath,
+  vibrato, syllable length and lilt, as well as pitch and pace.
+- **Ending** no longer needs the strange-stones collection: *Return Address* is now an optional chapter.
+- Mistake on the way: a text splice cut 15 core SoundBank functions; restored from the last git commit.
+
+## 2026-12-04 - Villager voices (babble)
+
+No text-to-speech: each villager babbles in a synthesised voice. `SoundBank` builds ten syllables (five vowels from
+formant-weighted harmonics, plain and with a consonant click); the vowel comes from the letters being typed, the
+pitch and pace from the villager's profile (`voice_pitch`, `voice_speed`), questions lift at the end, punctuation
+breathes. Dialogue window + speech bubbles (positional, 22 m). New "Voices" bus and slider. `--voicesample` renders
+all voices to a WAV (peak -6 dB, no clipping).
+
 ## 2026-12-04 - Milestone 16: A Wider World
 
 **Built:** seasons (visual, weather, crops, fairs, dialogue), the Museum (collections finally *do* something:

@@ -301,13 +301,15 @@ func _process_eat(delta: float) -> void:
 	if _timer <= 0.0:
 		var id := _food.item_id
 		var fav: bool = id == spec["fav"]
+		var from_player := _food.get_body().has_meta("handled")  # only food YOU left builds trust
 		_food.consume()
 		_food = null
 		SoundBank.play("munch", global_position, -8.0, randf_range(0.9, 1.2))
 		var near := _player != null and _player.global_position.distance_to(global_position) < 20.0
-		if near and trust < 0.99:
-			EventBus.notify.emit(_eat_line(false))
-		add_trust(0.5 if fav else 0.34)
+		if from_player:
+			if near and trust < 0.99:
+				EventBus.notify.emit(_eat_line(false))
+			add_trust(0.5 if fav else 0.34)
 		state = State.WANDER
 		_wait = randf_range(1.0, 3.0)
 

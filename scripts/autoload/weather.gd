@@ -36,6 +36,13 @@ var kind := "clear"
 var cloud := 0.1
 var rain := 0.0
 var fog := 0.0
+## 0..1 how much snow is lying on the ground (set by WeatherView; it only snows in winter).
+var snow_cover := 0.0
+
+
+## Rain in winter falls as snow.
+func is_snowing() -> bool:
+	return rain > 0.05 and TimeManager.season() == 3
 var _last_hour := -1
 var _rng := RandomNumberGenerator.new()
 
@@ -46,6 +53,7 @@ func _ready() -> void:
 
 
 func reset() -> void:
+	snow_cover = 0.0
 	set_now("clear")
 	_last_hour = TimeManager.get_hour()
 
@@ -85,7 +93,7 @@ func _on_hour(h: int) -> void:
 				if k != kind:
 					kind = k
 					changed.emit(kind)
-					var lines := {"clear": "The clouds are clearing.", "cloudy": "Clouds are rolling in.", "rain": "It's starting to rain.", "fog": "A soft fog is settling over the valley."}
+					var lines := {"clear": "The clouds are clearing.", "cloudy": "Clouds are rolling in.", "rain": "It's starting to snow." if TimeManager.season() == 3 else "It's starting to rain.", "fog": "A soft fog is settling over the valley."}
 					EventBus.notify.emit(lines[kind])
 				break
 

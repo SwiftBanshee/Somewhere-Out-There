@@ -52,7 +52,188 @@ func _ready() -> void:
 	_streams["crickets"] = _wav(_cricket_loop(), true)
 	_streams["rain"] = _wav(_rain_loop(), true)
 	_streams["waves"] = _wav(_waves_loop(), true)
+	# Achievement: a bright little rising fanfare. Secret: a soft, sparkly twinkle.
+	var bell := [[1.0, 1.0], [2.0, 0.4], [3.0, 0.15]]
+	_streams["achieve"] = _wav(_concat([_tone(523.0, 0.11, 6.0, bell, 0.3), _tone(659.0, 0.11, 6.0, bell, 0.3), _tone(784.0, 0.11, 6.0, bell, 0.3), _tone(1047.0, 0.7, 3.0, bell, 0.34)]))
+	var glass := [[1.0, 1.0], [2.76, 0.3]]
+	_streams["secret"] = _wav(_concat([_tone(1568.0, 0.14, 9.0, glass, 0.16), _tone(2093.0, 0.14, 9.0, glass, 0.14), _tone(1760.0, 0.5, 5.0, glass, 0.15)]))
 
+
+# --- Babble (villager voices) -------------------------------------------------
+
+## Vowel formants (F1, F2 in Hz) - what makes an "ah" sound different from an "ee".
+const VOWELS := {"a": Vector2(730, 1090), "e": Vector2(530, 1840), "i": Vector2(300, 2250), "o": Vector2(570, 840), "u": Vector2(320, 870)}
+const VOWEL_OF := {"a": "a", "e": "e", "i": "i", "y": "i", "o": "o", "u": "u", "w": "u"}
+
+
+## Each villager's voice is its own little instrument, built from their profile:
+##   voice_pitch   how high (also sets the speaking note)
+##   voice_timbre  vocal-tract size: < 1 big and hollow, > 1 small and bright
+##   voice_bright  how buzzy (low = mellow and round, high = nasal and sharp)
+##   voice_breath  air in the voice (0 clean .. 1 raspy whisper)
+##   voice_wobble  vibrato (old, nervous or theatrical voices)
+##   voice_length  syllable length (< 1 clipped, > 1 drawled)
+##   voice_lilt    how much the pitch hops between syllables (sing-song)
+var _voices: Dictionary = {}  ## profile id -> {vowel: [plain, with click]}
+
+
+func _voice_set(p: NPCProfile) -> Dictionary:
+	if not _voices.has(p.id):
+		var vset := {}
+		for v in VOWELS:
+			var f: Vector2 = VOWELS[v]
+			vset[v] = [_wav(_syllable(p, f, false)), _wav(_syllable(p, f, true))]
+		_voices[p.id] = vset
+	return _voices[p.id]
+
+
+## One babble syllable in this voice, shaped towards a vowel (formants F1/F2).
+func _syllable(p: NPCProfile, formants: Vector2, click: bool) -> PackedFloat32Array:
+	var dur := 0.085 * p.voice_length
+	var f0 := 220.0 * p.voice_pitch
+	var f1 := formants.x * p.voice_timbre
+	var f2 := formants.y * p.voice_timbre
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var type := p.voice_type
+	# The instrument: which harmonics, and how the voice is shaped.
+	#   hum     soft and round, almost a sine        buzz   bright sawtooth buzz
+	#   reed    odd harmonics only: nasal, oboe-ish  growl  low buzz with a rumbling flutter
+	#   croak   very low, gravelly pulses            whistle  pure airy tone, no vowels
+	#   chirp   plinky, each syllable swoops up      warble  sung, with a big vibrato
+	var count := int(clampf(4500.0 / f0, 4.0, 28.0))
+	if type == "hum" or type == "whistle":
+		count = 3
+	var weights: Array[float] = []
+	var total := 0.0
+	var rolloff := lerpf(1.1, 0.35, p.voice_bright)
+	var formant_amt := 0.0 if type == "whistle" else (0.4 if type == "hum" else 1.0)
+	for h in range(1, count + 1):
+		var hf := f0 * h
+		var shape := pow(h, -rolloff)
+		if type == "reed" and h % 2 == 0:
+			shape *= 0.08  # odd harmonics only
+		elif type == "hum" or type == "whistle":
+			shape = pow(h, -2.5)
+		var w := shape * lerpf(1.0, exp(-pow((hf - f1) / 140.0, 2.0)) + 0.7 * exp(-pow((hf - f2) / 220.0, 2.0)) + 0.05, formant_amt)
+		weights.append(w)
+		total += w
+	var glide := p.voice_glide + (0.55 if type == "chirp" else 0.0)
+	var phase := 0.0
+	var noise := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var u := t / dur
+		var vib := 1.0 + (p.voice_wobble + (0.6 if type == "warble" else 0.0)) * 0.05 * sin(TAU * 6.5 * t)
+		var bend := 1.0 + glide * (u - 0.3)  # each syllable swoops up (glide > 0) or sags down (< 0)
+		phase += TAU * f0 * vib * bend / RATE
+		var s := 0.0
+		for h in weights.size():
+			s += sin(phase * (h + 1)) * weights[h]
+		s /= total
+		match type:
+			"growl":
+				s *= 0.55 + 0.45 * sin(TAU * 32.0 * t)  # rumbling flutter
+			"croak":
+				s *= 1.0 if fmod(t * 38.0 + _rng.randf() * 0.15, 1.0) < 0.45 else 0.15  # gravelly pulses
+		# Breath: filtered noise riding on the voice.
+		noise = lerpf(noise, _rng.randf_range(-1.0, 1.0), 0.6 if type == "whistle" else 0.35)
+		var breath := p.voice_breath + (0.25 if type == "whistle" else 0.0)
+		s = s * (1.0 - breath * 0.45) + noise * breath * 0.35
+		var env: float
+		if type == "chirp":
+			env = minf(t / 0.004, 1.0) * exp(-u * 4.0)  # plinky: quick attack, fast fade
+		elif type == "warble" or type == "hum":
+			env = sin(PI * minf(u, 1.0))  # smooth swell
+		else:
+			env = minf(t / 0.012, 1.0) * pow(maxf(1.0 - u, 0.0), 0.6)
+		out[i] = s * env * 0.6
+		if click and t < 0.008:
+			out[i] += _rng.randf_range(-0.25, 0.25) * (1.0 - t / 0.008)
+	return out
+
+
+func _vowel_at(text: String, index: int) -> String:
+	for k in range(index, mini(index + 6, text.length())):
+		var c := text[k].to_lower()
+		if VOWEL_OF.has(c):
+			return VOWEL_OF[c]
+	return "a"
+
+
+## A syllable's pitch: the voice's own lilt, plus a lift near a question mark.
+func _syllable_pitch(text: String, index: int, p: NPCProfile) -> float:
+	var q := text.find("?", index)
+	var lift := 1.12 if q != -1 and q - index < 6 else 1.0
+	return (1.0 + _rng.randf_range(-p.voice_lilt, p.voice_lilt)) * lift
+
+
+## Render a whole babbled line to samples (for previews / --voicesample), the
+## same way it sounds in game: one syllable per few letters, pauses at punctuation.
+func render_babble(text: String, p: NPCProfile) -> PackedFloat32Array:
+	var vset := _voice_set(p)
+	var out := PackedFloat32Array()
+	var cursor := 0.0
+	var parts: Array = []
+	var i := 0
+	while i < text.length():
+		var c := text[i]
+		if c in ".,!?;:-":
+			cursor += 0.12
+		elif c != " ":
+			var w: AudioStreamWAV = vset[_vowel_at(text, i)][1 if _rng.randf() < 0.45 else 0]
+			parts.append([cursor, w, _syllable_pitch(text, i, p)])
+			cursor += _rng.randf_range(0.85, 1.2) / p.voice_speed
+		i += 3
+	out.resize(int((cursor + 0.4) * RATE))
+	for prt in parts:
+		var data: PackedByteArray = (prt[1] as AudioStreamWAV).data
+		var src := PackedFloat32Array()
+		src.resize(data.size() / 2)
+		for s in src.size():
+			src[s] = data.decode_s16(s * 2) / 32000.0
+		var start := int(float(prt[0]) * RATE)
+		var ratio: float = prt[2]
+		for j in int(src.size() / ratio):
+			var sp := j * ratio
+			var a := int(sp)
+			if start + j < out.size():
+				out[start + j] += lerpf(src[a], src[mini(a + 1, src.size() - 1)], sp - a)
+	return out
+
+
+func save_wav(samples: PackedFloat32Array, path: String) -> void:
+	_wav(samples).save_to_wav(path)
+
+
+## Say one syllable of `text` (the vowel nearest `index` picks the sound) in a
+## villager's voice. `at` = Vector3 for a voice out in the world, null for the
+## dialogue window.
+func babble(text: String, index: int, p: NPCProfile, at: Variant = null, volume_db := -4.0) -> void:
+	var s: AudioStream = _voice_set(p)[_vowel_at(text, index)][1 if _rng.randf() < 0.45 else 0]
+	var pitch := _syllable_pitch(text, index, p)
+	if at is Vector3:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.bus = "Voices"
+		p3.stream = s
+		p3.volume_db = volume_db
+		p3.pitch_scale = pitch
+		p3.unit_size = 5.0
+		p3.max_distance = 30.0
+		add_child(p3)
+		p3.global_position = at
+		p3.finished.connect(p3.queue_free)
+		p3.play()
+	else:
+		var p2 := AudioStreamPlayer.new()
+		p2.bus = "Voices"
+		p2.stream = s
+		p2.volume_db = volume_db
+		p2.pitch_scale = pitch
+		add_child(p2)
+		p2.finished.connect(p2.queue_free)
+		p2.play()
 
 ## Play a sound by name. Pass a Vector3 as `at` for a positional 3D sound.
 func play(sound_name: String, at: Variant = null, volume_db := 0.0, pitch := 1.0) -> void:

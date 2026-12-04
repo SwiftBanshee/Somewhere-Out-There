@@ -52,13 +52,87 @@ static func ready_now() -> bool:
 	return Story.is_active("radio_sings") and Story.flags.has("radio_sang") and TimeManager.is_night()
 
 
+var _orb: Node3D
+var _busy := false
+
+
 func begin() -> void:
-	if _panel.visible:
+	if _panel.visible or _busy:
 		return
-	_panel.visible = true
+	_busy = true
 	EventBus.input_locked = true
+	# The light comes down: a warm orb sinks out of the sky over the stones while
+	# the camera looks up at it, and only then does R. speak.
+	var stones := get_tree().current_scene.get_node_or_null("Locations/LookoutHill/StandingStones") as Node3D
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if stones:
+		_orb = _make_orb()
+		get_tree().current_scene.add_child(_orb)
+		_orb.global_position = stones.global_position + Vector3(0, 60, 0)
+		if player:
+			player.camera_rig.focus_on(_orb)
+		SoundBank.play("hum", null, -2.0, 0.6)
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_orb, "global_position", stones.global_position + Vector3(0, 7, 0), 5.0)
+		await tw.finished
+		SoundBank.play("bell", null, -6.0, 1.5)
+		await get_tree().create_timer(0.8).timeout
+	_busy = false
+	if Story.flags.has("ending"):
+		return  # already decided (e.g. by a test) while the light was coming down
+	_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	SoundBank.play("hum", null, -2.0, 0.7)
+
+
+## A glowing ball of light with a soft halo, its own light and a slow pulse.
+func _make_orb() -> Node3D:
+	var root := Node3D.new()
+	root.name = "TheLight"
+	for layer in [[1.0, 6.0, 1.0], [2.6, 2.0, 0.35], [5.0, 1.0, 0.12]]:
+		var s := SphereMesh.new()
+		s.radius = layer[0]
+		s.height = layer[0] * 2.0
+		s.radial_segments = 16
+		s.rings = 8
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_color = Color(1.0, 0.85, 0.55, layer[2])
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.8, 0.5)
+		m.emission_energy_multiplier = layer[1]
+		s.material = m
+		var mi := MeshInstance3D.new()
+		mi.mesh = s
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.82, 0.55)
+	l.light_energy = 6.0
+	l.omni_range = 40.0
+	root.add_child(l)
+	var pulse := root.create_tween().set_loops()
+	pulse.tween_property(root, "scale", Vector3.ONE * 1.12, 1.4).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(root, "scale", Vector3.ONE, 1.4).set_trans(Tween.TRANS_SINE)
+	return root
+
+
+## After the choice, the light either lifts away gently (stay) or swallows the screen (go).
+func _send_off_orb(which: String) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if _orb == null:
+		return
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	if which == "stay":
+		tw.tween_property(_orb, "global_position", _orb.global_position + Vector3(0, 90, 0), 6.0).set_ease(Tween.EASE_IN)
+	else:
+		tw.tween_property(_orb, "scale", Vector3.ONE * 8.0, 1.2).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		if player:
+			player.camera_rig.focus_on(null)
+		_orb.queue_free()
+		_orb = null)
 
 
 func _choose(which: String) -> void:
@@ -66,6 +140,7 @@ func _choose(which: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	EventBus.input_locked = false
 	Story.flags["ending_" + which] = true
+	_send_off_orb(which)
 	if which == "stay":
 		Story.flags["festival_next"] = true
 		if not Progress.hats.has("star_hat"):

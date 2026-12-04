@@ -27,6 +27,7 @@ var _rel: Label
 var _text: Label
 var _options: VBoxContainer
 var _text_tween: Tween
+var _opened_ms := 0
 var _about_who: NPC  ## who "What do you make of ...?" asks about this time
 
 
@@ -74,6 +75,27 @@ func is_open() -> bool:
 	return _panel.visible
 
 
+var _babble_t := 0.0
+
+## While their words type out, the villager babbles in their own voice.
+func _process(delta: float) -> void:
+	if not is_open() or _npc == null or _text.visible_ratio >= 1.0:
+		return
+	_babble_t -= delta
+	if _babble_t > 0.0:
+		return
+	var p := _npc.profile
+	_babble_t = randf_range(0.85, 1.2) / p.voice_speed
+	var idx := int(_text.visible_ratio * _text.text.length())
+	if idx >= _text.text.length():
+		return
+	var c := _text.text[idx]
+	if c in ".,!?;:-\n":
+		_babble_t += 0.12  # a little breath at punctuation
+	elif c != " ":
+		SoundBank.babble(_text.text, idx, p)
+
+
 func open(n: NPC) -> void:
 	if n == null or is_open():
 		return
@@ -86,6 +108,7 @@ func open(n: NPC) -> void:
 	EventBus.input_locked = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_panel.visible = true
+	_opened_ms = Time.get_ticks_msec()
 	_about_who = _pick_about_who()
 	_show(_greeting())
 	_update_header()
@@ -109,7 +132,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_open():
 		return
 	if event.is_action_pressed("pause"):
-		close()
+		_say_goodbye()
+		get_viewport().set_input_as_handled()
+	elif (event.is_action_pressed("interact") or event.is_action_pressed("jump")) and Time.get_ticks_msec() - _opened_ms > 300:
+		var first := _options.get_child(0) as Button if _options.get_child_count() > 0 else null
+		if first:
+			first.pressed.emit()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k := (event as InputEventKey).keycode
@@ -141,22 +169,20 @@ func _build_options(custom: Array = []) -> void:
 		c.queue_free()
 	var opts: Array = custom
 	if opts.is_empty():
-		for fid in Story.favours_from(_npc.profile.id):
-			opts.append(["About \"%s\"..." % Story.spec(fid)["title"], _favour_progress.bind(fid)])
+		# Keep it simple: chat, maybe one thing they need from you, and goodbye.
+		opts.append(["Chat", _chat])
 		var offers := Story.available_favours(_npc)
+		var active := Story.favours_from(_npc.profile.id)
 		if not offers.is_empty() and _npc.memory["met"]:
-			opts.append(["You seem like something's on your mind.", _favour_offer.bind(String(offers[0]))])
-		opts.append(["How are you?", _ask_mood])
-		opts.append(["Tell me about yourself.", _ask_about])
-		if _about_who:
-			opts.append(["What do you make of %s?" % DialogueBank.first_name(_about_who), _ask_opinion])
-		opts.append(["Heard any news?", _ask_rumor])
-		if _npc.player_affinity < 0.4:
-			opts.append(["Any tips for a newcomer?", _ask_tip])
-		opts.append(["Goodbye.", _say_goodbye])
+			opts.append(["Need a hand with anything?", _favour_offer.bind(String(offers[0]))])
+		elif not active.is_empty():
+			opts.append(["About \"%s\"" % Story.spec(active[0])["title"], _favour_progress.bind(String(active[0]))])
+		opts.append(["Goodbye", _say_goodbye])
+	_fit_panel.call_deferred()
 	for i in opts.size():
 		var b := Button.new()
-		b.text = "%d.  %s" % [i + 1, opts[i][0]]
+		var hint := "   [E]" if i == 0 else ("   [Esc]" if i == opts.size() - 1 and opts.size() > 1 else "")
+		b.text = String(opts[i][0]) + hint
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 19)
 		b.pressed.connect(opts[i][1])
@@ -165,6 +191,12 @@ func _build_options(custom: Array = []) -> void:
 
 
 # --- Lines -------------------------------------------------------------------
+
+## Shrink the window to fit its text and buttons (it grows upwards from the bottom).
+func _fit_panel() -> void:
+	await get_tree().process_frame
+	_panel.offset_top = _panel.offset_bottom - _panel.get_combined_minimum_size().y
+
 
 func _pick(arr: PackedStringArray, fallback: String) -> String:
 	return arr[randi() % arr.size()] if not arr.is_empty() else fallback
@@ -217,6 +249,32 @@ func _ask_opinion() -> void:
 	var who := _about_who
 	_about_who = _pick_about_who()
 	_show(DialogueBank.opinion(_npc, who) if who else "Everyone's lovely. Mostly.")
+
+
+## "Chat": they pick what to talk about - something new about themselves if
+## they're ready to share it, otherwise news, how they are, someone in town...
+func _chat() -> void:
+	var topics: Array[Callable] = []
+	if _has_new_about():
+		topics.append(_ask_about)
+	topics.append_array([_ask_rumor, _ask_mood])
+	if _about_who:
+		topics.append(_ask_opinion)
+	topics.append(_ask_about)
+	if _npc.player_affinity < 0.15:
+		topics.append(_ask_tip)
+	var i := int(_npc.memory.get("chat_i", 0))
+	_npc.memory["chat_i"] = i + 1
+	topics[0 if _has_new_about() else i % topics.size()].call()
+
+
+func _has_new_about() -> bool:
+	var tiers: Array = DialogueBank.data(_npc.profile.id).get("about", [])
+	var heard: Array = _npc.memory.get("about_heard", [])
+	for k in tiers.size():
+		if not heard.has(k) and DialogueBank.holds(_npc, String(tiers[k].get("if", ""))):
+			return true
+	return false
 
 
 func _say_goodbye() -> void:

@@ -146,8 +146,14 @@ func find_secret(id: String) -> bool:
 		return false
 	found[id] = true
 	var title: String = SECRETS[id]["title"]
-	EventBus.notify.emit("Secret found: %s   (%d / %d)" % [title, found.size(), SECRETS.size()])
-	SoundBank.play("chime", null, -4.0)
+	var is_set := false
+	for s in COLLECTIONS:
+		if COLLECTIONS[s]["secret"] == id:
+			is_set = true
+	if is_set:
+		EventBus.achievement.emit(title, "Collection complete", "achievement")
+	else:
+		EventBus.achievement.emit(title, "A little secret, just for you", "secret")
 	secret_found.emit(id)
 	return true
 

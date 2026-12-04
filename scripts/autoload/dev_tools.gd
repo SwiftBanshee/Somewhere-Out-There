@@ -77,6 +77,28 @@ func on_world_ready(world: Node) -> void:
 	var terrain: Terrain = world.get_node("Terrain")
 	if args.has("day"):  # jump to a day (and its season): --day=17 is autumn
 		TimeManager.day = int(args["day"])
+	if args.has("voicesample"):  # --voicesample=file.wav : every villager saying a line, one after another
+		var all := PackedFloat32Array()
+		for n in get_tree().get_nodes_in_group("npc"):
+			var p := (n as NPC).profile
+			print("VOICE: %s pitch %.2f speed %.1f" % [p.id, p.voice_pitch, p.voice_speed])
+			all.append_array(SoundBank.render_babble("Oh, hello there! Lovely to see you. Have you heard the news?", p))
+			all.resize(all.size() + int(0.6 * SoundBank.RATE))
+		SoundBank.save_wav(all, String(args["voicesample"]))
+		print("VOICE: saved ", args["voicesample"])
+	if args.has("snow"):  # winter, snowing, snow already lying (screenshots): use with --day=24
+		Weather.set_now("rain")
+		Weather.snow_cover = 0.95
+	if args.has("finale"):  # jump to the finale: the light comes down over the stones
+		Story.state["radio_sings"] = {"step": 1, "count": 0, "done": false}
+		Story.flags["radio_sang"] = true
+		var stones := world.get_node("Locations/LookoutHill/StandingStones") as Node3D
+		player.global_position = stones.global_position + Vector3(0, 0.5, 9)
+		(world.get_node("Finale") as Finale).begin()
+	if args.has("cardtest"):  # show the message area and an achievement card (screenshots)
+		EventBus.achievement.emit("The Gnome Problem", "Favour done", "achievement")
+		for m in ["Town spirit +3", "Town spirit +5", "Radio: Static... then, faintly, a polka.", "Radio: Static... then, faintly, a polka."]:
+			EventBus.notify.emit(m)
 	if args.has("nohud"):  # clean screenshots: hide every on-screen UI layer
 		for c in world.get_children():
 			if c is CanvasLayer:

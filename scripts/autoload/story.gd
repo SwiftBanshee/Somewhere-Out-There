@@ -80,7 +80,7 @@ func reset() -> void:
 func begin(fresh: bool) -> void:
 	_running = true
 	check()
-	if fresh and DevTools.args.is_empty():
+	if fresh and (DevTools.args.is_empty() or DevTools.args.has("asnew")):
 		await get_tree().create_timer(1.0).timeout
 		var intro: Dictionary = defs.get("intro", {})
 		EventBus.show_reading.emit(String(intro.get("title", "")), String(intro.get("body", "")))
@@ -210,7 +210,8 @@ func _start(id: String) -> void:
 	state[id] = {"step": 0, "count": 0, "done": false}
 	var q := spec(id)
 	if q.get("kind", "") == "main":
-		EventBus.notify.emit("New chapter - %s: %s" % [q["title"], q.get("summary", "")])
+		if id != "arrival":  # the opening letter already says what chapter 1 is about
+			EventBus.notify.emit("New chapter - %s" % q["title"])
 	else:
 		EventBus.notify.emit("Favour accepted: %s." % q["title"])
 	SoundBank.play("chime", null, -8.0)
@@ -223,8 +224,7 @@ func _advance(id: String) -> void:
 	var steps: Array = spec(id).get("steps", [])
 	if st["step"] >= steps.size():
 		_complete(id)
-	else:
-		EventBus.notify.emit("%s: %s" % [spec(id)["title"], steps[st["step"]]["text"]])
+	# (no message for the next step: the tracker in the corner updates and glows)
 
 
 func _complete(id: String) -> void:
@@ -236,7 +236,7 @@ func _complete(id: String) -> void:
 		if q.get("done", "") != "":
 			EventBus.notify.emit(String(q["done"]))
 	else:
-		EventBus.notify.emit("Favour done: %s." % q["title"])
+		EventBus.achievement.emit(String(q["title"]), "Favour done", "achievement")
 	_reward(r, String(q.get("giver", "")))
 
 
@@ -395,6 +395,55 @@ func _ordered_active() -> Array:
 		if is_active(id):
 			ids.append(id)
 	return ids
+
+
+# --- "What now?" ------------------------------------------------------------------
+
+## One concrete, useful thing to do right now (shown under the objective), or "".
+## Ordered by what's most worth the player's time: money waiting, crops ready,
+## something affordable, a way to earn.
+func suggestion() -> String:
+	if not is_done("arrival"):
+		return ""
+	if int(stall.get("takings", 0)) > 0:
+		return "Your stall in the square has %d coins waiting." % int(stall["takings"])
+	if has_project("museum") and int(museum.get("takings", 0)) >= 10:
+		return "The museum's donation box has %d coins in it." % int(museum["takings"])
+	if has_project("farm_fields"):
+		var ready := 0
+		var empty := 0
+		for i in plot_count():
+			match plot_state(i):
+				"ready": ready += 1
+				"empty": empty += 1
+		if ready > 0:
+			return "%d farm bed%s ready to harvest at Hollow Farm." % [ready, "" if ready == 1 else "s"]
+		if empty > 0 and TimeManager.get_hours() < 20.0:
+			return "%d empty farm bed%s - plant seeds from Mabel's shop." % [empty, "" if empty == 1 else "s"]
+	if has_project("produce_stall") and (stall["stock"] as Array).is_empty():
+		var food := 0
+		for it in Progress.bag:
+			if STALL_FOOD.has(String(it["id"])):
+				food += 1
+		if food > 0:
+			return "Stock your stall with the %d bits of food in your bag (it sells overnight)." % food
+	if is_fair_day() and can_enter_fair():
+		return "%s today! Enter a pumpkin or a dish at the table in the square." % fair_name()
+	if has_project("post_office") and delivery_day != TimeManager.day and TimeManager.get_hours() < 18.0:
+		return "Today's post round is waiting at the parcel rack by the post office."
+	for pid in defs["projects"]:
+		if can_fund(pid) and Progress.coins >= int(project_spec(pid)["cost"]):
+			return "You can afford '%s' - fund it at the Town Board." % project_spec(pid)["name"]
+	for uid in defs["upgrades"]:
+		if can_buy_upgrade(uid) and Progress.coins >= int(upgrade_spec(uid)["cost"]) + 20:
+			return "You can afford the %s upgrade (Town Board, Your Business)." % upgrade_spec(uid)["name"]
+	for n in get_tree().get_nodes_in_group("npc"):
+		var npc := n as NPC
+		if npc.active and npc.memory["met"] and not available_favours(npc).is_empty():
+			return "%s looks like they could use a hand - look for the !" % DialogueBank.first_name(npc)
+	if (jobs.get("taken", {}) as Dictionary).is_empty() and (jobs.get("done", []) as Array).size() < JOBS_PER_DAY:
+		return "Need coins? Take an odd job from the Town Board in the square."
+	return ""
 
 
 # --- Odd jobs -------------------------------------------------------------------
@@ -673,6 +722,7 @@ func judge_fair() -> String:
 		text = "The judges have spoken: your %s wins FIRST PRIZE at the %s! +%d coins and a rosette." % [String(fair["name"]).to_lower(), fair_name(), prize]
 		add_revival(3)
 		DiscoveryManager.find_secret("harvest_fair")  # unlocks the Prize Boater
+		EventBus.achievement.emit("First prize!", "%s at the %s" % [String(fair["name"]), fair_name()], "achievement")
 		EventBus.player_deed.emit("fair", {}, Vector3.ZERO)
 	elif prize > 0:
 		text = fair_name() + " results: your %s came %s! +%d coins. (%s won, and won't stop talking about it.)" % [String(fair["name"]).to_lower(), ["", "first", "second", "third"][place], prize, best_rival.capitalize()]

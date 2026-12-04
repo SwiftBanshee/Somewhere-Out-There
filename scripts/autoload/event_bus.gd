@@ -7,6 +7,9 @@ extends Node
 
 ## Small toast message in the corner of the screen.
 signal notify(text: String)
+## A card at the top of the screen with its own sound, one at a time.
+## kind: "achievement" (favours done, sets completed, prizes) or "secret".
+signal achievement(title: String, detail: String, kind: String)
 ## Big centred title, e.g. when entering a new area.
 signal big_title(title: String, subtitle: String)
 ## Open the reading panel (notes, signs, letters).

@@ -204,6 +204,7 @@ func pick_up(c: Carryable) -> void:
 	var b := c.get_rigid_body()
 	if b == null:
 		return
+	b.set_meta("handled", true)  # you've touched it (animals trust food you leave out)
 	# Items stored in drawers/chests are frozen children of the container:
 	# free them into the world when taken.
 	if b.freeze:

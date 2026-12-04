@@ -76,14 +76,14 @@
 			],
 			"reward": {"coins": 50, "revival": 4, "hat": "cap"},
 			"done": "Fernhollow is off the council's list. For now. Now the fun bit: making it somewhere people want to come."},
-		"return_address": {"kind": "main", "chapter": 5, "title": "Return Address", "requires": "quest:lights", "auto": true,
-			"summary": "Five strange stones fell when the signal was answered. R. left a trail. Follow it.",
+		"return_address": {"kind": "main", "chapter": 5, "title": "Return Address", "optional": true, "requires": "quest:lights", "auto": true,
+			"summary": "(Optional) Five strange stones fell when the signal was answered. R. left a trail, if you want to follow it.",
 			"steps": [
 				{"text": "Collect the five strange stones and look through R.'s telescope at night, then find where it points", "goal": "secret:landing"}
 			],
 			"reward": {"coins": 30, "revival": 3},
 			"done": "R. went with them. R. says they'll be back 'when the radio starts to sing'."},
-		"radio_sings": {"kind": "main", "chapter": 6, "title": "When the Radio Sings", "requires": "quest:return_address,quest:signs_of_life,stage:3", "auto": true,
+		"radio_sings": {"kind": "main", "chapter": 6, "title": "When the Radio Sings", "requires": "quest:lights,quest:signs_of_life,stage:3", "auto": true,
 			"summary": "The town is thriving, and the cabin radio has started humming on its own.",
 			"steps": [
 				{"text": "Listen to the cabin radio between midnight and 4 AM", "goal": "flag:radio_sang"},

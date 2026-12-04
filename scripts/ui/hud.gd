@@ -19,6 +19,7 @@ var _charge: ProgressBar
 var _fps: Label
 var _hint: PanelContainer
 var _coins: Label
+var _tip: Label
 
 
 func _ready() -> void:
@@ -55,7 +56,7 @@ func _ready() -> void:
 	_charge.position.y += 22
 
 	_clock = _anchored_label(24, 1.0, 1.0, 0.0, 18.0, 60.0)
-	_clock.offset_left = -320
+	_clock.offset_left = -520
 	_clock.offset_right = -28
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_fps = _anchored_label(16, 1.0, 1.0, 0.0, 84.0, 108.0)
@@ -70,16 +71,45 @@ func _ready() -> void:
 	tracker.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tracker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tracker.modulate = Color(1, 0.95, 0.82, 0.92)
-	var update_tracker := func() -> void: tracker.text = _tracker_text()
+	var update_tracker := func() -> void:
+		var new_text := _tracker_text()
+		if new_text != tracker.text and tracker.text != "":  # a new step: a little glow instead of a message
+			var tw := tracker.create_tween()
+			tw.tween_property(tracker, "modulate", Color(1.4, 1.25, 0.8), 0.25)
+			tw.tween_property(tracker, "modulate", Color(1, 0.95, 0.82, 0.92), 1.2)
+		tracker.text = new_text
 	Story.changed.connect(update_tracker)
 	update_tracker.call()
+	# Under it: one useful thing you could do right now (money waiting, crops ready...).
+	_tip = _anchored_label(15, 1.0, 1.0, 0.0, 232.0, 290.0)
+	_tip.offset_left = -470
+	_tip.offset_right = -28
+	_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip.modulate = Color(0.8, 0.95, 1.0, 0.85)
+	var update_tip := func() -> void:
+		var s := Story.suggestion()
+		_tip.text = ("Tip: " + s) if s != "" else ""
+	Story.changed.connect(update_tip)
+	Progress.changed.connect(update_tip)
+	TimeManager.hour_changed.connect(func(_h: int) -> void: update_tip.call())
+	update_tip.call()
 
+	# Everyday messages: bottom-left, newest at the bottom, at most three.
 	_toasts = VBoxContainer.new()
-	_toasts.position = Vector2(28, 22)
-	_toasts.custom_minimum_size.x = 560
-	_toasts.add_theme_constant_override("separation", 8)
+	_toasts.custom_minimum_size.x = 480
+	_toasts.add_theme_constant_override("separation", 6)
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toasts.alignment = BoxContainer.ALIGNMENT_END
 	_root.add_child(_toasts)
+	_toasts.anchor_top = 1.0
+	_toasts.anchor_bottom = 1.0
+	_toasts.offset_left = 24
+	_toasts.offset_right = 504
+	_toasts.offset_top = -330
+	_toasts.offset_bottom = -150
+	_toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_card()
 
 	_title = _anchored_label(58, 0.0, 1.0, 0.2, -40.0, 30.0)
 	_title.add_theme_font_override("font", UITheme.title_font())
@@ -98,6 +128,7 @@ func _ready() -> void:
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	EventBus.notify.connect(_toast)
+	EventBus.achievement.connect(_queue_card)
 	EventBus.big_title.connect(_show_title)
 	EventBus.show_reading.connect(_open_reading)
 	EventBus.fade_transition.connect(_do_fade)
@@ -117,7 +148,7 @@ func _tracker_text() -> String:
 		var q := Story.spec(id)
 		if Story.is_favour(id):
 			favours += 1
-		elif int(q.get("chapter", 99)) < best_ch:
+		elif int(q.get("chapter", 99)) < best_ch and not q.get("optional", false):
 			best_ch = int(q["chapter"])
 			best = "★ %s\n%s" % [q["title"], Story.current_step(id).get("text", "")]
 	var extra: Array = []
@@ -210,6 +241,8 @@ func _build_hint() -> void:
 
 
 func _process(_delta: float) -> void:
+	_toasts.visible = not EventBus.input_locked  # keep conversations and notes uncluttered
+	_tip.visible = not EventBus.input_locked
 	_clock.text = "%s, day %d   %s   %s" % [TimeManager.season_name(), TimeManager.day, TimeManager.get_period(), TimeManager.get_clock_text()]
 	_coins.text = "%d coins" % Progress.coins
 	_fps.visible = Settings.show_fps
@@ -224,24 +257,129 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _toast(text: String) -> void:
+	if DevTools.args.has("logtoasts"):
+		print("TOAST %.1fs: %s" % [Time.get_ticks_msec() / 1000.0, text])
+	# The same message (or the same kind, e.g. "Town spirit +3" -> "+5") already
+	# showing? Update it in place and keep it up longer, instead of stacking.
+	var key := _message_key(text)
+	for c in _toasts.get_children():
+		if c.has_meta("key") and c.get_meta("key") == key and not c.is_queued_for_deletion():
+			var lbl := c.get_node("Label") as Label
+			var same: bool = c.get_meta("text") == text
+			var count := int(c.get_meta("count", 1)) + 1 if same else 1
+			c.set_meta("count", count)
+			c.set_meta("text", text)
+			lbl.text = text + ("   x%d" % count if count > 1 else "")
+			_show_toast(c as Control, text)
+			return
 	var p := PanelContainer.new()
-	var l := UITheme.make_label(text, 19)
+	p.set_meta("key", key)
+	p.set_meta("text", text)
+	var l := UITheme.make_label(text, 17)
+	l.name = "Label"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = 500
+	l.custom_minimum_size.x = 440
 	p.add_child(l)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toasts.add_child(p)
-	while _toasts.get_child_count() > 5:
+	while _toasts.get_child_count() > 3:
 		_toasts.get_child(0).free()
-	p.modulate.a = 0.0
+	_show_toast(p, text)
+
+
+## Messages of the same kind replace each other: "Town spirit +3" / "Town spirit +5",
+## "Radio: polka" / "Radio: soup recipe", "Field guide: Cat..." / "Field guide: Fox...".
+func _message_key(text: String) -> String:
+	var colon := text.find(":")
+	var head := text.left(colon) if colon > 0 and colon < 30 else text
+	return RegEx.create_from_string("[0-9]+").sub(head, "#", true)
+
+
+func _show_toast(p: Control, text: String) -> void:
+	if p.has_meta("tween"):
+		(p.get_meta("tween") as Tween).kill()
 	var tw := p.create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.25)
-	tw.tween_interval(5.0 + text.length() * 0.03)
+	p.set_meta("tween", tw)
+	tw.tween_property(p, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(4.0 + text.length() * 0.03)
 	tw.tween_property(p, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(p.queue_free)
 
 
+# --- Achievement / secret card ---------------------------------------------------
+
+var _card: PanelContainer
+var _card_icon: Label
+var _card_title: Label
+var _card_text: Label
+var _card_queue: Array = []
+var _card_busy := false
+
+
+func _build_card() -> void:
+	_card = PanelContainer.new()
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_card)
+	_card.anchor_left = 0.5
+	_card.anchor_right = 0.5
+	_card.offset_left = -260
+	_card.offset_right = 260
+	_card.offset_top = 22
+	_card.offset_bottom = 100
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	_card.add_child(h)
+	_card_icon = UITheme.make_label("★", 40, true)
+	_card_icon.custom_minimum_size.x = 48
+	_card_icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_child(_card_icon)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	_card_title = UITheme.make_label("", 22, true)
+	v.add_child(_card_title)
+	_card_text = UITheme.make_label("", 16)
+	_card_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_card_text.modulate = Color(1, 1, 1, 0.8)
+	v.add_child(_card_text)
+	_card.modulate.a = 0.0
+	_card.visible = false
+
+
+## kind: "achievement" (gold star, fanfare) or "secret" (sparkle, soft twinkle).
+func _queue_card(title: String, detail: String, kind: String) -> void:
+	for q in _card_queue:
+		if q[0] == title:
+			return
+	_card_queue.append([title, detail, kind])
+	if not _card_busy:
+		_next_card()
+
+
+func _next_card() -> void:
+	if _card_queue.is_empty():
+		_card_busy = false
+		return
+	_card_busy = true
+	var c: Array = _card_queue.pop_front()
+	var secret: bool = c[2] == "secret"
+	_card_icon.text = "✦" if secret else "★"
+	_card_icon.modulate = Color(0.7, 0.9, 1.0) if secret else Color(1.0, 0.82, 0.35)
+	_card_title.text = c[0]
+	_card_text.text = c[1]
+	_card.visible = true
+	SoundBank.play("secret" if secret else "achieve", null, -6.0 if secret else -3.0)
+	var tw := create_tween()
+	tw.tween_property(_card, "modulate:a", 1.0, 0.35)
+	tw.tween_interval(4.2)
+	tw.tween_property(_card, "modulate:a", 0.0, 0.6)
+	tw.tween_interval(0.5)  # breathing room before the next one
+	tw.tween_callback(_next_card)
+
+
 func _show_title(title: String, subtitle: String) -> void:
+	if DevTools.args.has("logtoasts"):
+		print("TITLE %.1fs: %s / %s" % [Time.get_ticks_msec() / 1000.0, title, subtitle])
 	_title.text = title
 	_subtitle.text = subtitle
 	if _title_tween:

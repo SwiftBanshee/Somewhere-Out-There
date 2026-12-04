@@ -163,11 +163,11 @@ func _refresh_story() -> void:
 		if Story.is_done(id):
 			_line("   ✓ %d. %s - %s" % [q["chapter"], q["title"], q.get("done", "")], 17, gold)
 		elif Story.is_active(id):
-			_line("   ★ %d. %s" % [q["chapter"], q["title"]], 19)
+			_line("   ★ %d. %s%s" % [q["chapter"], q["title"], "  (optional)" if q.get("optional", false) else ""], 19)
 			_line("        %s" % q.get("summary", ""), 16, dim)
 			_line("        → %s" % Story.current_step(id).get("text", ""), 17, gold)
 		else:
-			_line("   ?  Chapter %d" % int(q["chapter"]), 17, dim)
+			_line("   ?  Chapter %d%s" % [int(q["chapter"]), " (optional)" if q.get("optional", false) else ""], 17, dim)
 	_line(" ", 8)
 	_line("FAVOURS  (%d done)" % Story.favours_done(), 20)
 	var any := false
@@ -261,7 +261,7 @@ func _refresh_journal() -> void:
 	_journal.add_child(UITheme.make_label(" ", 8))
 	_add_wildlife()
 	_journal.add_child(UITheme.make_label(" ", 8))
-	_journal.add_child(UITheme.make_label("SECRETS  %d / %d" % [DiscoveryManager.secret_count(), DiscoveryManager.secret_total()], 20, true))
+	_journal.add_child(UITheme.make_label("SECRETS  %d / %d   (little extras - none are needed to finish the story)" % [DiscoveryManager.secret_count(), DiscoveryManager.secret_total()], 20, true))
 	for id in DiscoveryManager.SECRETS:
 		var s: Dictionary = DiscoveryManager.SECRETS[id]
 		var found := DiscoveryManager.has_secret(id)

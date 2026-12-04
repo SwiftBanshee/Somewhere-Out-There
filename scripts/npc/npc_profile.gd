@@ -35,6 +35,27 @@ extends Resource
 @export_range(0.8, 1.2) var height := 1.0
 @export_range(0.8, 1.3) var build := 1.0
 
+@export_group("Voice")
+## The kind of voice: hum, buzz, reed (nasal), growl, croak, whistle, chirp, warble.
+@export_enum("buzz", "hum", "reed", "growl", "croak", "whistle", "chirp", "warble") var voice_type := "buzz"
+## Each syllable swoops up (> 0) or sags down (< 0).
+@export_range(-0.5, 0.6) var voice_glide := 0.0
+## Babble voice: pitch (0.6 deep .. 1.4 high) and how quickly they gabble (syllables a second).
+@export_range(0.5, 1.6) var voice_pitch := 1.0
+@export_range(5.0, 16.0) var voice_speed := 11.0
+## Vocal-tract size (0.7 big and hollow .. 1.3 small and bright).
+@export_range(0.7, 1.3) var voice_timbre := 1.0
+## Mellow (0) .. buzzy and nasal (1).
+@export_range(0.0, 1.0) var voice_bright := 0.5
+## Clean (0) .. raspy and breathy (1).
+@export_range(0.0, 1.0) var voice_breath := 0.1
+## Vibrato: 0 steady .. 1 wobbly.
+@export_range(0.0, 1.0) var voice_wobble := 0.0
+## Syllable length: 0.6 clipped .. 1.6 drawled.
+@export_range(0.6, 1.6) var voice_length := 1.0
+## How much the pitch hops about between syllables (sing-song).
+@export_range(0.0, 0.35) var voice_lilt := 0.07
+
 @export_group("Personality")
 @export_range(0.0, 1.0) var sociable := 0.5
 @export_range(0.0, 1.0) var curious := 0.5

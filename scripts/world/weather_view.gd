@@ -6,7 +6,8 @@ extends Node3D
 
 var _rain: GPUParticles3D
 var _rain_sound: AudioStreamPlayer
-var _ground_mat: StandardMaterial3D
+var _ground_mat: ShaderMaterial
+var _snow: GPUParticles3D
 var _wet := 0.0
 var _player: Node3D
 
@@ -48,20 +49,64 @@ func start(world: Node) -> void:
 	var terrain := world.get_node("Terrain")
 	var mi := terrain.get_node_or_null("TerrainMesh") as MeshInstance3D
 	if mi and mi.mesh:
-		_ground_mat = mi.mesh.surface_get_material(0) as StandardMaterial3D
+		_ground_mat = mi.mesh.surface_get_material(0) as ShaderMaterial
+	_build_snow()
 
 
 func _process(delta: float) -> void:
 	if _player == null:
 		return
 	var r := Weather.rain
+	var snowing := Weather.is_snowing()
 	_rain.global_position = _player.global_position + Vector3(0, 16, 0)
-	_rain.emitting = r > 0.05
+	_rain.emitting = r > 0.05 and not snowing
+	_snow.global_position = _player.global_position + Vector3(0, 9, 0)
+	_snow.emitting = snowing
+	_snow.amount_ratio = clampf(r, 0.1, 1.0)
+	# Snow settles while it falls and melts slowly afterwards (faster once winter's over).
+	var melt := 0.004 if TimeManager.season() == 3 else 0.03
+	Weather.snow_cover = move_toward(Weather.snow_cover, 0.95 if snowing else 0.0, delta * (0.02 if snowing else melt) * maxf(TimeManager.effective_speed(), 1.0))
+	if snowing:
+		r = 0.0  # snow is quiet, and doesn't make the ground wet
 	_rain.amount_ratio = clampf(r, 0.05, 1.0)
 	_rain_sound.volume_db = linear_to_db(clampf(r, 0.0001, 1.0)) - 8.0
 	# The ground gets wet in the rain and slowly dries afterwards.
 	_wet = move_toward(_wet, r, delta * (0.05 if r > _wet else 0.01) * maxf(TimeManager.effective_speed(), 1.0))
 	if _ground_mat:
-		var k := 1.0 - _wet * 0.22
-		_ground_mat.albedo_color = Color(k, k, k * 1.02)
-		_ground_mat.roughness = 1.0 - _wet * 0.45
+		_ground_mat.set_shader_parameter("wet", _wet)
+
+
+## Big soft flakes drifting down around the player.
+func _build_snow() -> void:
+	_snow = GPUParticles3D.new()
+	_snow.name = "Snow"
+	_snow.amount = 1600
+	_snow.lifetime = 7.0
+	_snow.preprocess = 4.0
+	_snow.local_coords = false
+	_snow.visibility_aabb = AABB(Vector3(-30, -20, -30), Vector3(60, 40, 60))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(20, 2, 20)
+	pm.direction = Vector3(0.2, -1, 0.1)
+	pm.spread = 20.0
+	pm.initial_velocity_min = 0.8
+	pm.initial_velocity_max = 1.6
+	pm.gravity = Vector3(0, -0.9, 0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.6
+	pm.turbulence_noise_scale = 4.0
+	pm.scale_min = 0.6
+	pm.scale_max = 1.3
+	_snow.process_material = pm
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.07, 0.07)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.albedo_color = Color(0.97, 0.98, 1.0, 0.9)
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	flake.material = fm
+	_snow.draw_pass_1 = flake
+	_snow.emitting = false
+	add_child(_snow)

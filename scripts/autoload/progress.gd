@@ -361,7 +361,7 @@ func add_xp(skill: String, amount: int) -> void:
 	xp[skill] = int(xp.get(skill, 0)) + amount
 	var after := level(skill)
 	if after > before:
-		EventBus.notify.emit("%s skill is now level %d!  %s" % [SKILLS[skill]["name"], after, SKILLS[skill]["perk"]])
+		EventBus.achievement.emit("%s - level %d" % [SKILLS[skill]["name"], after], String(SKILLS[skill]["perk"]), "achievement")
 		SoundBank.play("chime", null, -8.0, 1.5)
 		if _all_skills_at_least(3):
 			DiscoveryManager.find_secret("jack_of_all")

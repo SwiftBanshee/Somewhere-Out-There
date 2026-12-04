@@ -137,7 +137,7 @@ func _update() -> void:
 		for e in active:
 			if INFO[e]["title"] != "":
 				titles.append(Story.fair_name() if e == "fair" else INFO[e]["title"])
-		if not titles.is_empty():
+		if not titles.is_empty() and TimeManager.day > 1:  # day 1: the player has enough to take in
 			EventBus.notify.emit("Today in Fernhollow: %s. (Details on the notice board.)" % ", ".join(titles))
 	var spruced := Story.has_project("square")  # the town paid for bunting and lights all year round
 	_bunting.visible = spruced or ((is_active("market") or is_active("fair")) and h >= 7 and h < 20)

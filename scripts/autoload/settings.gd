@@ -16,12 +16,13 @@ var show_fps := false
 var master_volume := 1.0
 var music_volume := 0.7
 var effects_volume := 1.0
+var voice_volume := 0.8
 var ui_scale := 1.0        ## Makes all text and menus bigger or smaller.
 var toggle_run := false    ## Tap Shift to start/stop running instead of holding it.
 var custom_keys: Dictionary = {}  ## action -> physical keycode the player chose
 
 const SAVED := ["mouse_sensitivity", "invert_y", "fov", "fullscreen", "show_fps", "master_volume",
-	"music_volume", "effects_volume", "ui_scale", "toggle_run", "custom_keys"]
+	"music_volume", "effects_volume", "voice_volume", "ui_scale", "toggle_run", "custom_keys"]
 ## Actions the player can rebind, with friendly names (in the order shown).
 const REBINDABLE := [["move_forward", "Walk forward"], ["move_back", "Walk back"], ["move_left", "Walk left"],
 	["move_right", "Walk right"], ["jump", "Jump"], ["sprint", "Run"], ["interact", "Interact"],
@@ -39,7 +40,7 @@ func _enter_tree() -> void:
 
 ## Sound is split into "Music" and "Effects" so each can have its own volume.
 func _make_buses() -> void:
-	for bus_name in ["Music", "Effects"]:
+	for bus_name in ["Music", "Effects", "Voices"]:
 		if AudioServer.get_bus_index(bus_name) == -1:
 			AudioServer.add_bus()
 			var i := AudioServer.bus_count - 1
@@ -71,7 +72,7 @@ func apply() -> void:
 	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != mode and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(mode)
-	for bus in [["Master", master_volume], ["Music", music_volume], ["Effects", effects_volume]]:
+	for bus in [["Master", master_volume], ["Music", music_volume], ["Effects", effects_volume], ["Voices", voice_volume]]:
 		var i := AudioServer.get_bus_index(bus[0])
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(float(bus[1]), 0.0001)))

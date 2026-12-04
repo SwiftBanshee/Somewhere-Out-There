@@ -27,6 +27,8 @@ wheel.
 | ![Mabel and the deed](docs/screenshots/m12_talk_mabel.png) | ![Hollow Farm restored, with six farm beds](docs/screenshots/m11_farm.png) |
 | ![The town board: notices, odd jobs, projects](docs/screenshots/m11_board.png) | ![The Story journal](docs/screenshots/m11_journal.png) |
 | ![Fernhollow's square at night, after the town has come back to life](docs/screenshots/m11_square_night.png) | ![Dawn over Fernhollow](docs/screenshots/m14_dawn.png) |
+| ![Simple conversations](docs/screenshots/talk_simple.png) | ![Messages bottom-left, achievements in their own card](docs/screenshots/messages.png) |
+| ![Snow in winter](docs/screenshots/winter_snow.png) | ![The finale: the light comes down](docs/screenshots/finale.png) |
 | ![Lantern Night in the square](docs/screenshots/m5_festival.png) | ![Talking to Hattie](docs/screenshots/m4_npc_talk.png) |
 | ![Market Day](docs/screenshots/m5_market.png) | ![Fast asleep](docs/screenshots/m5_bed.png) |
 | ![The hidden cave](docs/screenshots/m2_cave_in.png) | ![Something in the barn](docs/screenshots/m3_barn.png) |
@@ -36,7 +38,8 @@ wheel.
 ## Table of contents
 
 1. [What you can do right now](#what-you-can-do-right-now)
-2. [Getting started](#getting-started)
+2. [How the game works](#how-the-game-works)
+3. [Getting started](#getting-started)
 3. [Controls](#controls)
 4. [Roadmap: milestones in order](#roadmap-milestones-in-order)
 5. [How the project is built](#how-the-project-is-built)
@@ -48,6 +51,24 @@ wheel.
 
 ---
 
+## How the game works
+
+**The loop.** Earn coins (odd jobs on the Town Board, favours, fishing, post rounds, selling crops and cooking
+from your stall) → spend them on **town projects** (each one visibly changes Fernhollow) and on **upgrades** for
+your farm and stall (which earn you more) → the town's spirit rises → new projects, people and story open up.
+
+**A typical day.** Harvest your beds and collect your stall's takings in the morning, check the Town Board,
+take a job or the post round, chat to people, cook or fish in the evening, stock the stall, sleep. Every
+seventh day there's a fair.
+
+**The story** gives direction, never orders: the current step is always in the top-right corner, with a **Tip**
+under it naming one useful thing you could do right now (coins waiting at your stall, crops ready, a project
+you can afford, someone who needs a hand...).
+**Secrets** are little optional extras to stumble on - nothing in the ending depends on them.
+
+**Is there an ending?** Yes. Chapter 6, *When the Radio Sings*, opens once you've lit the beacon on Lookout Hill
+(chapter 3), got Fernhollow off the council's list (chapter 4) and the town is *Thriving*. The light comes down over the
+stones and you make a choice; afterwards the game carries on, with the town remembering what you chose.
 ## What you can do right now
 
 **Follow the story (or don't)**
@@ -73,8 +94,8 @@ wheel.
 - **The Harvest Fair:** every seventh day, enter your best pumpkin or dish in the square. Beat Hattie's marrow.
 
 **Live through the year**
-- Four seasons of seven days each. Leaves turn gold and red in autumn, frost settles in winter, spring is
-  showery and summer is bright. Crops have their best seasons, and each season ends with its own fair.
+- Four seasons of seven days each. Leaves turn gold and red in autumn; in winter it snows, and the snow
+  settles on the valley and slowly melts. Spring is showery and summer is bright. Crops have their best seasons, and each season ends with its own fair.
 - **The Fernhollow Museum:** reopen the old Reading Room and everything you collect goes on display.
   Visitors leave donations, and a new resident arrives to run it - with a secret of her own.
 - **Hidden places with a story:** a council listening post on a lonely hill, and a forgotten garden in the woods.
@@ -87,6 +108,11 @@ wheel.
 - They call out to you as you pass, ask for help, pass on gossip and chat with each other about the
   town (and about you).
 - All villagers now share the player's animated art style, each with their own colours, hair and hats.
+- Talking is simple: **Chat** (E), one button when they need something from you, and **Goodbye** (Esc).
+- Everyone has their own **voice**, a babble made with a different instrument for each: Gerald growls, Ada croaks,
+  Mabel and Nell chirp, Hattie and Teddy are nasal reeds, Toby hums, Juniper warbles, Wendell whistles
+  softly, Otis buzzes - each with their own pitch, pace and melody, in conversations and when they chat to each other around town. Volume: Settings -> Voices.
+  Listen without playing: [docs/voices_preview.wav](docs/voices_preview.wav).
 
 **Explore a handcrafted valley**
 - The town of **Fernhollow**: a general store, a house for sale, a post office, homes, a fountain,
@@ -617,6 +643,9 @@ godot --path . -- --world --hour=21
 | `--storytest` | Run the story test: chapters, favours, jobs, projects, farm beds, stall, dialogue, villager bodies, saving, the finale (`--ending=go` for the other ending) |
 | `--nohud` | Hide all on-screen UI (clean screenshots) |
 | `--noshafts` | Hide the forest light shafts (for comparisons) |
+| `--voicesample=file.wav` | Save every villager saying a line in their babble voice |
+| `--snow` | (With `--day=24`) it's snowing and snow is already lying |
+| `--finale` | Jump to the finale on Lookout Hill |
 | `--day=N` | Start on day N (and its season: 1-7 spring, 8-14 summer, 15-21 autumn, 22-28 winter) |
 | `--collectall` | Find every collectible (to see the museum full) |
 | `--farmdemo` | (With `--projects=all`) buy every upgrade and fill the beds with ripe crops |
@@ -632,7 +661,7 @@ Every milestone is checked with the self-test, simulated villager days and scree
 - One save slot. Villagers go back to their normal routine when you load (they don't remember exactly where they were standing).
 - The character bodies have no swimming or cycling animations of their own (they're posed from the walk and sit animations).
 - Until the optional extra bodies are added, villagers share two body shapes (told apart by colours, hair and hats).
-- The square's spruce-up adds flower tubs that are placed a little loosely; the story's finale has no cutscene yet (it's told in text).
+- The square's spruce-up adds flower tubs that are placed a little loosely.
 - Villagers' steering is simple: in tight doorways they can still bump into each other.
 - Some one-off items can be lost for good (for example, thrown down the well). Food regrows and Mabel restocks.
 - Small gaps between the cave's boulders let daylight peek through.

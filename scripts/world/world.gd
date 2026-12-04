@@ -71,7 +71,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Story.begin(save.is_empty())
 	DevTools.on_world_ready(self)
-	if DevTools.args.is_empty() and save.is_empty():
+	if (DevTools.args.is_empty() or DevTools.args.has("asnew")) and save.is_empty():
 		await get_tree().create_timer(1.2).timeout
 		EventBus.big_title.emit("Somewhere Out There", "The bus is gone. The road goes on. Hollow Farm is somewhere ahead.")
 

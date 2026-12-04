@@ -94,6 +94,9 @@ func _hushed() -> bool:
 	var scene := get_tree().current_scene
 	if scene == null or not scene.has_node("Player"):
 		return false
+	var fin := scene.get_node_or_null("Finale")
+	if fin and fin.get("_orb") != null:
+		return true  # the light is here: let the hum have the moment
 	var ev := scene.get_node_or_null("TownEvents") as TownEvents
 	if ev and ev.is_active("festival") and TimeManager.get_hours() >= 19.0:
 		var p := (scene.get_node("Player") as Node3D).global_position

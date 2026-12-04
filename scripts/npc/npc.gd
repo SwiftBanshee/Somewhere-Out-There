@@ -296,6 +296,32 @@ func say(text: String, seconds := 3.5) -> void:
 	bubble.text = text
 	bubble.visible = true
 	_bubble_t = seconds
+	# Babble it out loud too (only heard nearby): about one syllable per few letters.
+	_babble_text = text
+	_babble_i = 0
+	_babble_left = clampi(text.length() / 4, 2, 12)
+	_babble_wait = 0.0
+
+
+var _babble_text := ""
+var _babble_i := 0
+var _babble_left := 0
+var _babble_wait := 0.0
+
+
+func _update_babble(delta: float, dist_p: float) -> void:
+	if _babble_left <= 0:
+		return
+	if dist_p > 22.0 or not bubble.visible:
+		_babble_left = 0
+		return
+	_babble_wait -= delta
+	if _babble_wait > 0.0:
+		return
+	_babble_wait = randf_range(0.85, 1.2) / profile.voice_speed
+	_babble_i = mini(_babble_i + 4, _babble_text.length() - 1)
+	SoundBank.babble(_babble_text, _babble_i, profile, global_position + Vector3(0, 1.6, 0), -6.0)
+	_babble_left -= 1
 
 
 func display_label() -> String:
@@ -340,6 +366,7 @@ func _physics_process(delta: float) -> void:
 		_bubble_t -= delta
 		if _bubble_t <= 0.0:
 			bubble.visible = false
+		_update_babble(delta, dist_p)
 	if hidden_indoors or not active or lying:
 		return
 

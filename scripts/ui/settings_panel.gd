@@ -19,6 +19,7 @@ func _ready() -> void:
 	_slider("Master volume", 0.0, 1.0, 0.05, "master_volume")
 	_slider("Music", 0.0, 1.0, 0.05, "music_volume")
 	_slider("Sound effects", 0.0, 1.0, 0.05, "effects_volume")
+	_slider("Voices", 0.0, 1.0, 0.05, "voice_volume")
 	_heading("CONTROLS")
 	_slider("Mouse sensitivity", 0.05, 0.8, 0.01, "mouse_sensitivity")
 	_check("Invert camera up/down", "invert_y")
