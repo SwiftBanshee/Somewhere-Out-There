@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-04 - Save slots and Ashby's Bakery
+
+- **Three save slots.** Title screen: Play -> three rows (summary: season, day, town spirit, coins), a
+  "Start over" per filled slot that asks twice. Slot 1 keeps the old `savegame.json`, so existing saves carry on.
+- **Rowan Ashby** (new resident, `rowan.tres` + `rowan.json`, buzzy bright voice) moves into a new building east
+  of the square ("TO LET" until then) the moment the town reaches *Waking* (also re-opened on load). Lives and works
+  there (bakes from 5 AM, out and about in the afternoon).
+- **Daily bakery order** (`Story.bakery_order()`): two of carrots/apples/pumpkins (pumpkins once you have farm beds),
+  paid at 2x shop price + 2 each, 10 coin bonus and town spirit for a full order; hand them to Rowan. Tip line
+  points at it when your bag has what he wants. Saved.
+- Tested: storytest (bakery, order, slots), selftest, save round-trip, a simulated day with Rowan and Teddy, bench.
+
 ## 2026-12-04 - Finishing pass: voices, tips, snow, finale
 
 - **Voices** still sounded alike (same instrument, different settings). Each villager now has a voice *type*:

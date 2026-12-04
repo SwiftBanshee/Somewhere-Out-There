@@ -13,12 +13,22 @@ extends Node
 ## `pending`, then the world builds itself normally and calls apply().
 
 const DEFAULT_FILE := "savegame"
+const SLOTS := 3
 
 var pending: Dictionary = {}
+## Which of the three save slots this game uses (chosen on the title screen).
+var slot := 1
+
+
+## Slot 1 keeps the original file name, so older saves carry on working.
+func slot_path(n: int) -> String:
+	return "user://%s.json" % (DEFAULT_FILE if n == 1 else "%s_%d" % [DEFAULT_FILE, n])
 
 
 func path() -> String:
-	return "user://%s.json" % String(DevTools.args.get("savefile", DEFAULT_FILE))
+	if DevTools.args.has("savefile"):
+		return "user://%s.json" % String(DevTools.args["savefile"])
+	return slot_path(slot)
 
 
 func has_save() -> bool:
@@ -27,13 +37,40 @@ func has_save() -> bool:
 
 ## Read the save without loading it (for the title screen's "Continue (Day 4)").
 func peek() -> Dictionary:
-	if not has_save():
+	return _read(path())
+
+
+func peek_slot(n: int) -> Dictionary:
+	return _read(slot_path(n))
+
+
+func _read(p: String) -> Dictionary:
+	if not FileAccess.file_exists(p):
 		return {}
-	var f := FileAccess.open(path(), FileAccess.READ)
+	var f := FileAccess.open(p, FileAccess.READ)
 	if f == null:
 		return {}
 	var d = JSON.parse_string(f.get_as_text())
 	return d if d is Dictionary else {}
+
+
+## One line describing a save, e.g. "Autumn, day 17  ·  Fernhollow is Waking  ·  230 coins".
+func describe(d: Dictionary) -> String:
+	var t: Dictionary = d.get("time", {})
+	var day := int(t.get("day", 1))
+	var season: String = TimeManager.SEASONS[int((day - 1) / TimeManager.SEASON_DAYS) % 4]
+	var revival := int((d.get("story", {}) as Dictionary).get("revival", 0))
+	var stage := "Fading"
+	for s in Story.defs.get("stages", []):
+		if revival >= int(s["at"]):
+			stage = String(s["name"])
+	return "%s, day %d   ·   Fernhollow is %s   ·   %d coins" % [season, day, stage, int((d.get("progress", {}) as Dictionary).get("coins", 0))]
+
+
+## Start a slot over: the file is deleted (asked twice on the title screen).
+func erase_slot(n: int) -> void:
+	if FileAccess.file_exists(slot_path(n)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_path(n)))
 
 
 ## Title screen -> Continue: remember the save so the world applies it.

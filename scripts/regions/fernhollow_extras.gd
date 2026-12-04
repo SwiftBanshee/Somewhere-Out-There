@@ -43,8 +43,122 @@ func build(world: Node) -> void:
 	_world = world
 	_terrain = world.get_node("Terrain") as Terrain
 	_build_museum()
+	_build_bakery()
 	_build_signal_hut()
 	_build_garden()
+	Story.stage_changed.connect(func(_s: int) -> void: sync_bakery(true))
+
+
+# --- The bakery (Rowan moves in once the town is Waking) ------------------------------
+
+const BAKERY_POS := Vector2(29, 27)
+const SHOP_COUNTER := preload("res://scenes/props/shop_counter.tscn")
+const SHELF := preload("res://scenes/props/shelf.tscn")
+var bakery: Building
+var rowan: NPC
+
+
+func _build_bakery() -> void:
+	bakery = Building.new()
+	bakery.name = "Bakery"
+	bakery.size = Vector3(7, 3.2, 6)
+	bakery.wall_color = Color(0.95, 0.86, 0.72)
+	bakery.roof_color = Color(0.55, 0.28, 0.2)
+	bakery.door_color = Color(0.3, 0.45, 0.35)
+	bakery.abandoned = true
+	bakery.sign_text = "TO LET"
+	bakery.door_locked = true
+	bakery.locked_message = "An empty shop. A faded card in the window: TO LET - ENQUIRE AT THE POST OFFICE. (Maybe someone will want it, if the town looks alive enough.)"
+	_world.get_node("Locations/Fernhollow").add_child(bakery)
+	bakery.global_position = Vector3(BAKERY_POS.x, _y(BAKERY_POS.x, BAKERY_POS.y), BAKERY_POS.y)
+	bakery.rotation.y = PI  # door faces the street
+	var counter := SHOP_COUNTER.instantiate() as Node3D
+	counter.name = "Counter"
+	bakery.add_child(counter)
+	counter.position = Vector3(0.6, 0.2, -0.6)
+	var shelf := SHELF.instantiate() as Node3D
+	bakery.add_child(shelf)
+	shelf.position = Vector3(0.6, 0.2, -2.6)
+	var bed := BED.instantiate() as Node3D
+	bakery.add_child(bed)
+	bed.position = Vector3(-2.4, 0.2, -1.4)
+	bed.rotation.y = PI * 0.5
+	var work := POI.new()
+	work.kind = "work_bakery"
+	bakery.add_child(work)
+	work.position = Vector3(0.6, 0.2, -1.5)
+	work.rotation.y = PI
+	# Loaves on the counter, once it's open.
+	var loaves := MeshKit.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	for k in 7:
+		loaves.blob(Vector3(-0.2 + (k % 4) * 0.32, 1.22, -0.75 + (k / 4) * 0.25), Vector3(0.14, 0.08, 0.1), Color(0.78, 0.52, 0.25).darkened(rng.randf() * 0.2), rng, 0.15)
+	for k in 6:
+		loaves.blob(Vector3(0.0 + (k % 3) * 0.4, 1.35 + (k / 3) * 0.45, -2.55), Vector3(0.15, 0.09, 0.1), Color(0.8, 0.55, 0.28).darkened(rng.randf() * 0.25), rng, 0.15)
+	var lm := MeshInstance3D.new()
+	lm.name = "Loaves"
+	lm.mesh = loaves.commit()
+	lm.visible = false
+	bakery.add_child(lm)
+	# The order board on the counter.
+	var ci := CallbackInteract.new()
+	ci.name = "OrderBoard"
+	ci.display_name = "Order Board"
+	ci.prompt_fn = func() -> String:
+		return "Read Rowan's order board" if Story.flags.has("bakery_open") else ""
+	ci.use_fn = func(_by: Node) -> void:
+		EventBus.show_reading.emit("Ashby's Bakery - Today's Order", Story.bakery_text())
+	counter.add_child(ci)
+	rowan = NPC_SCENE.instantiate() as NPC
+	rowan.name = "Rowan"
+	rowan.profile = load("res://data/npcs/rowan.tres") as NPCProfile
+	_world.get_node("Villagers").add_child(rowan)
+	rowan.global_position = bakery.get_door_outside()
+
+
+## Open the bakery if the town is ready for it. `announce` = it's happening now (not a load).
+func sync_bakery(announce := false) -> void:
+	if Story.flags.has("bakery_open") or Story.stage() >= 2:
+		if not Story.flags.has("bakery_open"):
+			Story.flags["bakery_open"] = true
+			if announce:
+				EventBus.big_title.emit("Ashby's Bakery", "someone new has moved to Fernhollow")
+				EventBus.notify.emit("A van full of baking tins pulled up by the old shop on the square. Someone's moving in!")
+		_open_bakery()
+	elif rowan:
+		rowan.set_active(false)
+
+
+func _open_bakery() -> void:
+	if not bakery.abandoned:
+		return
+	bakery.abandoned = false
+	bakery.sign_text = "ASHBY'S BAKERY"
+	bakery.door_locked = false
+	bakery.open_hour = 6.0
+	bakery.close_hour = 16.0
+	bakery.closed_message = "ASHBY'S BAKERY - open 6 till 4. Through the window, a lot of flour and a very tired young man asleep on a sack of it."
+	(bakery.get_node("Loaves") as Node3D).visible = true
+	await get_tree().process_frame
+	var d := bakery.get_door()
+	if d:
+		d.locked = false
+		d.set("open_hour", 6.0)
+		d.set("close_hour", 16.0)
+		d.set("closed_message", bakery.closed_message)
+	var shop := POI.new()
+	shop.kind = "shop"
+	shop.area = "town"
+	bakery.add_child(shop)
+	shop.position = Vector3(0.6, 0.2, 1.2)
+	var m := _world.get_node_or_null("NPCManager") as NPCManager
+	if m and m.ready_done:
+		m.pois.append(shop)
+	if rowan and not rowan.active:
+		rowan.set_active(true)
+		if rowan.brain and m and m.ready_done:
+			rowan.brain.replan(true)
 
 
 # --- The museum ------------------------------------------------------------------
@@ -168,6 +282,8 @@ func _note(parent: Node3D, pos: Vector3, title: String, text: String) -> Node3D:
 func after_villagers() -> void:
 	if not Story.has_project("museum"):
 		teddy.set_active(false)
+	if not Story.flags.has("bakery_open"):
+		rowan.set_active(false)
 
 
 func open_museum() -> void:

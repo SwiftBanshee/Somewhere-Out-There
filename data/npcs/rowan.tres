@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "rowan"
+npc_name = "Rowan Ashby"
+title = "the baker"
+model = "Chef_Male,male"
+voice_pitch = 1.22
+voice_type = "buzz"
+voice_glide = 0.18
+voice_speed = 13
+voice_timbre = 1.1
+voice_bright = 0.65
+voice_breath = 0.05
+voice_wobble = 0.0
+voice_length = 0.8
+voice_lilt = 0.2
+bio = "Twenty-six, flour on everything, terrified of failing. Read about Fernhollow's comeback in a newspaper and drove a van full of baking tins over the pass the same day."
+skin_color = Color(0.45, 0.31, 0.22, 1)
+shirt_color = Color(0.95, 0.93, 0.88, 1)
+pants_color = Color(0.35, 0.3, 0.26, 1)
+hair_color = Color(0.12, 0.09, 0.07, 1)
+hair_style = "cap"
+hat_color = Color(0.95, 0.95, 0.93, 1)
+height = 1.04
+build = 0.95
+sociable = 0.8
+curious = 0.7
+lazy = 0.1
+grumpy = 0.05
+cheerful = 0.85
+home_building = "Bakery"
+work_kind = "work_bakery"
+schedule = PackedStringArray("0-5 sleep", "5-15 work", "15-18 wander@town:2 socialize:3 shop:1", "18-21 socialize:2 sit@town:2 relax:2", "21-24 sleep")
+walk_speed = 1.6
+relationships = {"mabel": 0.5, "hattie": 0.4, "otis": 0.5, "teddy": 0.3, "toby": 0.4}
+greeting_first = "Oh! Hi! Sorry - flour - hi! I'm Rowan. I'm the baker. I mean, I'm A baker. I'm the ONLY baker. I read about this town in the paper and I just... got in the van. Is that mad? Don't answer that."
+greetings = PackedStringArray("Morning! Ovens have been on since five. I'm fine. I'm FINE.", "Hi! Have you got any of those carrots? Asking for a cake.", "Oh, it's you! Taste this. No, wait, it's hot. Taste it in a minute.")
+about_me = "I trained in a big city bakery. Four hundred loaves a night, never saw a customer's face. Here I know everyone's name by lunchtime. And their bread order. And their opinions on crusts."
+town_tips = PackedStringArray("My order board's on the counter. I pay double for good local veg - I'd rather buy from you than from a lorry.", "Pumpkins in autumn are the best pumpkins. Science. Probably.")
+rumors = PackedStringArray("Mabel's started sending people to me for bread. She says she's 'retiring from loaves'. She's been retiring from things for thirty years, apparently.")
+rumors_late = PackedStringArray("The flour goes funny on nights the lights are up. Rises on its own. I'm not complaining.")
+mutters = PackedStringArray("Proof, knead, bake, don't panic...", "Is that burning? That's burning.", "Four eggs. Or five. Five.")
+gift_reactions = {"pumpkin": ["A PUMPKIN. Do you know what I can do with this? Pie. Soup. Bread. Possibly a hat.", 0.15, true]}

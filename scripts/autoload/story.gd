@@ -74,6 +74,7 @@ func reset() -> void:
 	delivery_day = -1
 	fair = {"day": -1}
 	museum = {"takings": 0}
+	bakery = {}
 
 
 ## Called by the world once everything is loaded. `fresh` = a brand-new game.
@@ -334,7 +335,7 @@ func has_news_for(npc: NPC) -> bool:
 
 ## Would this villager take this item for a quest or job?
 func wants(npc_id: String, item_id: String) -> bool:
-	return _give_target(npc_id, item_id) != ""
+	return _give_target(npc_id, item_id) != "" or (npc_id == "rowan" and bakery_wants(item_id))
 
 
 func _give_target(npc_id: String, item_id: String) -> String:
@@ -355,7 +356,7 @@ func _give_target(npc_id: String, item_id: String) -> String:
 func on_give(npc_id: String, item_id: String) -> String:
 	var target := _give_target(npc_id, item_id)
 	if target == "":
-		return ""
+		return _bakery_give(item_id) if npc_id == "rowan" and bakery_wants(item_id) else ""
 	if target.begins_with("job:"):
 		var job_id := target.substr(4)
 		var j := _job(job_id)
@@ -427,6 +428,10 @@ func suggestion() -> String:
 				food += 1
 		if food > 0:
 			return "Stock your stall with the %d bits of food in your bag (it sells overnight)." % food
+	if flags.has("bakery_open") and not bakery_order()["done"] and TimeManager.get_hours() < 15.0:
+		for id in bakery_order()["need"]:
+			if bakery_wants(id) and Progress.bag_count(id) > 0:
+				return "Rowan's bakery is buying %s today at double price - you've got some." % Progress.item_display_name(id).to_lower()
 	if is_fair_day() and can_enter_fair():
 		return "%s today! Enter a pumpkin or a dish at the table in the square." % fair_name()
 	if has_project("post_office") and delivery_day != TimeManager.day and TimeManager.get_hours() < 18.0:
@@ -444,6 +449,71 @@ func suggestion() -> String:
 	if (jobs.get("taken", {}) as Dictionary).is_empty() and (jobs.get("done", []) as Array).size() < JOBS_PER_DAY:
 		return "Need coins? Take an odd job from the Town Board in the square."
 	return ""
+
+
+# --- Ashby's Bakery: Rowan's daily order ---------------------------------------------
+
+var bakery: Dictionary = {}  ## {day, need: {item: n}, got: {item: n}, done}
+
+
+## Today's order (rolled fresh each morning): two of carrots / apples / pumpkins.
+func bakery_order() -> Dictionary:
+	if int(bakery.get("day", -1)) != TimeManager.day:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(TimeManager.day * 31337)
+		var pool := ["carrot", "apple"]
+		if has_project("farm_fields"):
+			pool.append("pumpkin")
+		pool.shuffle()
+		var need := {}
+		for id in pool.slice(0, 2):
+			need[id] = rng.randi_range(1, 2) if id == "pumpkin" else rng.randi_range(2, 4)
+		bakery = {"day": TimeManager.day, "need": need, "got": {}, "done": false}
+	return bakery
+
+
+func bakery_wants(item_id: String) -> bool:
+	if not flags.has("bakery_open"):
+		return false
+	var o := bakery_order()
+	return not o["done"] and (o["need"] as Dictionary).has(item_id) and int(o["got"].get(item_id, 0)) < int(o["need"][item_id])
+
+
+## Rowan pays twice the shop price (plus a bit) for each thing on the order.
+func bakery_pay(item_id: String) -> int:
+	return Progress.sell_price(item_id) * 2 + 2
+
+
+func _bakery_give(item_id: String) -> String:
+	var o := bakery_order()
+	o["got"][item_id] = int(o["got"].get(item_id, 0)) + 1
+	var pay := bakery_pay(item_id)
+	Progress.add_coins(pay)
+	var left := 0
+	for id in o["need"]:
+		left += int(o["need"][id]) - int(o["got"].get(id, 0))
+	if left <= 0:
+		o["done"] = true
+		Progress.add_coins(10)
+		EventBus.notify.emit("Rowan's order filled! +%d coins, and a 10 coin thank-you." % pay)
+		add_revival(1)
+		changed.emit()
+		return "That's the whole order! You're a lifesaver. Here - and take a bun. Take two."
+	EventBus.notify.emit("Rowan's order: +%d coins (%d more to go)." % [pay, left])
+	changed.emit()
+	return ["Perfect, that's going straight in the oven.", "Ooh, these are lovely. Thank you!", "Yes! Exactly what I needed."][randi() % 3]
+
+
+func bakery_text() -> String:
+	var o := bakery_order()
+	if o["done"]:
+		return "TODAY'S ORDER - FILLED!\n\nThank you! Come back tomorrow.\n- Rowan"
+	var lines: Array = ["Local veg wanted - I pay double what the shop does:", ""]
+	for id in o["need"]:
+		lines.append("   %s:  %d of %d   (%d coins each)" % [Progress.item_display_name(id), int(o["got"].get(id, 0)), int(o["need"][id]), bakery_pay(id)])
+	lines.append("")
+	lines.append("Hand them to me in person (I'm here 5 till 3). Bonus for a full order!\n- Rowan")
+	return "\n".join(lines)
 
 
 # --- Odd jobs -------------------------------------------------------------------
@@ -740,7 +810,7 @@ func judge_fair() -> String:
 func to_dict() -> Dictionary:
 	return {"state": state.duplicate(true), "flags": flags.keys(), "revival": revival,
 		"projects": projects.duplicate(), "jobs": jobs.duplicate(true), "stall": stall.duplicate(true), "plots": plots.duplicate(true),
-		"upgrades": upgrades.keys(), "deliveries": deliveries.duplicate(), "delivery_day": delivery_day, "fair": fair.duplicate(), "museum": museum.duplicate()}
+		"upgrades": upgrades.keys(), "deliveries": deliveries.duplicate(), "delivery_day": delivery_day, "fair": fair.duplicate(), "museum": museum.duplicate(), "bakery": bakery.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -772,4 +842,5 @@ func from_dict(d: Dictionary) -> void:
 	delivery_day = int(d.get("delivery_day", -1))
 	fair = d.get("fair", {"day": -1})
 	museum = {"takings": int((d.get("museum", {}) as Dictionary).get("takings", 0))}
+	bakery = (d.get("bakery", {}) as Dictionary).duplicate(true)
 	changed.emit()

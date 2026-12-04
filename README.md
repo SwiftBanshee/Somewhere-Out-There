@@ -29,6 +29,7 @@ wheel.
 | ![Fernhollow's square at night, after the town has come back to life](docs/screenshots/m11_square_night.png) | ![Dawn over Fernhollow](docs/screenshots/m14_dawn.png) |
 | ![Simple conversations](docs/screenshots/talk_simple.png) | ![Messages bottom-left, achievements in their own card](docs/screenshots/messages.png) |
 | ![Snow in winter](docs/screenshots/winter_snow.png) | ![The finale: the light comes down](docs/screenshots/finale.png) |
+| ![Rowan's bakery](docs/screenshots/bakery.png) | ![Three save slots](docs/screenshots/save_slots.png) |
 | ![Lantern Night in the square](docs/screenshots/m5_festival.png) | ![Talking to Hattie](docs/screenshots/m4_npc_talk.png) |
 | ![Market Day](docs/screenshots/m5_market.png) | ![Fast asleep](docs/screenshots/m5_bed.png) |
 | ![The hidden cave](docs/screenshots/m2_cave_in.png) | ![Something in the barn](docs/screenshots/m3_barn.png) |
@@ -66,6 +67,9 @@ under it naming one useful thing you could do right now (coins waiting at your s
 you can afford, someone who needs a hand...).
 **Secrets** are little optional extras to stumble on - nothing in the ending depends on them.
 
+**Saving:** three save slots on the title screen (Play). The game saves when you sleep, from the pause menu, and
+when you quit.
+
 **Is there an ending?** Yes. Chapter 6, *When the Radio Sings*, opens once you've lit the beacon on Lookout Hill
 (chapter 3), got Fernhollow off the council's list (chapter 4) and the town is *Thriving*. The light comes down over the
 stones and you make a choice; afterwards the game carries on, with the town remembering what you chose.
@@ -90,6 +94,8 @@ stones and you make a choice; afterwards the game carries on, with the town reme
   soups, crumbles, suppers and pies on your farmhouse stove, and sell it all from your own stall (it sells
   overnight; something different is in demand each day at double price). Upgrade your stall, beds and kitchen
   on the Town Board's **Your Business** tab.
+- **New people move in:** once Fernhollow is *Waking*, Rowan Ashby opens a bakery in the empty shop by the square.
+  His order board wants something different each day (carrots, apples, pumpkins) and pays double the shop price.
 - **Post rounds:** once the post office reopens, take a daily round of parcels and hand each one to the right person.
 - **The Harvest Fair:** every seventh day, enter your best pumpkin or dish in the square. Beat Hattie's marrow.
 
@@ -645,6 +651,7 @@ godot --path . -- --world --hour=21
 | `--noshafts` | Hide the forest light shafts (for comparisons) |
 | `--voicesample=file.wav` | Save every villager saying a line in their babble voice |
 | `--snow` | (With `--day=24`) it's snowing and snow is already lying |
+| `--slots` | (Without `--world`) open the title screen on the save slots |
 | `--finale` | Jump to the finale on Lookout Hill |
 | `--day=N` | Start on day N (and its season: 1-7 spring, 8-14 summer, 15-21 autumn, 22-28 winter) |
 | `--collectall` | Find every collectible (to see the museum full) |
@@ -658,7 +665,7 @@ Every milestone is checked with the self-test, simulated villager days and scree
 
 ## Known issues
 
-- One save slot. Villagers go back to their normal routine when you load (they don't remember exactly where they were standing).
+- Villagers go back to their normal routine when you load (they don't remember exactly where they were standing).
 - The character bodies have no swimming or cycling animations of their own (they're posed from the walk and sit animations).
 - Until the optional extra bodies are added, villagers share two body shapes (told apart by colours, hair and hats).
 - The square's spruce-up adds flower tubs that are placed a little loosely.

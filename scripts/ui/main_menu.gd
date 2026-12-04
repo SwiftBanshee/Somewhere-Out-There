@@ -7,6 +7,8 @@ const WORLD_SCENE := "res://scenes/world/world.tscn"
 var _settings_panel: PanelContainer
 var _loading: Label
 var _buttons: VBoxContainer
+var _slots: VBoxContainer
+var _erase_armed := 0  ## slot whose Start over was pressed once
 
 
 func _ready() -> void:
@@ -41,20 +43,17 @@ func _ready() -> void:
 	_buttons = VBoxContainer.new()
 	_buttons.add_theme_constant_override("separation", 12)
 	col.add_child(_buttons)
-	var first: Button
-	var save := SaveGame.peek()
-	if not save.is_empty():
-		var t: Dictionary = save.get("time", {})
-		var mins := int(t.get("minutes", 480))
-		first = _button("Continue  (Day %d, %02d:%02d)" % [int(t.get("day", 1)), mins / 60, mins % 60], _continue)
-		first.custom_minimum_size.x = 360
-		_button("New Game", _new_game)
-	else:
-		first = _button("Begin", _start)
+	var first := _button("Play", _show_slots)
 	_button("Settings", func() -> void: _settings_panel.visible = not _settings_panel.visible)
 	_button("Quit", func() -> void: get_tree().quit())
 	first.grab_focus()
-
+	# The three save slots (shown after Play).
+	_slots = VBoxContainer.new()
+	_slots.add_theme_constant_override("separation", 10)
+	_slots.visible = false
+	col.add_child(_slots)
+	if DevTools.args.has("slots"):  # screenshots: open straight onto the save slots
+		_show_slots.call_deferred()
 	_loading = UITheme.make_label("", 26, true)
 	col.add_child(_loading)
 
@@ -67,7 +66,7 @@ func _ready() -> void:
 	_settings_panel.anchor_bottom = 0.3
 	_settings_panel.add_child(SettingsPanel.new())
 
-	var footer := UITheme.make_label("Version 0.10  ·  made with Godot", 16)
+	var footer := UITheme.make_label("Version 1.0  ·  made with Godot", 16)
 	add_child(footer)
 	footer.anchor_left = 1.0
 	footer.anchor_right = 1.0
@@ -90,26 +89,65 @@ func _button(text: String, cb: Callable) -> Button:
 	return b
 
 
-func _continue() -> void:
-	SaveGame.load_pending()
+## One row per slot: a big button to continue (or begin), and a small "Start over".
+func _show_slots() -> void:
+	_buttons.visible = false
+	_slots.visible = true
+	for c in _slots.get_children():
+		c.queue_free()
+	_slots.add_child(UITheme.make_label("Choose a save", 26, true))
+	for n in range(1, SaveGame.SLOTS + 1):
+		var d := SaveGame.peek_slot(n)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_slots.add_child(row)
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(560, 58)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text = ("  %d.   %s" % [n, SaveGame.describe(d)]) if not d.is_empty() else ("  %d.   Empty - begin a new life in Fernhollow" % n)
+		var slot_n := n
+		b.pressed.connect(func() -> void: _play_slot(slot_n))
+		row.add_child(b)
+		if not d.is_empty():
+			var e := Button.new()
+			e.text = "Sure? Erase it" if _erase_armed == n else "Start over"
+			e.custom_minimum_size = Vector2(150, 58)
+			e.pressed.connect(func() -> void: _erase(slot_n))
+			row.add_child(e)
+		if n == 1:
+			b.grab_focus()
+	var back := Button.new()
+	back.text = "Back"
+	back.custom_minimum_size = Vector2(160, 44)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	back.pressed.connect(func() -> void:
+		_erase_armed = 0
+		_slots.visible = false
+		_buttons.visible = true)
+	_slots.add_child(back)
+
+
+func _erase(n: int) -> void:
+	if _erase_armed != n:
+		_erase_armed = n  # ask once more: this can't be undone
+	else:
+		SaveGame.erase_slot(n)
+		_erase_armed = 0
+	_show_slots()
+
+
+func _play_slot(n: int) -> void:
+	SaveGame.slot = n
+	if SaveGame.peek_slot(n).is_empty():
+		SaveGame.new_game()
+	else:
+		SaveGame.load_pending()
 	_start()
-
-
-## Starting over: the old save is kept until you save again (sleeping, the menu...).
-func _new_game() -> void:
-	if not _confirming:
-		_confirming = true
-		_loading.text = "Your saved game will be replaced the next time you save.\nPress New Game again to start fresh."
-		return
-	SaveGame.new_game()
-	_start()
-
-
-var _confirming := false
 
 
 func _start() -> void:
 	_buttons.visible = false
+	_slots.visible = false
 	_settings_panel.visible = false
 	_loading.text = "Picking up where you left off..." if not SaveGame.pending.is_empty() else "Getting pleasantly lost..."
 	await get_tree().process_frame

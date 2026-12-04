@@ -328,6 +328,22 @@ func _story_test(world: Node, player: Player) -> void:
 	var verdict := Story.judge_fair()
 	print("STORYTEST:   " + verdict)
 	check.call("fair judged (score %d)" % int(Story.fair["score"]), verdict != "" and not Story.can_enter_fair())
+	# Rowan and Ashby's Bakery (opens once the town is Waking).
+	var ex := world.get_node("Extras") as FernhollowExtras
+	check.call("bakery open, Rowan arrived (stage %s)" % Story.stage_name(), Story.flags.has("bakery_open") and not ex.bakery.abandoned and ex.rowan.active)
+	var order: Dictionary = Story.bakery_order()
+	coins = Progress.coins
+	for id in order["need"]:
+		for k in int(order["need"][id]):
+			var fake := _fake_carryable(String(id))
+			check.call("Rowan wants %s" % id, ex.rowan.accepts_gift(fake))
+			fake.free()
+			Story.on_give("rowan", String(id))
+	check.call("order filled, paid %d" % (Progress.coins - coins), Story.bakery_order()["done"] and Progress.coins > coins + 10)
+	check.call("Rowan stops wanting things once it's filled", not Story.wants("rowan", "carrot"))
+	# Save slots.
+	check.call("slot paths %s / %s" % [SaveGame.slot_path(1), SaveGame.slot_path(3)], SaveGame.slot_path(1) == "user://savegame.json" and SaveGame.slot_path(3) == "user://savegame_3.json")
+	check.call("save summary: " + SaveGame.describe(SaveGame.collect(world)), SaveGame.describe(SaveGame.collect(world)).contains("Fernhollow is"))
 	# Milestone 16: seasons, the museum, Teddy, the Signal Hut, Beryl's Garden.
 	var real_day := TimeManager.day
 	var names: Array = []
@@ -417,6 +433,13 @@ func _story_test(world: Node, player: Player) -> void:
 	check.call("ending chosen -> chapter 6 done (%s)" % Story.stage_name(), Story.is_done("radio_sings"))
 	print("STORYTEST: saved = %s" % SaveGame.save_game())
 	print("STORYTEST: %s" % ("ALL PASSED" if result["ok"] else "SOME FAILED"))
+
+
+## A throwaway Carryable for gift checks.
+func _fake_carryable(item_id: String) -> Carryable:
+	var c := Carryable.new()
+	c.item_id = item_id
+	return c
 
 
 func _selftest(world: Node, player: Player) -> void:

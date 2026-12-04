@@ -41,6 +41,9 @@ func apply_all() -> void:
 		_apply(id)
 	for id in Story.upgrades:
 		_apply_upgrade(id)
+	var extras := _world.get_node_or_null("Extras") as FernhollowExtras
+	if extras:
+		extras.sync_bakery(false)  # (re)open Ashby's Bakery if the town was already Waking
 	_on_hour(TimeManager.get_hour())
 
 

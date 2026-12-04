@@ -1,0 +1,47 @@
+{
+	"greet": [
+		{"t": "Morning! Ovens have been on since five. Five! Who decided bread should be a morning thing?", "if": "morning"},
+		{"t": "Hi! Quick - smell that. Cinnamon. You're welcome.", "if": "friendly"},
+		{"t": "There's my supplier! My favourite supplier. My only supplier. Still favourite.", "if": "friend"},
+		{"t": "Rain's good for business. Everyone wants something warm. I've sold out of buns twice.", "if": "rain"},
+		{"t": "It's freezing. I've basically been living inside the oven. Not literally. Mostly.", "if": "winter"}
+	],
+	"mood": [
+		{"t": "Busy! Good busy. Mostly. There was a scone incident earlier, we don't talk about it.", "if": "doing:work"},
+		{"t": "Honestly? Happy. Terrified, but happy. Is that allowed?", "if": ""},
+		{"t": "Tired, the good kind. Sold every loaf before ten.", "if": "afternoon"}
+	],
+	"about": [
+		{"t": "I trained in a big city bakery. Four hundred loaves a night, never saw a customer's face. Here I know everyone's name by lunchtime.", "if": ""},
+		{"t": "My nan had a bakery like this. Tiny. One oven. She'd give the burnt ones to the birds and the best ones to whoever looked sad. I'm trying to run it like that.", "if": "friendly"},
+		{"t": "I nearly didn't come. Everyone said a town on a 'managed decline' list is no place to open a shop. Then I read about the farm, and the museum, and I thought - no, that's a town on the way UP.", "if": "friend"},
+		{"t": "You know the paper article that brought me here? It had a photo of the square with the bunting up. You can just see someone in the corner, carrying a pumpkin. I'm fairly sure it's you.", "if": "close"}
+	],
+	"news": [
+		{"t": "Mabel's started sending people to me for bread. She calls it 'retiring from loaves'.", "if": ""},
+		{"t": "Gerald comes in every morning for one roll. Pays in exact change. Says 'very nice'. Leaves. I live for it.", "if": ""},
+		{"t": "Teddy wants to put my first loaf in the museum. It's a loaf! It'll go mouldy! She says that's 'part of its story'.", "if": "project:museum"}
+	],
+	"bark": [
+		{"t": "Fresh out the oven!", "if": "doing:work"},
+		{"t": "Hi hi hi! Sorry. Busy. Hi!", "if": ""},
+		{"t": "Got carrots? I've got a cake that needs carrots.", "if": "friendly"}
+	],
+	"ask": [{"t": "Oh! You! Have you got a sec? I've got a slightly desperate baking emergency."}],
+	"farewell": [
+		{"t": "Bye! Come back hungry!", "if": ""},
+		{"t": "See you tomorrow! I'll save you a crust.", "if": "friendly"}
+	],
+	"opinions": {
+		"mabel": [{"t": "Mabel brought me a welcome card, a casserole and a list of everyone's allergies. In that order. I love her."}],
+		"gerald": [{"t": "Gerald's my most loyal customer. One roll. Every morning. Exact change. He's never smiled at me but I can tell he wants to."}],
+		"hattie": [{"t": "Hattie inspected my apples and said they'd 'do'. I've never been so proud."}],
+		"otis": [{"t": "Otis rings the bell at noon and I take the bread out. It's become a whole thing. We wave."}],
+		"juniper": [{"t": "Juniper comes in at midnight sometimes when she sees my light on. We drink tea and she tells me about the sky. It's lovely. Slightly unsettling. Lovely."}],
+		"toby": [{"t": "Toby says my bread is 'life-changing'. He says that about naps too, so I'm taking it with a pinch of salt. Literally - it's in the recipe."}],
+		"teddy": [{"t": "Teddy asked me for my 'founding documents'. I showed her my nan's recipe book. She went very quiet and wore gloves to turn the pages."}],
+		"ada": [{"t": "Captain Ada ordered forty rolls for the harbour and said if they were stale she'd 'make me walk the plank'. There isn't a plank. I checked."}],
+		"nell": [{"t": "Nell and I are doing a fish-finger-sandwich collaboration. It's very serious. There are tasting notes."}],
+		"wendell": [{"t": "The lighthouse man? He orders one cake every Friday and sends it to Juniper on the bus. Don't tell anyone I told you."}]
+	}
+}

@@ -180,5 +180,8 @@ while creating their own life and uncovering its secrets.* Milestones 11-16 foll
 - [x] `Story.talk_line` advances every quest waiting on the same villager; post rounds skip inactive villagers
 - [x] 2 secrets (75); dev flags `--day=N`, `--collectall`
 
+## Done since M16
+- [x] Snow in winter, three save slots, Rowan Ashby and the bakery (first resident to move in as the town grows)
+
 ## Next ideas
-- Snow on the ground in deep winter; a boat to the bay's island; more residents arriving as the town grows; a second save slot
+- A boat on the bay; more residents arriving at Thriving and Home; Quaternius animals/nature (needs downloads)
