@@ -75,6 +75,7 @@ func reset() -> void:
 	fair = {"day": -1}
 	museum = {"takings": 0}
 	bakery = {}
+	boat = {}
 
 
 ## Called by the world once everything is loaded. `fresh` = a brand-new game.
@@ -432,6 +433,8 @@ func suggestion() -> String:
 		for id in bakery_order()["need"]:
 			if bakery_wants(id) and Progress.bag_count(id) > 0:
 				return "Rowan's bakery is buying %s today at double price - you've got some." % Progress.item_display_name(id).to_lower()
+	if flags.has("silas_home") and not flags.has("boat_owned") and Progress.coins >= TheBay.BOAT_PRICE:
+		return "Silas sells rowboats at the boatshed in Brindle Cove (%d coins). The bay's yours to explore." % TheBay.BOAT_PRICE
 	if is_fair_day() and can_enter_fair():
 		return "%s today! Enter a pumpkin or a dish at the table in the square." % fair_name()
 	if has_project("post_office") and delivery_day != TimeManager.day and TimeManager.get_hours() < 18.0:
@@ -454,6 +457,7 @@ func suggestion() -> String:
 # --- Ashby's Bakery: Rowan's daily order ---------------------------------------------
 
 var bakery: Dictionary = {}  ## {day, need: {item: n}, got: {item: n}, done}
+var boat: Dictionary = {}    ## where your rowboat is moored: {pos: [x, z], rot}
 
 
 ## Today's order (rolled fresh each morning): two of carrots / apples / pumpkins.
@@ -810,7 +814,7 @@ func judge_fair() -> String:
 func to_dict() -> Dictionary:
 	return {"state": state.duplicate(true), "flags": flags.keys(), "revival": revival,
 		"projects": projects.duplicate(), "jobs": jobs.duplicate(true), "stall": stall.duplicate(true), "plots": plots.duplicate(true),
-		"upgrades": upgrades.keys(), "deliveries": deliveries.duplicate(), "delivery_day": delivery_day, "fair": fair.duplicate(), "museum": museum.duplicate(), "bakery": bakery.duplicate(true)}
+		"upgrades": upgrades.keys(), "deliveries": deliveries.duplicate(), "delivery_day": delivery_day, "fair": fair.duplicate(), "museum": museum.duplicate(), "bakery": bakery.duplicate(true), "boat": boat.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -843,4 +847,5 @@ func from_dict(d: Dictionary) -> void:
 	fair = d.get("fair", {"day": -1})
 	museum = {"takings": int((d.get("museum", {}) as Dictionary).get("takings", 0))}
 	bakery = (d.get("bakery", {}) as Dictionary).duplicate(true)
+	boat = (d.get("boat", {}) as Dictionary).duplicate(true)
 	changed.emit()

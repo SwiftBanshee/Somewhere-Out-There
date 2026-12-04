@@ -30,6 +30,9 @@ wheel.
 | ![Simple conversations](docs/screenshots/talk_simple.png) | ![Messages bottom-left, achievements in their own card](docs/screenshots/messages.png) |
 | ![Snow in winter](docs/screenshots/winter_snow.png) | ![The finale: the light comes down](docs/screenshots/finale.png) |
 | ![Rowan's bakery](docs/screenshots/bakery.png) | ![Three save slots](docs/screenshots/save_slots.png) |
+| ![Rowing across the bay](docs/screenshots/rowing.png) | ![Gull Rock](docs/screenshots/gull_rock.png) |
+| ![A proper jump](docs/screenshots/jump.png) | ![Treading water](docs/screenshots/swim_tread.png) |
+| ![Pedalling](docs/screenshots/riding.png) | ![Conversations framed over your shoulder](docs/screenshots/talk_framing.png) |
 | ![Lantern Night in the square](docs/screenshots/m5_festival.png) | ![Talking to Hattie](docs/screenshots/m4_npc_talk.png) |
 | ![Market Day](docs/screenshots/m5_market.png) | ![Fast asleep](docs/screenshots/m5_bed.png) |
 | ![The hidden cave](docs/screenshots/m2_cave_in.png) | ![Something in the barn](docs/screenshots/m3_barn.png) |
@@ -96,6 +99,8 @@ stones and you make a choice; afterwards the game carries on, with the town reme
   on the Town Board's **Your Business** tab.
 - **New people move in:** once Fernhollow is *Waking*, Rowan Ashby opens a bakery in the empty shop by the square.
   His order board wants something different each day (carrots, apples, pumpkins) and pays double the shop price.
+- **The bay:** once Fernhollow is *Thriving*, Nell's cousin Silas sails home and reopens the boatshed in Brindle Cove.
+  Buy his rowboat (90 coins) and row out across the bay - there's a little island out there with a story on it.
 - **Post rounds:** once the post office reopens, take a daily round of parcels and hand each one to the right person.
 - **The Harvest Fair:** every seventh day, enter your best pumpkin or dish in the square. Beat Hattie's marrow.
 
@@ -113,7 +118,8 @@ stones and you make a choice; afterwards the game carries on, with the town reme
   or thrown a crate at them - and as the story moves on. They try not to repeat themselves.
 - They call out to you as you pass, ask for help, pass on gossip and chat with each other about the
   town (and about you).
-- All villagers now share the player's animated art style, each with their own colours, hair and hats.
+- All villagers now share the player's animated art style, each with their own colours, hair and hats, and
+  they talk with their hands.
 - Talking is simple: **Chat** (E), one button when they need something from you, and **Goodbye** (Esc).
 - Everyone has their own **voice**, a babble made with a different instrument for each: Gerald growls, Ada croaks,
   Mabel and Nell chirp, Hattie and Teddy are nasal reeds, Toby hums, Juniper warbles, Wendell whistles
@@ -237,7 +243,8 @@ scripts and update live when you change their settings in the **Inspector**.
 | Get on / off your bicycle | E (aiming at it / at nothing) | X |
 | Skip a stone | Hold Left Mouse and throw a flat stone low and level over deep water | RB |
 | Sleep in a bedroll (at night) | F while holding it | Y |
-| Pick a reply in a conversation | 1 – 5 (or click) | – |
+| Talk: Chat / leave | E or Space / Esc (or click) | – |
+| Row your boat: get in / row / turn / step ashore | E / W S / A D / Space | X / left stick / A |
 | Zoom camera | Scroll wheel | – |
 | Fast-forward time | Hold T | Back |
 | Pause menu and Journal | Esc | Start |
@@ -652,6 +659,8 @@ godot --path . -- --world --hour=21
 | `--voicesample=file.wav` | Save every villager saying a line in their babble voice |
 | `--snow` | (With `--day=24`) it's snowing and snow is already lying |
 | `--slots` | (Without `--world`) open the title screen on the save slots |
+| `--rowing` | Sit in your own rowboat out in the bay |
+| `--hold=move_forward` / `--jump` | Hold keys / jump just before a screenshot (`--jumpframes=N` frames before) |
 | `--finale` | Jump to the finale on Lookout Hill |
 | `--day=N` | Start on day N (and its season: 1-7 spring, 8-14 summer, 15-21 autumn, 22-28 winter) |
 | `--collectall` | Find every collectible (to see the museum full) |
@@ -666,7 +675,6 @@ Every milestone is checked with the self-test, simulated villager days and scree
 ## Known issues
 
 - Villagers go back to their normal routine when you load (they don't remember exactly where they were standing).
-- The character bodies have no swimming or cycling animations of their own (they're posed from the walk and sit animations).
 - Until the optional extra bodies are added, villagers share two body shapes (told apart by colours, hair and hats).
 - The square's spruce-up adds flower tubs that are placed a little loosely.
 - Villagers' steering is simple: in tight doorways they can still bump into each other.

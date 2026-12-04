@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "silas"
+npc_name = "Silas Penhallow"
+title = "the boatbuilder"
+model = "Worker_Male,male"
+voice_pitch = 0.74
+voice_type = "hum"
+voice_glide = -0.2
+voice_speed = 7
+voice_timbre = 0.85
+voice_bright = 0.3
+voice_breath = 0.4
+voice_wobble = 0.05
+voice_length = 1.35
+voice_lilt = 0.04
+bio = "Nell's cousin. Left Brindle Cove at nineteen to sail round the world, came back at fifty-one because, he says, 'the world was mostly water and I'd seen it'."
+skin_color = Color(0.82, 0.62, 0.48, 1)
+shirt_color = Color(0.2, 0.3, 0.45, 1)
+pants_color = Color(0.3, 0.28, 0.25, 1)
+hair_color = Color(0.55, 0.53, 0.5, 1)
+hair_style = "hat"
+hat_color = Color(0.15, 0.2, 0.3, 1)
+beard = true
+height = 1.08
+build = 1.15
+sociable = 0.3
+curious = 0.5
+lazy = 0.25
+grumpy = 0.45
+cheerful = 0.4
+home_building = "Boatshed"
+work_kind = "work_boatshed"
+schedule = PackedStringArray("0-6 sleep", "6-8 wander@cove:2 fish@cove:3", "8-17 work", "17-21 sit@cove:3 socialize:1 fish@cove:2", "21-24 sleep")
+walk_speed = 1.3
+relationships = {"nell": 0.7, "ada": 0.5, "wendell": 0.3}
+greeting_first = "...Hm. You're the one who got the town going. Nell won't shut up about you. Silas. I build boats. I'll sell you one, if you promise to row it like you mean it."
+greetings = PackedStringArray("Hm. Morning.", "Tide's good today.", "You again. Good. Boat's fine, before you ask.")
+about_me = "Thirty-two years at sea. Every ocean, most of the seas, one very unpleasant lake. Came home because Nell sent me a photo of the square with bunting up. I hadn't seen this place smile since I was a boy."
+town_tips = PackedStringArray("Row out past the boats, east-ish, and you'll find Gull Rock. Old Agnes used to row out there on her own. Nobody knew why.", "The sea's flat in the morning. Afternoons, it has opinions.")
+rumors = PackedStringArray("Wendell's gran used to row out to Gull Rock at night with a lantern. My dad saw her. Said she came back looking like someone who'd been to a very good party.")
+rumors_late = PackedStringArray("Saw lights over the water on my way home. Eleven of them. Followed the boat for a mile. Polite, they were. Kept their distance.")
+mutters = PackedStringArray("Caulk, plank, caulk...", "Hm.", "Needs another coat.")
+gift_reactions = {"fish": ["A fish. For a man who's spent thirty years catching fish. Thank you. Genuinely. It's the thought.", 0.08, true], "cooked_fish": ["Somebody else cooking for me. That's new. Thank you.", 0.15, true]}

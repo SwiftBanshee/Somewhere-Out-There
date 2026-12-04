@@ -44,6 +44,9 @@ func apply_all() -> void:
 	var extras := _world.get_node_or_null("Extras") as FernhollowExtras
 	if extras:
 		extras.sync_bakery(false)  # (re)open Ashby's Bakery if the town was already Waking
+	var bay := _world.get_node_or_null("Bay") as TheBay
+	if bay:
+		bay.sync(false)  # Silas, the boatshed and your boat
 	_on_hour(TimeManager.get_hour())
 
 

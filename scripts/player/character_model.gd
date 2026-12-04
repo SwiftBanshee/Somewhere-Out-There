@@ -34,8 +34,17 @@ var body_mesh: MeshInstance3D
 var head_anchor: Node3D      ## upright, centred on the head (hats go here)
 var torso_anchor: Node3D     ## centred on the back (the backpack goes here)
 var head_turn: HeadTurn
+var pose_tweaks: PoseTweaks
 var _current := ""
 var _air := 0.0
+var _jump := ""        ## "" / "rise" / "hang" / "land": where we are in a jump
+var _land_t := 0.0
+var _swim_phase := 0.0
+
+## The Jump clip's moments (seconds): crouch 0-0.2, off the ground 0.25-0.5, landing 0.58-0.8.
+const JUMP_TAKEOFF := 0.2
+const JUMP_HANG := 0.42
+const JUMP_LAND := 0.6
 
 
 func setup(body_id: String) -> bool:
@@ -61,8 +70,10 @@ func setup(body_id: String) -> bool:
 	for a in LOOPING:
 		if anim.has_animation(a):
 			anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	pose_tweaks = PoseTweaks.new()
+	skeleton.add_child(pose_tweaks)
 	head_turn = HeadTurn.new()
-	skeleton.add_child(head_turn)
+	skeleton.add_child(head_turn)  # after the tweaks, so glances apply last
 	set_skin_color(Color(0.96, 0.78, 0.62))  # the files store skin as near-black
 	head_anchor = _anchor("Head", _head_centre_in_model())
 	torso_anchor = _anchor("Torso", Vector3(0.0, 1.45, -0.32))
@@ -198,25 +209,64 @@ func _hold(name_: String, at_end: bool) -> void:
 
 
 ## Pick and pace the animation for what the character is doing.
-func update(hv: float, on_floor: bool, sitting: bool, swimming: bool, carrying: bool, riding: bool, look_yaw: float, look_pitch: float, delta: float) -> void:
+func _play_at(name_: String, at: float, speed: float, blend := 0.08) -> void:
+	if not anim.has_animation(name_):
+		return
+	anim.play(name_, blend)
+	anim.seek(at, true)
+	anim.speed_scale = speed
+	_current = name_
+
+
+func update(hv: float, on_floor: bool, sitting: bool, swimming: bool, carrying: bool, riding: bool, look_yaw: float, look_pitch: float, delta: float, vy := 0.0) -> void:
 	head_turn.yaw = look_yaw
 	head_turn.pitch = -look_pitch
+	pose_tweaks.jump_lock = _current == "Jump"
+	pose_tweaks.swim = move_toward(pose_tweaks.swim, 1.0 if swimming and not sitting and not riding else 0.0, delta * 3.0)
 	if busy_with_oneshot():
 		return
 	var model := get_node("Model") as Node3D
-	model.rotation.x = lerpf(model.rotation.x, 0.0, 1.0 - exp(-8.0 * delta))
+	pose_tweaks.pedal = move_toward(pose_tweaks.pedal, 1.0 if riding else 0.0, delta * 4.0)
+	if riding:
+		pose_tweaks.crank -= delta * (1.5 + hv * 1.1)  # pedal faster the faster you go
 	if sitting or riding:
+		model.rotation.x = lerpf(model.rotation.x, 0.0, 1.0 - exp(-8.0 * delta))
+		_jump = ""
 		_hold("SitDown", true)
 		return
 	if swimming:
-		model.rotation.x = lerpf(model.rotation.x, -1.1, 1.0 - exp(-6.0 * delta))
-		_play("Walk", 0.3, 0.7)
+		# Swimming: lie forward and do the breaststroke when moving; float upright and tread water when not.
+		_jump = ""
+		var stroking := hv > 0.6
+		model.rotation.x = lerpf(model.rotation.x, -1.4 if stroking else -0.15, 1.0 - exp(-4.0 * delta))
+		pose_tweaks.moving = stroking
+		_swim_phase += delta * (0.75 + hv * 0.12 if stroking else 0.55)
+		pose_tweaks.phase = fmod(_swim_phase, 1.0)
+		_play("Idle", 0.3, 1.0)
 		return
+	model.rotation.x = lerpf(model.rotation.x, 0.0, 1.0 - exp(-8.0 * delta))
+	# Jumping: physics does the height; the clip only supplies the pose.
 	_air = 0.0 if on_floor else _air + delta
-	if _air > 0.12:
-		if _current != "Jump":
-			_play("Jump", 0.1, 1.0)
+	if not on_floor and (vy > 2.0 or _air > 0.15):
+		if _jump == "":
+			_jump = "rise"
+			_play_at("Jump", JUMP_TAKEOFF if vy > 2.0 else JUMP_HANG, 1.3)  # stepped off a ledge: straight to the airborne pose
+		if _jump == "rise" and anim.current_animation_position >= JUMP_HANG:
+			_jump = "hang"
+			anim.speed_scale = 0.0  # hold the airborne pose until we land
 		return
+	if on_floor and (_jump == "rise" or _jump == "hang"):
+		if hv < 3.5:
+			_jump = "land"
+			_land_t = 0.22
+			_play_at("Jump", JUMP_LAND, 1.6, 0.05)
+		else:
+			_jump = ""  # running: roll straight on into the run
+	if _jump == "land":
+		_land_t -= delta
+		if _land_t > 0.0:
+			return
+		_jump = ""
 	if carrying:
 		if hv < 0.3:
 			_hold("Walk_Carry", false)

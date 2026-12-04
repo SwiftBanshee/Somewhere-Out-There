@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 		State.NORMAL:
 			_process_movement(delta)
 		State.SITTING:
-			_process_sitting()
+			_process_sitting(delta)
 	visual.animate(self, delta)
 	if global_position.y < -40.0:
 		respawn()
@@ -203,6 +203,9 @@ func _process_movement(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor() and not was_on_floor and fall_speed < -4.0:
 		visual.on_land(fall_speed)
+		_on_footstep()  # feet hit the ground: the surface's own sound
+		if fall_speed < -9.0:
+			SoundBank.play("thud", global_position, -10.0, 1.3)
 
 	_push_rigid_bodies(delta)
 
@@ -284,7 +287,18 @@ func stand_up() -> void:
 	collision.disabled = false
 
 
-func _process_sitting() -> void:
+func _process_sitting(delta: float) -> void:
+	if seat and seat.get_body() is Rowboat:
+		# In the rowboat: the boat rows, and we ride along on its bench.
+		var boat := seat.get_body() as Rowboat
+		boat.row(self, delta)
+		if state == State.SITTING:
+			var t := seat.get_sit_transform()
+			var fwd := t.basis.z
+			fwd.y = 0.0
+			global_position = t.origin - Vector3(0, 0.74, 0) - fwd.normalized() * 0.08
+			visual.set_facing(fwd)
+		return
 	if EventBus.input_locked:
 		return
 	if get_move_input().length() > 0.5 or Input.is_action_just_pressed("jump"):

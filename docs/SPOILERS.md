@@ -78,6 +78,7 @@ Try playing first! The pause menu's Journal gives vague hints for secrets you ha
 | Best in Show | Win first prize at the Harvest Fair (every 7th day; a pumpkin pie is a strong entry). Unlocks the Prize Boater |
 | Static on the Line | Follow the faint path west off the south road near the bus stop, up the hill to the hut with the radio mast, and read the duty roster on the floor |
 | Something to Be Bad At | Follow the faint path south off the Lookout Hill trail into the western woods; read the plaque on Norman's empty plinth in the walled garden |
+| Where the Kind People Live | Once Silas is home (town spirit Thriving), buy his rowboat, row east from the Brindle Cove jetty to Gull Rock, and read Agnes's notebook in the ruined workshop (Wendell's favour *Where the Gulls Can't Get At It* sends you there too) |
 | Return Address | After lighting the beacon, collect all 5 strange stones, look through R.'s telescope at night, then go to the beam in the north-east woods and touch the pod |
 
 **Unlisted silliness:** throw non-firewood into the campfire; walk into a lit campfire; talk to

@@ -83,6 +83,7 @@ const SECRETS := {
 	"postie": {"title": "Neither Rain Nor Sleet", "hint": "Otis could use a hand with the round, once the post office is open again."},
 	"harvest_fair": {"title": "Best in Show", "hint": "Every seventh day, the town judges what it's grown."},
 	"signal_hut": {"title": "Static on the Line", "hint": "Somebody was listening to the lights long before Juniper. Look for a mast on a hill."},
+	"agnes_workshop": {"title": "Where the Kind People Live", "hint": "The lighthouse keeper's grandmother rowed somewhere at night. Somewhere the gulls couldn't get at it."},
 	"beryls_garden": {"title": "Something to Be Bad At", "hint": "Gerald's gnome came from somewhere. So did Gerald's love of being bad at things."},
 }
 

@@ -58,6 +58,7 @@ const WATER_SCRIPT := preload("res://scripts/world/water_volume.gd")
 	Vector4(232, 24, 6, 3.0),     # Brindle Cove bus stop
 	Vector4(-40, 95, 6, 7.5),     # The Signal Hut, on the south-west hill
 	Vector4(-48, 3, 7, 3.6),      # Beryl's Garden, in the western woods
+	Vector4(322, 36, 6, 2.3),     # The boatshed on Brindle Cove's beach
 ]
 @export var hills: Array[Vector4] = [
 	Vector4(-88, 40, 34, 16),

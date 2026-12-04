@@ -243,6 +243,8 @@ func _build_hint() -> void:
 func _process(_delta: float) -> void:
 	_toasts.visible = not EventBus.input_locked  # keep conversations and notes uncluttered
 	_tip.visible = not EventBus.input_locked
+	if EventBus.input_locked and _hint.visible:
+		_hint.hide()  # the early controls reminder steps aside for conversations and notes (for good)
 	_clock.text = "%s, day %d   %s   %s" % [TimeManager.season_name(), TimeManager.day, TimeManager.get_period(), TimeManager.get_clock_text()]
 	_coins.text = "%d coins" % Progress.coins
 	_fps.visible = Settings.show_fps

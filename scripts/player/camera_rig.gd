@@ -69,10 +69,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _focus and is_instance_valid(_focus):
 		# Over-the-shoulder view of whoever we're talking to.
+		# Swing round a little so the player is at the left edge and the person you're
+		# talking to stands clear in the middle, above the conversation box.
 		var to := _focus.global_position - _player.global_position
-		yaw = rad_to_deg(lerp_angle(deg_to_rad(yaw), atan2(-to.x, -to.z), 1.0 - exp(-5.0 * delta)))
-		pitch = lerpf(pitch, -10.0, 1.0 - exp(-5.0 * delta))
-	spring.position.x = lerpf(spring.position.x, 0.75 if _focus else 0.0, 1.0 - exp(-6.0 * delta))
+		yaw = rad_to_deg(lerp_angle(deg_to_rad(yaw), atan2(-to.x, -to.z) + 0.32, 1.0 - exp(-5.0 * delta)))
+		pitch = lerpf(pitch, -4.0, 1.0 - exp(-5.0 * delta))
+	spring.position.x = lerpf(spring.position.x, 1.15 if _focus else 0.0, 1.0 - exp(-6.0 * delta))
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if stick.length() > 0.05:
 		yaw -= stick.x * stick_speed * delta

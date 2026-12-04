@@ -28,6 +28,10 @@ func _ready() -> void:
 	extras.name = "Extras"
 	add_child(extras)
 	extras.build(self)
+	var bay := TheBay.new()
+	bay.name = "Bay"
+	add_child(bay)
+	bay.build(self)
 	nature.build()
 	var forest := ForestAtmosphere.new()
 	forest.name = "ForestAtmosphere"
@@ -39,6 +43,7 @@ func _ready() -> void:
 	player.spawn_at(sp, spawn.global_rotation.y)
 	($NPCManager as NPCManager).start()
 	extras.after_villagers()
+	bay.sync(false)
 	($TownEvents as TownEvents).start()
 	($Wildlife as Wildlife).start()
 	($Exploration as Exploration).start()

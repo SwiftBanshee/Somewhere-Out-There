@@ -11,6 +11,7 @@ var _hat: MeshInstance3D
 var _pompom: MeshInstance3D
 var _backpack: MeshInstance3D
 var _homes: Dictionary = {}  ## node -> [original parent, original transform]
+var _last_stroke := 0.0  ## swim stroke phase last frame (for the splash on each stroke)
 
 
 func _ready() -> void:
@@ -95,6 +96,13 @@ func animate(player: Player, delta: float) -> void:
 	animate_state(hv, player.sprint_speed, player.is_on_floor(), sitting, player.is_swimming(), player.interactor.is_carrying(), delta)
 	if model:
 		model.update(hv, player.is_on_floor(), sitting, player.is_swimming(), player.interactor.is_carrying(),
-			player.bike != null, head.rotation.y, head.rotation.x, delta)
+			player.bike != null, head.rotation.y, head.rotation.x, delta, player.velocity.y)
 		var lift := 0.48 if player.bike else (0.26 if sitting else 0.0)  # seat heights differ from the old body
+		if player.is_swimming() and hv > 0.6:
+			lift = 1.05  # lying forward to swim: bring the body up to the surface
+			# A soft splash as the arms sweep back on each stroke.
+			var ph := model.pose_tweaks.phase
+			if _last_stroke < 0.3 and ph >= 0.3:
+				SoundBank.play("splash", player.global_position, -16.0, randf_range(1.2, 1.45))
+			_last_stroke = ph
 		model.position.y = lerpf(model.position.y, lift, 1.0 - exp(-10.0 * delta))

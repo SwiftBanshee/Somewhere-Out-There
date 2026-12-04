@@ -196,7 +196,7 @@ func _jetty_and_boats() -> void:
 		d.rotation.y = -PI / 2
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
-	for spot in [Vector3(344, 0, 20), Vector3(347, 0, -1), Vector3(366, 0, 28), Vector3(372, 0, -18)]:
+	for spot in [Vector3(344, 0, 20), Vector3(347, 0, -1), Vector3(366, 0, 28), Vector3(358, 0, -8)]:
 		var kit := MeshKit.new()
 		var hull: Color = [Color(0.25, 0.4, 0.6), Color(0.75, 0.3, 0.2), Color(0.95, 0.9, 0.8), Color(0.3, 0.5, 0.35)][rng.randi() % 4]
 		kit.box(Vector3(0, 0.2, 0), Vector3(1.6, 0.6, 4.0), hull)

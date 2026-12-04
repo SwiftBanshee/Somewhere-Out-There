@@ -77,6 +77,11 @@ const VOWEL_OF := {"a": "a", "e": "e", "i": "i", "y": "i", "o": "o", "u": "u", "
 var _voices: Dictionary = {}  ## profile id -> {vowel: [plain, with click]}
 
 
+## Build a villager's voice ahead of time (at load), so their first words don't stutter.
+func warm_voice(p: NPCProfile) -> void:
+	_voice_set(p)
+
+
 func _voice_set(p: NPCProfile) -> Dictionary:
 	if not _voices.has(p.id):
 		var vset := {}

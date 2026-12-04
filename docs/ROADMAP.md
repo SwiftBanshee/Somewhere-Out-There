@@ -182,6 +182,7 @@ while creating their own life and uncovering its secrets.* Milestones 11-16 foll
 
 ## Done since M16
 - [x] Snow in winter, three save slots, Rowan Ashby and the bakery (first resident to move in as the town grows)
+- [x] Silas Penhallow, the rowboat, and Gull Rock (Agnes's workshop) - the town's second newcomer, at Thriving
 
 ## Next ideas
-- A boat on the bay; more residents arriving at Thriving and Home; Quaternius animals/nature (needs downloads)
+- A newcomer at Home; fishing from the boat for bay-only fish; Quaternius animals/nature (needs downloads)

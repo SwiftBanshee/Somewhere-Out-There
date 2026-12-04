@@ -94,6 +94,7 @@ func _process(delta: float) -> void:
 		_babble_t += 0.12  # a little breath at punctuation
 	elif c != " ":
 		SoundBank.babble(_text.text, idx, p)
+		_npc.speak_pulse()
 
 
 func open(n: NPC) -> void:

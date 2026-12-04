@@ -86,6 +86,16 @@ func on_world_ready(world: Node) -> void:
 			all.resize(all.size() + int(0.6 * SoundBank.RATE))
 		SoundBank.save_wav(all, String(args["voicesample"]))
 		print("VOICE: saved ", args["voicesample"])
+	if args.has("rowing"):  # out in the bay in your own rowboat, heading for Gull Rock
+		var bay := world.get_node("Bay") as TheBay
+		Story.flags["silas_home"] = true
+		bay.sync(false)
+		Progress.add_coins(200)
+		bay.buy_boat()
+		bay.boat.place(Vector2(392, -12), deg_to_rad(-100.0))
+		await get_tree().physics_frame
+		player.global_position = bay.boat.global_position + Vector3(0, 1, 0)
+		bay.boat.seat.interact(player)
 	if args.has("snow"):  # winter, snowing, snow already lying (screenshots): use with --day=24
 		Weather.set_now("rain")
 		Weather.snow_cover = 0.95
@@ -200,9 +210,14 @@ func on_world_ready(world: Node) -> void:
 		player.camera_rig.set_distance(3.0)
 		await get_tree().create_timer(0.3).timeout
 		world.get_node("DialogueUI").open(npc)
+	if args.has("hold"):  # keep keys held, e.g. --hold=move_forward,sprint (see a swim stroke, a run...)
+		for act in String(args["hold"]).split(","):
+			Input.action_press(act)
 	var frames := int(args.get("frames", "60"))
 	for i in frames:
 		await get_tree().process_frame
+		if args.has("jump") and i == frames - int(args.get("jumpframes", "20")):
+			player.velocity.y = player.jump_velocity  # jump just before the screenshot
 	if args.has("shot"):
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
@@ -341,6 +356,41 @@ func _story_test(world: Node, player: Player) -> void:
 			Story.on_give("rowan", String(id))
 	check.call("order filled, paid %d" % (Progress.coins - coins), Story.bakery_order()["done"] and Progress.coins > coins + 10)
 	check.call("Rowan stops wanting things once it's filled", not Story.wants("rowan", "carrot"))
+	# The bay: Silas comes home at Thriving, sells you a boat; row it; Gull Rock.
+	var bay := world.get_node("Bay") as TheBay
+	bay.sync(false)
+	await get_tree().process_frame
+	check.call("Silas home, boatshed open (stage %s)" % Story.stage_name(), Story.flags.has("silas_home") and bay.silas.active and not bay.shed.abandoned)
+	Progress.add_coins(200)
+	check.call("bought the rowboat", bay.buy_boat() and bay.boat.owned and bay.boat.seat.enabled)
+	player.global_position = bay.boat.global_position + Vector3(0, 1, 2)
+	bay.boat.seat.interact(player)
+	check.call("sitting in the boat", player.state == Player.State.SITTING and bay.boat.is_rowing(player))
+	var start_pos := bay.boat.global_position
+	Input.action_press("move_forward")
+	for k in 120:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	check.call("rowed %.1f m and the player came along" % bay.boat.global_position.distance_to(start_pos), bay.boat.global_position.distance_to(start_pos) > 2.0 and player.global_position.distance_to(bay.boat.global_position) < 2.0)
+	bay.boat.place(Vector2(TheBay.ISLAND.x - 15.0, TheBay.ISLAND.z), -PI * 0.5)  # facing east, towards the island
+	player.global_position = bay.boat.global_position
+	(world.get_node("Regions") as RegionStreamer).update_now()  # wake the bay (teleporting skips the usual wake-up)
+	await get_tree().physics_frame
+	# Row east until the bow bumps the island's beach.
+	Input.action_press("move_forward")
+	for k in 240:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	print("STORYTEST:   boat stopped %.1f m from the island's centre" % Vector2(bay.boat.global_position.x - TheBay.ISLAND.x, bay.boat.global_position.z - TheBay.ISLAND.z).length())
+	check.call("stepped ashore on Gull Rock", bay.boat.step_ashore(player) and player.state == Player.State.NORMAL and player.global_position.y > 0.3)
+	var agnes := world.get_node("Locations/TheBay/GullRock/Workshop/Note/Readable") as Readable
+	(world.get_node("Villagers/Wendell") as NPC).player_affinity = 0.6
+	if Story.available_favours(world.get_node("Villagers/Wendell") as NPC).has("gran_workshop"):
+		Story.accept_favour("gran_workshop")
+	agnes.interact(player)
+	EventBus.input_locked = false
+	Story.talk_line("wendell")
+	check.call("Agnes's workshop found, Wendell told", DiscoveryManager.has_secret("agnes_workshop") and Story.is_done("gran_workshop"))
 	# Save slots.
 	check.call("slot paths %s / %s" % [SaveGame.slot_path(1), SaveGame.slot_path(3)], SaveGame.slot_path(1) == "user://savegame.json" and SaveGame.slot_path(3) == "user://savegame_3.json")
 	check.call("save summary: " + SaveGame.describe(SaveGame.collect(world)), SaveGame.describe(SaveGame.collect(world)).contains("Fernhollow is"))

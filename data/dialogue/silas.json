@@ -1,0 +1,46 @@
+{
+	"greet": [
+		{"t": "Hm. Morning. Sea's flat. Good for rowing.", "if": "morning"},
+		{"t": "Rain. Good. Keeps the tourists in.", "if": "rain"},
+		{"t": "You. Boat holding up?", "if": "flag:boat_owned"},
+		{"t": "...Hello. Sit if you want. I won't talk much. That's the appeal.", "if": "friendly"},
+		{"t": "There you are. Kettle's on. Don't tell Nell I said that, she'll think I'm going soft.", "if": "friend"}
+	],
+	"mood": [
+		{"t": "Fine. Planing a plank. It's going well. That's the whole report.", "if": "doing:work"},
+		{"t": "Better than I expected. Home's like an old boat. Creaks, but floats.", "if": ""},
+		{"t": "Cold hands. Warm heart, apparently. Nell says.", "if": "winter"}
+	],
+	"about": [
+		{"t": "Thirty-two years at sea. Every ocean, most of the seas, one very unpleasant lake.", "if": ""},
+		{"t": "Left at nineteen because Dad wanted me in the boatshed, and I wanted the horizon. Funny thing. The horizon's just more horizon. The boatshed was always here.", "if": "friendly"},
+		{"t": "Dad died while I was off the Cape. I got the letter three months late. I've been building his boats ever since I got back. Same lines, same paint. Like finishing a conversation.", "if": "friend"},
+		{"t": "You know why I came home? A photo. The square, with bunting, and the whole town in it. Nell said 'this is because of the new one'. I wanted to see what a town looks like when someone decides it's worth it.", "if": "close"}
+	],
+	"news": [
+		{"t": "Ada beat me at stone-skipping. Seven skips. She's eighty. I've been to Cape Horn. Doesn't matter.", "if": ""},
+		{"t": "Saw you out past the jetty. Good stroke. Bit wobbly on the turn. You'll learn.", "if": "flag:boat_owned"},
+		{"t": "Wendell's been in the lamp-room all night with a flask, grinning. Whatever you found out on that rock, it did him good.", "if": "favour:gran_workshop"}
+	],
+	"bark": [
+		{"t": "Hm.", "if": ""},
+		{"t": "Mind the oars.", "if": "flag:boat_owned"},
+		{"t": "Tide's turning.", "if": "evening"}
+	],
+	"ask": [{"t": "Got a minute. Not for me. For Wendell, really."}],
+	"farewell": [
+		{"t": "Fair winds.", "if": ""},
+		{"t": "Don't capsize. I'm not fishing you out.", "if": "flag:boat_owned"}
+	],
+	"opinions": {
+		"nell": [{"t": "Nell's my cousin. She wrote me a letter every month for thirty years. I wrote back four times. She's forgiven me. Mostly. She brings it up."}],
+		"ada": [{"t": "Captain Ada taught me to row. Hit me with a fish when I got it wrong. Best teacher I ever had."}],
+		"wendell": [{"t": "Wendell's a good lad. Lives up a lighthouse, talks to the sky. Somebody has to."}],
+		"mabel": [{"t": "Mabel posted me a birthday card every year. To 'Silas, At Sea'. Some of them reached me. One reached me in Chile."}],
+		"rowan": [{"t": "The baker. Too much energy. Good bread. I've decided to allow it."}],
+		"otis": [{"t": "The postman brought me thirty years of Nell's letters in one go when I got back. Said he'd 'kept them safe'. Hm."}],
+		"juniper": [{"t": "The painter asked to paint my boat. I said it wasn't finished. She said neither is the sky. Couldn't argue with that."}],
+		"teddy": [{"t": "The museum woman wants my logbooks. Thirty-two years of weather. I said she can have them when I'm dead. She said 'noted'. Unsettling."}],
+		"gerald": [{"t": "Gerald Pike asked me how to catch fish. I said patience. He said he's had forty years of patience and two fish. Fair point."}]
+	}
+}

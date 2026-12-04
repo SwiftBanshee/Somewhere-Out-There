@@ -1,5 +1,40 @@
 # Development Log
 
+## 2026-12-04 - Pedalling, talking hands, conversation camera
+
+- **Pedalling:** `PoseTweaks.pedal` - each foot follows its crank in a circle (two-bone IK from the hip,
+  knee bending forward), feet opposite, crank speed follows riding speed; hands down on the handlebars.
+- **Talking hands:** villagers gesture while they speak (speech bubbles, chats with each other, and in the
+  conversation window): one hand, then the other, sometimes both, rising and settling with the words.
+- **Conversation camera** used to put your head right over the person you were talking to; now it swings
+  wider over your shoulder so they stand clear in the middle of the screen, above the conversation box.
+
+## 2026-12-04 - Jump and swim animations, polish
+
+- **Jump:** read the pack's Jump clip from the glTF: it lifts the whole `Body` bone ~0.65 m by itself (after a
+  crouch), on top of the physics jump - hence the delayed squat, double-height hop and mid-air landing. Now:
+  start at the take-off frame, hold the airborne pose until you land, a short landing squash (skipped when
+  running), and `PoseTweaks.jump_lock` keeps the body at its real height. Landing plays the surface's footstep
+  (and a thud after a big drop).
+- **Swim:** the pack has none, so `PoseTweaks` aims arm and leg bones directly (bone-to-child direction, so
+  it works whatever the bones' axes): a breaststroke when moving (glide, sweep, tuck, frog kick; body lying
+  flat at the surface, soft splash per stroke) and treading water when still (sculling arms, cycling legs).
+- The controls reminder now gets out of the way of conversations and notes. First three minutes re-audited:
+  only the opening title.
+
+## 2026-12-04 - The bay: Silas, the rowboat and Gull Rock
+
+- **Silas Penhallow** (`silas.tres` / `silas.json`, slow breathy hum voice) comes home when the town reaches
+  *Thriving* and reopens the boatshed on Brindle Cove's beach (new terrain pad). Sells the rowboat (90 coins).
+- **Rowboat** (`Rowboat`): a Seat on a moving AnimatableBody; while seated the player rows (W/S), turns (A/D),
+  steps ashore with Space (finds dry footing within 5 m). Bobs, oars stroke, won't run aground on terrain *or*
+  solid colliders (islands, jetty). Mooring saved in `Story.boat`.
+- **Gull Rock** (`TheBay`): an island with Agnes Strand's 1958 workshop and notebook - the lighthouse's true
+  story. Secret *Where the Kind People Live*; Wendell's favour *Where the Gulls Can't Get At It*.
+- Found on the way: the first island spot was where the bay rises into the border mountains (the valley ends at
+  x=390); the island was moved into open water and a decorative boat moved out of its way. Voices are now built
+  at load (a first-word synthesis caused a 56 ms hitch). The bay is a streamed region.
+
 ## 2026-12-04 - Save slots and Ashby's Bakery
 
 - **Three save slots.** Title screen: Play -> three rows (summary: season, day, town spirit, coins), a

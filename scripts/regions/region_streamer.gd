@@ -17,6 +17,7 @@ const REGIONS := [
 	["Locations/HiddenCave", 74.0, -36.0, 10.0],
 	["Locations/BusStop", 15.0, 90.0, 10.0],
 	["Locations/BrindleCove", 310.0, -10.0, 75.0],
+	["Locations/TheBay", 355.0, 0.0, 50.0],
 ]
 const WAKE_RANGE := 190.0   ## wake when you're this close to a region's edge
 const SLEEP_RANGE := 230.0  ## ...and sleep again past this (a gap stops flickering)

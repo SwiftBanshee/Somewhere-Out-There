@@ -85,6 +85,7 @@ func _ready() -> void:
 
 func setup(m: NPCManager) -> void:
 	manager = m
+	SoundBank.warm_voice(profile)
 	brain.setup(self)
 
 
@@ -304,6 +305,14 @@ func say(text: String, seconds := 3.5) -> void:
 
 
 var _babble_text := ""
+var _speak_t := 0.0  ## > 0 while they're talking (they gesture)
+
+
+## They just said a syllable: keep the hands moving for a moment.
+func speak_pulse() -> void:
+	_speak_t = 0.45
+
+
 var _babble_i := 0
 var _babble_left := 0
 var _babble_wait := 0.0
@@ -321,6 +330,7 @@ func _update_babble(delta: float, dist_p: float) -> void:
 	_babble_wait = randf_range(0.85, 1.2) / profile.voice_speed
 	_babble_i = mini(_babble_i + 4, _babble_text.length() - 1)
 	SoundBank.babble(_babble_text, _babble_i, profile, global_position + Vector3(0, 1.6, 0), -6.0)
+	speak_pulse()
 	_babble_left -= 1
 
 
@@ -395,6 +405,9 @@ func _physics_process(delta: float) -> void:
 			visual.look_target = Vector3.INF
 		visual.animate_state(minf(hv, 6.0), 4.0, true, seat != null, false, holding_pose, delta)
 		if model:
+			_speak_t -= delta
+			model.pose_tweaks.gesture = move_toward(model.pose_tweaks.gesture, 0.85 if _speak_t > 0.0 and not lying else 0.0, delta * 2.5)
+			model.pose_tweaks.gesture_t += delta
 			model.update(minf(hv, 6.0), true, seat != null, false, holding_pose, false, visual.head.rotation.y, visual.head.rotation.x, delta)
 			model.position.y = lerpf(model.position.y, 0.26 if seat else 0.0, 1.0 - exp(-10.0 * delta))
 			if dancing and not model.busy_with_oneshot():
