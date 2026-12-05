@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="NPCProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = "dot"
+npc_name = "Dot Mercer"
+title = "the bus driver"
+model = "Cowboy_Female,Worker_Female,female"
+voice_pitch = 0.92
+voice_type = "reed"
+voice_glide = 0.25
+voice_speed = 10
+voice_timbre = 0.85
+voice_bright = 0.4
+voice_breath = 0.12
+voice_wobble = 0.05
+voice_length = 1.1
+voice_lilt = 0.35
+bio = "Drove Route 0 for thirty-one years. Drove you in on the last bus. Then parked it somewhere nobody would think to look, left a note, and went for a very long walk."
+skin_color = Color(0.82, 0.62, 0.48, 1)
+shirt_color = Color(0.25, 0.4, 0.62, 1)
+pants_color = Color(0.25, 0.24, 0.26, 1)
+hair_color = Color(0.75, 0.74, 0.72, 1)
+hair_style = "hat"
+hat_color = Color(0.3, 0.22, 0.15, 1)
+height = 0.98
+build = 1.05
+sociable = 0.6
+curious = 0.5
+lazy = 0.2
+grumpy = 0.25
+cheerful = 0.6
+home_building = "Depot"
+work_kind = "work_depot"
+schedule = PackedStringArray("0-6 sleep", "6-9 wander@town:2 shop:1", "9-17 work", "17-21 socialize:2 sit@town:2", "21-24 sleep")
+walk_speed = 1.3
+relationships = {"otis": 0.6, "mabel": 0.5, "juniper": 0.4, "gerald": 0.4}
+greeting_first = "Well, look who it is. Last stop, last passenger. You were asleep with your face on the window the whole way in. Dot Mercer. I drove Route 0. I suppose I still do, if anyone'll let me."
+greetings = PackedStringArray("Morning, passenger.", "Mind the step.", "All aboard. Figure of speech. There's no bus. Yet.")
+about_me = "Thirty-one years on Route 0. Same road, same stops, same faces getting older. Then the council cut the route, and the faces stopped getting on."
+town_tips = PackedStringArray("The bus shelter timetable's been blank for a year. I'd like to put something on it.", "Folk say the bus runs on its own over the pass. Folk say a lot of things.")
+rumors = PackedStringArray("That night I drove you in, the radio in the cab was humming. One long note, all the way up the valley.")
+rumors_late = PackedStringArray("I didn't park the bus in that barn, you know. I parked it at the stop. Next morning, there it was in the barn. Doors shut. Engine cold.")
+mutters = PackedStringArray("Tickets, please...", "Clutch, mirror, signal...", "Thirty-one years...")
+gift_reactions = {"fish_supper": ["Hot food! I haven't had a proper supper since I don't know when. You're a good passenger.", 0.15, true]}

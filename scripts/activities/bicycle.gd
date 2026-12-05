@@ -39,6 +39,17 @@ func _ready() -> void:
 		if c is Node3D and not c is CollisionShape3D:
 			(c as Node3D).scale = Vector3.ONE * 1.12
 			(c as Node3D).position *= 1.12
+	# The imported bike, if its file is there (same style as the people).
+	var model := VehicleModel.build("Bicycle.fbx", 2.1, false, 0.0, {
+		"Bike": Color(0.2, 0.5, 0.65), "Handle": Color(0.18, 0.18, 0.2), "Wheel": Color(0.12, 0.12, 0.13),
+		"Material.003": Color(0.32, 0.22, 0.15)})
+	if model:
+		for c in get_children():
+			if c is Node3D and not c is CollisionShape3D:
+				(c as Node3D).visible = false
+		add_child(model)
+		_front = model.pivot_for("FrontWheel")
+		_back = model.pivot_for("BackWheel")
 	_interact = Interactable.new()
 	_interact.display_name = "Bicycle"
 	_interact.action_text = "Ride the"

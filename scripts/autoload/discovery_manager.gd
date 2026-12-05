@@ -39,6 +39,8 @@ const SECRETS := {
 	"last_stop": {"title": "Last Stop", "hint": "Something is jammed shut at the old farm. Maybe there's another way in."},
 	"angler": {"title": "Gone Fishing", "hint": "Somebody left a fishing rod somewhere safe."},
 	"fashion": {"title": "Fashion Catch", "hint": "Not everything in the lake is a fish."},
+	"saddle_up": {"title": "Saddle Up", "hint": "Somebody at Hollow Farm would love to stretch her legs."},
+	"deep_water": {"title": "Out Past the Jetty", "hint": "Some fish never come near the shore."},
 	"chef": {"title": "Campfire Chef", "hint": "Some things taste better roasted."},
 	"soaked": {"title": "Making a Splash", "hint": "Buckets can be poured. On anything. Or anyone."},
 	"oops": {"title": "Oops", "hint": "Some things are more fragile than they look."},

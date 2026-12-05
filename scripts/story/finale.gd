@@ -2,7 +2,8 @@ class_name Finale
 extends CanvasLayer
 ## Chapter 6's last scene: at the standing stones, after the radio sang, the
 ## lights come down and you choose - stay in Fernhollow, or go with them for a
-## while. Both endings keep the game going; people remember which you chose.
+## while. Then the epilogue and The End (Epilogue); after that you can keep playing,
+## and people remember which you chose.
 
 const ASK := "The stones are humming one long note. Above the hill the lights have come down low - lower than you've ever seen - and one of them is close enough to touch, warm as a kitchen window.\n\nA voice you've only ever read, out loud at last:\n\n\"Hello. I'm R. Sorry about the bus. And the letter. And the year.\n\nThey go round, you see. Collecting people who are ready to see further. I went. I don't regret it. But before I left I looked at Fernhollow and thought: somebody should stay, too. Somebody who'd make it better. So I picked you.\n\nYou did. You actually did.\n\nSo now they're asking you what they asked me. Come with us for a while - or stay, and be the reason the lights come back to look.\""
 const STAY := "You stay.\n\nR. laughs - a real laugh, surprised and glad. \"Good. Honestly? Good. Someone has to keep Juniper honest.\"\n\nThe light brushes the top of the centre stone and lifts away, slow as a held breath, until it's a star again. Then two stars. Then all of them.\n\nWhen you walk back down into town it's nearly dawn, and every window in Fernhollow is lit. Nobody can explain why they all woke up at once. Nobody minds.\n\nTomorrow night, Mabel declares, there will be lanterns."
@@ -135,23 +136,46 @@ func _send_off_orb(which: String) -> void:
 		_orb = null)
 
 
+var _which := ""
+
+
+## The choice is made: say what happened, then (on Continue) the epilogue and The End.
 func _choose(which: String) -> void:
-	_panel.visible = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	EventBus.input_locked = false
+	_which = which
 	Story.flags["ending_" + which] = true
 	_send_off_orb(which)
 	if which == "stay":
 		Story.flags["festival_next"] = true
 		if not Progress.hats.has("star_hat"):
 			Progress.hats.append("star_hat")
-		EventBus.show_reading.emit("You Stayed", STAY)
-	else:
-		EventBus.fade_transition.emit(func() -> void:
-			TimeManager.advance(TimeManager.MINUTES_PER_DAY * 3.0 - fmod(TimeManager.minutes, TimeManager.MINUTES_PER_DAY) + 7.5 * 60.0 - TimeManager.MINUTES_PER_DAY)
-			var world := get_tree().current_scene
-			var p := world.get_node("Player") as Player
-			var sp := (world.get_node("SpawnPoint") as Node3D).global_position
-			p.spawn_at(sp + Vector3(0, 0.5, 0), 0.0)
-			EventBus.show_reading.emit("You Went", GO))
 	Story.set_flag("ending")
+	# Same panel, new words, one button.
+	var v := _panel.get_child(0) as VBoxContainer
+	(v.get_child(0) as Label).text = "You Stayed" if which == "stay" else "You Went"
+	_text.text = STAY if which == "stay" else GO
+	var row := v.get_child(v.get_child_count() - 1) as HBoxContainer
+	for b in row.get_children():
+		b.queue_free()
+	var go_on := Button.new()
+	go_on.text = "Continue"
+	go_on.custom_minimum_size = Vector2(320, 52)
+	go_on.pressed.connect(finish)
+	row.add_child(go_on)
+	go_on.grab_focus.call_deferred()
+
+
+## Off to the epilogue. Going away takes three days; you come back to the bus stop.
+func finish() -> void:
+	_panel.visible = false
+	if _which == "go":
+		TimeManager.advance(TimeManager.MINUTES_PER_DAY * 2.0)
+		var world := get_tree().current_scene
+		var p := world.get_node("Player") as Player
+		var sp := (world.get_node("SpawnPoint") as Node3D).global_position
+		p.spawn_at(sp + Vector3(0, 0.5, 0), 0.0)
+	var ep := get_tree().get_first_node_in_group("epilogue") as Epilogue
+	if ep:
+		ep.play(_which)
+	else:
+		EventBus.input_locked = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

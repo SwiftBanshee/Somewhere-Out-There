@@ -32,6 +32,8 @@ Try playing first! The pause menu's Journal gives vague hints for secrets you ha
 | Not Very Neighbourly | Hit a villager with something you threw |
 | Last Stop | Pull the rusty lever beside the barn at Hollow Farm, go inside, and look at what's parked there |
 | Gone Fishing | Take the fishing rod from the chest in the forest cabin, face deep water (the dock end is best), press F, then F again when something bites |
+| Saddle Up | Ride Clover, the horse in Hollow Farm's meadow |
+| Out Past the Jetty | Catch a deep-water fish (Bay Cod or Old Gnasher) from your rowboat well out in the bay |
 | Fashion Catch | Keep fishing until you reel in a boot (Toby wants it back) |
 | Campfire Chef | Carry an apple or a fish to a lit campfire and press E |
 | Making a Splash | Fill a bucket and pour it (F) on a villager |
@@ -126,3 +128,5 @@ Mabel's shop runs on the honour system when she's not at the counter.
 
 Small-find extras: add stones to a cairn three times; peek in a birdhouse by day and by night; try on
 the hat; peek into the hollow log (hedgehog or snacks).
+
+**Dot Mercer (stage Home):** the bus driver 'D.' moves into the depot by the bus stop. Favour *Route 0 Runs Again*: find the bus in Hollow Farm's barn (lever by the barn), tell Dot, give her a Bucket of Water and a Fish Supper. Reward: 40 coins, the bus parks at the Fernhollow stop and rides are free. Her 'close' line reveals R. rode her bus every Thursday.

@@ -71,8 +71,9 @@ func _place(furn_id: String) -> void:
 func _refresh_outfit() -> void:
 	var list := _clear("Outfit")
 	_heading(list, "BODY")
-	for b in Progress.BODY_NAMES:
-		_row(list, String(Progress.BODY_NAMES[b]) + ("   (current)" if Progress.body == b else ""), "Choose", Progress.set_body.bind(String(b)), Progress.body != b)
+	var bodies := Progress.available_bodies()
+	for b in bodies:
+		_row(list, String(bodies[b]) +("   (current)" if Progress.body == b else ""), "Choose", Progress.set_body.bind(String(b)), Progress.body != b)
 	_heading(list, "HATS")
 	for h in Progress.hats:
 		_row(list, Progress.HATS[h]["name"] + ("   (wearing)" if Progress.hat == h else ""), "Wear", _wear_hat.bind(String(h)), Progress.hat != h)

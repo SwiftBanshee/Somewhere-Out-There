@@ -117,10 +117,16 @@ func _update_prompt() -> void:
 	var text := ""
 	if EventBus.input_locked:
 		text = ""
+	elif player.state == Player.State.SITTING and player.seat and player.seat.get_body() is Rowboat:
+		var boat := player.seat.get_body() as Rowboat
+		match boat.fishing:
+			1: text = "[F] Reel in     (wait for a bite...)"
+			2: text = "[F] Strike!"
+			_: text = "[W/S] Row   [A/D] Turn   [Space] Step ashore" + ("   [F] Fish" if boat.can_fish() else "")
 	elif player.state == Player.State.SITTING:
 		text = "[E] Stand up"
 	elif player.bike and focused == null and not is_carrying():
-		text = "[E] Get off the bicycle    [Shift] Pedal faster"
+		text = String(player.bike.get("ride_hint")) if player.bike.get("ride_hint") != null else "[E] Get off the bicycle    [Shift] Pedal faster"
 	elif is_dragging():
 		text = "[E] Let go of %s" % dragged.display_name
 	elif is_carrying() and _placing:

@@ -32,6 +32,10 @@ func _ready() -> void:
 	bay.name = "Bay"
 	add_child(bay)
 	bay.build(self)
+	var route := RouteZero.new()
+	route.name = "RouteZero"
+	add_child(route)
+	route.build(self)
 	nature.build()
 	var forest := ForestAtmosphere.new()
 	forest.name = "ForestAtmosphere"
@@ -44,6 +48,7 @@ func _ready() -> void:
 	($NPCManager as NPCManager).start()
 	extras.after_villagers()
 	bay.sync(false)
+	route.sync(false)
 	($TownEvents as TownEvents).start()
 	($Wildlife as Wildlife).start()
 	($Exploration as Exploration).start()
@@ -62,6 +67,11 @@ func _ready() -> void:
 	var finale := Finale.new()
 	finale.name = "Finale"
 	add_child(finale)
+	add_child(FarmAnimals.new())  # (empty if the animal model files aren't there)
+	_dress_old_bus()
+	var epilogue := Epilogue.new()
+	epilogue.name = "Epilogue"
+	add_child(epilogue)
 	# Small finds are different every playthrough (or fixed with --seed=N for testing).
 	var seed_value := int(DevTools.args.get("seed", str(randi())))
 	if not save.is_empty():
@@ -112,3 +122,29 @@ func _build_boundaries() -> void:
 		add_child(zone)
 		var inward := Vector3(-signf(side.x), 0, 0) if absf(side.z) < 1.0 else Vector3(0, 0, -signf(side.z))
 		zone.position = side + inward * 4.0
+
+## The bus in the barn: the imported bus body (Route 0 yellow), if its file is there.
+func _dress_old_bus() -> void:
+	var bus := get_node_or_null("Locations/HollowFarm/Barn/OldBus") as Node3D
+	if bus == null:
+		return
+	# Two bare bulbs in the barn, either side of the bus, so you can see what's parked in there.
+	for side in [-1.0, 1.0]:
+		var bulb := OmniLight3D.new()
+		bulb.name = "BarnBulb%d" % (1 if side < 0.0 else 2)
+		bulb.light_color = Color(1.0, 0.85, 0.6)
+		bulb.light_energy = 1.4
+		bulb.omni_range = 7.5
+		bus.get_parent().add_child(bulb)
+		bulb.position = Vector3(0, 2.9, side * 2.6)
+	var model := VehicleModel.build("Bus.fbx", 7.0, true, PI, {
+		"Top": Color(0.93, 0.72, 0.2), "Bottom": Color(0.86, 0.6, 0.15), "Windows": Color(0.5, 0.66, 0.78),
+		"Details": Color(0.24, 0.24, 0.27), "Bumper": Color(0.62, 0.62, 0.64), "Lights": Color(1.0, 0.9, 0.62),
+		"Material": Color(0.1, 0.1, 0.11)})
+	if model == null:
+		return
+	for n in ["Body", "Stripe", "Windows", "Windshield", "W1", "W2", "W3", "W4"]:
+		var part := bus.get_node_or_null(n) as Node3D
+		if part:
+			part.visible = false
+	bus.add_child(model)

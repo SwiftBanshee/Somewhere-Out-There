@@ -47,6 +47,9 @@ func apply_all() -> void:
 	var bay := _world.get_node_or_null("Bay") as TheBay
 	if bay:
 		bay.sync(false)  # Silas, the boatshed and your boat
+	var route := _world.get_node_or_null("RouteZero") as RouteZero
+	if route:
+		route.sync(false)  # Dot, the depot and the bus
 	_on_hour(TimeManager.get_hour())
 
 

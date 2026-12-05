@@ -118,7 +118,7 @@ func _build_stop_sign(id: String) -> void:
 
 
 func bus_ready() -> bool:
-	return DiscoveryManager.locations.has("brindle_cove")
+	return DiscoveryManager.locations.has("brindle_cove") or Story.flags.has("bus_runs")
 
 
 func other_stop(id: String) -> String:
@@ -132,14 +132,18 @@ func ride_bus(from_id: String, player: Player) -> void:
 	if not bus_ready():
 		EventBus.notify.emit("The timetable is blank, apart from a little doodle of a seagull. Maybe the bus only runs for people who know where it's going.")
 		return
-	if not Progress.spend(FARE):
+	var dot_drives := Story.flags.has("bus_runs")  # Dot's back at the wheel: you ride free
+	if not dot_drives and not Progress.spend(FARE):
 		EventBus.notify.emit("The fare is %d coins. You rummage. You do not have %d coins." % [FARE, FARE])
 		return
 	_riding_bus = true
 	if player.bike:
 		player.bike.call("dismount", "")
 	var to: Dictionary = STOPS[other_stop(from_id)]
-	EventBus.notify.emit("A bus rattles up out of nowhere. No driver. The doors sigh open. You drop %d coins in the box and sit down." % FARE)
+	if dot_drives:
+		EventBus.notify.emit(["Dot waves you aboard. \"Free for you, passenger. Mind the step.\"", "Dot hums along to the radio all the way. It's humming back.", "\"Hold tight,\" says Dot, and takes the pass like it's personally offended her."][randi() % 3])
+	else:
+		EventBus.notify.emit("A bus rattles up out of nowhere. No driver. The doors sigh open. You drop %d coins in the box and sit down." % FARE)
 	SoundBank.play("bell", player.global_position, -10.0, 0.7)
 	EventBus.fade_transition.emit(func() -> void:
 		TimeManager.advance(35.0)

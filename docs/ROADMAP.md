@@ -180,9 +180,18 @@ while creating their own life and uncovering its secrets.* Milestones 11-16 foll
 - [x] `Story.talk_line` advances every quest waiting on the same villager; post rounds skip inactive villagers
 - [x] 2 secrets (75); dev flags `--day=N`, `--collectall`
 
+## ✅ Milestone 17 - The End
+- [x] Goal + progress line (Story.goal_lines) on the Town Board and pause menu
+- [x] Epilogue (scripts/story/epilogue.gd, data/story/epilogue.json) after the finale choice
+- [x] The End screen, stats, credits, Keep playing / Title screen; save slot marked Completed (flag the_end)
+- [x] Town Board 'Everything' tab: 100% checklist (Story.completion)
+
 ## Done since M16
 - [x] Snow in winter, three save slots, Rowan Ashby and the bakery (first resident to move in as the town grows)
 - [x] Silas Penhallow, the rowboat, and Gull Rock (Agnes's workshop) - the town's second newcomer, at Thriving
 
 ## Next ideas
-- A newcomer at Home; fishing from the boat for bay-only fish; Quaternius animals/nature (needs downloads)
+- [x] Fishing from the boat, deep-water fish
+- [x] A newcomer at Home: Dot Mercer and Route 0
+- [x] Quaternius animals (deer, stag, fox, dog, farm animals) and vehicles (bike, bus, boat)
+- Still code-built: rabbit, duck, songbird, cat, frog, owl (no matching CC0 models found)

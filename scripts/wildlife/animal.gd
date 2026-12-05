@@ -102,6 +102,8 @@ func _ready() -> void:
 	_head = _visual.get_node_or_null("Head")
 	_tail = _visual.get_node_or_null("Tail")
 	_mouth = _visual.get_node_or_null("Head/Mouth")
+	if _visual is AnimalModel:
+		_mouth = (_visual as AnimalModel).mouth
 	for n in ["LegFL", "LegBR", "LegFR", "LegBL"]:
 		if _visual.has_node(n):
 			_legs.append(_visual.get_node(n))
@@ -870,6 +872,19 @@ func _process_vanish(delta: float) -> void:
 # --- Body language ---------------------------------------------------------------
 
 func _animate(delta: float, dist: float, to_p: Vector3) -> void:
+	if _visual is AnimalModel:
+		# Imported body: its own walk / gallop / graze / rest clips.
+		var am := _visual as AnimalModel
+		_visual.position.y = 0.0
+		if state == State.SLEEP:
+			am.play_for("Rest", 0.6)
+		elif state == State.EAT:
+			am.play_for("Eating")
+		elif _speed <= 0.0 and _graze > 0.0 and fmod(_graze, 5.0) < 3.0 and species in ["deer", "stag"]:
+			am.play_for("Eating", 0.8)
+		else:
+			am.drive(maxf(_speed, 0.0), 3.0)
+		return
 	var moving := _speed > 0.0
 	var hop: bool = spec["hop"]
 	if hop:

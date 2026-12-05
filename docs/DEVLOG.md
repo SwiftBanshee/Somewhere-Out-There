@@ -582,3 +582,35 @@ of profile strings, and villagers still used the code-built bodies.
 - Rabbits/ducks are simple ambient critters, not the full animal system.
 - Town buildings (except the cabin and farmhouse) are locked - interiors come later.
 - Very steep slopes near the border mountains can be climbed in places until the invisible wall.
+
+## Swim fix + character pack bodies
+- Swimming no longer goes backwards (body tilt sign): face-down, head first.
+- 18 bodies from the Quaternius character pack in assets/models/characters/: villagers now each wear their own (Silas the sailor, Teddy in a suit, Rowan in a chef's hat).
+- Outfit tab offers extra player bodies (Weekend, Hiker, Ranch Hand A/B/C) when the files are present; cowboy hats replace the beanie.
+- Cow.gltf / Pug.gltf are people in animal-head costumes, not animals: not used.
+- Dev flag --selfie: camera in front of the player for outfit screenshots.
+
+## Milestone 17 - The End
+- The finale's choice now leads (Continue) into an epilogue: camera shots of the square, farm, people, projects, the cove and the hill, captions chosen from friendships/projects/ending. Then The End with stats and credits; Keep playing or Title screen. Story flag `the_end` marks the save Completed.
+- Goal line on the Town Board / pause menu; Everything tab with a 100% list.
+- Storytest checks the epilogue cards, goal line, Completed save and the 100% list (both endings pass).
+
+## Fishing from the rowboat
+- F in the boat (rod in bag; getting in while holding the rod stows it). Rod + sagging line + float; catches go straight to the bag. Deep water (sea floor below -4 m) adds Bay Cod and Old Gnasher the Conger; secret `deep_water`. Rowboat.place() now stops the boat.
+- Epilogue verified by real E presses (`--epilogue=stay --epilogue_keys`): all shots, Completed save, Keep playing restores control.
+
+## Animals and vehicles in the character style
+- AnimalModel (scripts/wildlife/animal_model.gd): imported animated animals for deer/stag (whitened, faint glow)/fox/dog, chosen in Species.build_visual when the file exists; Idle/Walk/Gallop/Eating/rest clips driven by Animal._animate; the mouth is a bone attachment (fox thief still carries things). Biscuit uses it too.
+- FarmAnimals (scripts/world/farm_animals.gd): horse, 3 sheep, pig wandering at (100, 59), pat with E.
+- VehicleModel (scripts/world/vehicle_model.gd): bike (wheels re-pivoted to spin), barn bus (painted Route 0 yellow by material name - the FBX packs import white), rowboat.
+- Fixed: the epilogue's farm and hill shots aimed at the map origin (location parents have no position).
+- Cow.gltf wasn't downloaded (Wolf.gltf was, unused). Bench 200-280 fps.
+- Dev flag --lineup[=Clip]: every animal model in a row.
+
+## Dot Mercer and Route 0
+- RouteZero (scripts/regions/route_zero.gd): the Depot by the bus stop, Dot (data/npcs/dot.tres, data/dialogue/dot.json) active at stage Home (flag dot_home). Favour route_zero in story.json -> flag bus_runs: barn bus hidden, Route0Bus parked at the stop (E to ride), Pastimes.ride_bus free with Dot's lines.
+- Two bulbs in the barn so the bus can be seen. Epilogue line for Dot. Dev flag --flag=a,b.
+
+## Riding Clover
+- RideableHorse (scripts/activities/horse.gd) uses the player's mount slot (player.bike); mounts can now set ride_speed/ride_sprint/can_jump/wet_depth/wet_message/ride_hint/seat_lift/ride_kind, read by the controller, interactor and visuals.
+- PoseTweaks saddle pose (astride, hands on the reins, trot bob). Horse model scaled to 2.5 m. Secret saddle_up. Dev flag --horse. Storytest rides 21 m at a gallop.

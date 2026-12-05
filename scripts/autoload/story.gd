@@ -148,6 +148,60 @@ func stage_progress() -> float:
 	return clampf((revival - lo) / (float(stages[s + 1]["at"]) - lo), 0.0, 1.0)
 
 
+## The game's goal and how far along you are, for the Town Board and the pause menu.
+func goal_lines() -> Array:
+	var main := 0
+	var main_done := 0
+	for id in defs.get("quests", {}):
+		var q: Dictionary = defs["quests"][id]
+		if String(q.get("kind", "")) == "main" and not q.get("optional", false):
+			main += 1
+			if is_done(id):
+				main_done += 1
+	var town := "Fernhollow is %s" % stage_name()
+	town += "  (the ending needs Thriving)" if stage() < 3 else "  ✓"
+	if flags.has("the_end"):
+		return ["THE STORY IS TOLD  ✓   Fernhollow carries on - and so can you.", "%s   ·   Main story %d / %d" % [town, main_done, main]]
+	return ["GOAL: bring Fernhollow back to life, and find out where R. went.",
+		"%s   ·   Main story: %d of %d chapters done" % [town, main_done, main]]
+
+
+## Everything there is to do, for the 100% list: [[label, have, total], ...]. None of it is needed for the ending.
+func completion() -> Array:
+	var out: Array = []
+	var chapters := 0
+	var chapters_done := 0
+	for id in defs.get("quests", {}):
+		chapters += 1
+		if is_done(id):
+			chapters_done += 1
+	out.append(["Story chapters (including the optional one)", chapters_done, chapters])
+	out.append(["Town projects funded", projects.size(), (defs.get("projects", {}) as Dictionary).size()])
+	out.append(["Business upgrades bought", upgrades.size(), (defs.get("upgrades", {}) as Dictionary).size()])
+	var favours := 0
+	for id in defs.get("favours", {}):
+		favours += 1
+	out.append(["Favours done", mini(favours_done(), favours), favours])
+	var people := 0
+	var friends := 0
+	var seen := {}
+	for n in get_tree().get_nodes_in_group("npc"):
+		var npc := n as NPC
+		if npc == null or npc.profile.id == "visitor" or seen.has(npc.profile.id):
+			continue
+		seen[npc.profile.id] = true
+		people += 1
+		if npc.player_affinity >= 0.4:
+			friends += 1
+	out.append(["Villagers who call you a friend", friends, people])
+	var w := get_tree().get_first_node_in_group("wildlife") as Wildlife
+	if w:
+		out.append(["Field guide: animals spotted", mini(w.seen.size(), Species.GUIDE.size()), Species.GUIDE.size()])
+	out.append(["Kinds of fish caught", Progress.fish_log.size(), Progress.FISH.size()])
+	out.append(["Secrets found", DiscoveryManager.secret_count(), DiscoveryManager.secret_total()])
+	return out
+
+
 func set_flag(flag: String) -> void:
 	if flags.has(flag):
 		return

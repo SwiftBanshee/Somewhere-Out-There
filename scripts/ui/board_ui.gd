@@ -5,7 +5,7 @@ const COUNCIL := "NOTICE FROM VALLEY DISTRICT COUNCIL\nFernhollow has been place
 
 
 func _ready() -> void:
-	_build("Fernhollow Town Board", ["Notices", "Odd Jobs", "Projects", "Your Business"])
+	_build("Fernhollow Town Board", ["Notices", "Odd Jobs", "Projects", "Your Business", "Everything"])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -23,6 +23,9 @@ func open() -> void:
 func _refresh() -> void:
 	_line.text = "Town spirit: %s (%d)   -   You have %d coins." % [Story.stage_name(), Story.revival, Progress.coins]
 	var notes := _clear("Notices")
+	var goal := Story.goal_lines()
+	_heading(notes, String(goal[0]))
+	_note(notes, String(goal[1]))
 	if Story.is_done("arrival") and not Story.is_done("signs_of_life"):
 		_heading(notes, "PINNED, IN RED")
 		_note(notes, COUNCIL)
@@ -66,6 +69,21 @@ func _refresh() -> void:
 
 
 	_refresh_business()
+	_refresh_everything()
+
+
+## The 100% list. Nothing here is needed for the ending - it's for people who like ticking things off.
+func _refresh_everything() -> void:
+	var el := _clear("Everything")
+	_note(el, "For the completionists. None of this is needed to finish the story.")
+	var have := 0.0
+	var rows: Array = Story.completion()
+	for r in rows:
+		have += clampf(float(r[1]) / maxf(float(r[2]), 1.0), 0.0, 1.0)
+	_heading(el, "FERNHOLLOW %d%% COMPLETE" % roundi(have / maxf(rows.size(), 1.0) * 100.0))
+	for r in rows:
+		var done: bool = int(r[1]) >= int(r[2])
+		_row(el, "%s  %s   %d / %d" % ["✓" if done else "·", r[0], r[1], r[2]], "", Callable())
 
 
 ## Your farm, stall, kitchen and post round at a glance, plus upgrades to buy.

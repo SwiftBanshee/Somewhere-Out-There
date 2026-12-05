@@ -17,6 +17,7 @@ var _time := 0.0
 var _terrain: Terrain
 var _player: Player
 var _wander_center := Vector3.ZERO
+var _model: AnimalModel  ## the imported dog body, when its file is there
 
 @onready var visual: Node3D = $Visual
 @onready var tail: Node3D = $Visual/Tail
@@ -31,6 +32,13 @@ func _ready() -> void:
 	_wander_center = home_spot
 	_target = global_position
 	talk.interacted.connect(_on_pet)
+	_model = AnimalModel.build("dog")
+	if _model:
+		for c in visual.get_children():
+			if c is Node3D:
+				(c as Node3D).visible = false
+		_model.name = "Model"
+		visual.add_child(_model)
 
 
 func get_lost(where: Vector3) -> void:
@@ -88,7 +96,11 @@ func _physics_process(delta: float) -> void:
 	if _terrain:
 		pos.y = _terrain.sample_height(pos.x, pos.z)
 	global_position = pos
-	visual.position.y = absf(sin(_time * 12.0)) * 0.05 if flat.length() > 0.3 else 0.0
+	if _model:
+		_model.drive(moving if (moving > 0.0 and flat.length() > 0.3) else 0.0, 3.0)
+		visual.position.y = 0.0
+	else:
+		visual.position.y = absf(sin(_time * 12.0)) * 0.05 if flat.length() > 0.3 else 0.0
 
 
 func _check_reunion() -> void:

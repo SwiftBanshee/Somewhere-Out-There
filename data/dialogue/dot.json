@@ -1,0 +1,50 @@
+{
+	"greet": [
+		{"t": "Morning, passenger. Sleep all right? You slept all right on my bus.", "if": "morning"},
+		{"t": "Evening. This is when the last bus used to run. Habit - I still look at my watch.", "if": "evening"},
+		{"t": "Hello again. You've got that look. The 'where's the bus' look.", "if": "friendly"},
+		{"t": "There's my favourite passenger. Only passenger. Still counts.", "if": "friend"},
+		{"t": "Wet one. I used to love driving in the rain. Wipers going, heater on, everyone asleep.", "if": "rain"},
+		{"t": "Snow on the pass. We'd have chained up the wheels and gone anyway.", "if": "winter"}
+	],
+	"mood": [
+		{"t": "Restless. Thirty-one years of driving, you don't just stop.", "if": ""},
+		{"t": "Better than I've been in a year. It's good to see the stops busy again.", "if": "friendly"},
+		{"t": "Busy! Tickets, timetables, Otis keeps 'helping'.", "if": "flag:bus_runs"}
+	],
+	"about": [
+		{"t": "Thirty-one years on Route 0. Same road, same stops. The faces got older and then they stopped getting on.", "if": ""},
+		{"t": "The night I drove you in, I knew it was the last run. Council letter in my pocket. I thought: one more, for whoever's still out there.", "if": "friendly"},
+		{"t": "I wrote that note in the barn. 'Last stop. Everybody off.' I don't remember driving there. I remember the radio humming, and thinking - right, that's me done.", "if": "friend"},
+		{"t": "R. rode with me, you know. Every Thursday, up to the hill road. Always paid in exact change. The last time, R. said: 'Look after whoever comes next.' I thought it was a joke.", "if": "close"}
+	],
+	"news": [
+		{"t": "Otis wants to put a bell on the bus. It's already got a bell. He wants a bigger bell.", "if": ""},
+		{"t": "Mabel's asked for a stop outside the shop. It's forty yards from the other stop. I've said yes.", "if": "flag:bus_runs"},
+		{"t": "Somebody's been leaving fresh flowers at the bus shelter. I think it's Juniper. Don't tell her I said.", "if": ""}
+	],
+	"bark": [
+		{"t": "Mind the step!", "if": ""},
+		{"t": "Route 0, all stops!", "if": "flag:bus_runs"},
+		{"t": "Tickets, please. Figure of speech.", "if": ""}
+	],
+	"ask": [{"t": "Can I ask you something? It's about my bus."}],
+	"farewell": [
+		{"t": "Safe travels.", "if": ""},
+		{"t": "Mind how you go, passenger.", "if": "friendly"}
+	],
+	"opinions": {
+		"otis": [{"t": "Otis met every bus for thirty years with the post bag and a joke. Same joke. I'd miss it if he stopped."}],
+		"mabel": [{"t": "Mabel used to wave the bus down with a tea towel. There was a stop right there. She didn't care."}],
+		"hattie": [{"t": "Hattie put apples on my dashboard every autumn. 'For the driver.' Thirty-one autumns."}],
+		"gerald": [{"t": "Gerald rode to the coast every Sunday with a rod and came back with nothing. Happiest man on the bus."}],
+		"juniper": [{"t": "Juniper used to ride the late bus just to look out the back window at the sky. Paid full fare for the view."}],
+		"toby": [{"t": "Toby fell asleep on my bus so often I started charging him rent. Joking. Mostly."}],
+		"rowan": [{"t": "The baker? Lovely lad. Smells of cinnamon. My bus is going to smell of cinnamon, isn't it."}],
+		"nell": [{"t": "Nell sent a crate of kippers on the last bus every Friday. The whole bus smelt of it. Nobody complained. Well. Gerald complained."}],
+		"ada": [{"t": "Captain Ada once told me how to drive. Over the pass. In fog. She was right, which was worse."}],
+		"silas": [{"t": "Silas Penhallow! Last time I saw him he was nineteen and getting off at the Cove with one bag. Same bag, I think."}],
+		"wendell": [{"t": "Wendell never takes the bus. He says the lighthouse can't be left. He waves at it from the tower, though. Every time."}],
+		"teddy": [{"t": "Teddy came back on the first bus after the museum opened. Didn't say a word the whole way. Cried at the stop. I pretended not to see."}]
+	}
+}

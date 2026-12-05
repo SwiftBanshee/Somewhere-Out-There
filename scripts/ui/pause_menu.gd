@@ -146,6 +146,10 @@ func _refresh_story() -> void:
 	var gold := Color(1, 0.88, 0.55)
 	var dim := Color(1, 1, 1, 0.55)
 	var s: Dictionary = Story.defs["stages"][Story.stage()]
+	var goal := Story.goal_lines()
+	_line(String(goal[0]), 20, gold)
+	_line("   " + String(goal[1]), 17)
+	_line(" ", 8)
 	_line("FERNHOLLOW IS %s" % String(s["name"]).to_upper(), 22)
 	var bar := ProgressBar.new()
 	bar.max_value = 1.0

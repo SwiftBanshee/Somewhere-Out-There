@@ -93,6 +93,17 @@
 			"done": "Whatever you chose, Fernhollow will remember the night the sky came down to say hello."}
 	},
 	"favours": {
+		"route_zero": {"giver": "dot", "title": "Route 0 Runs Again", "friend": 0.0,
+			"ask": "My bus. The Route 0. It's somewhere in this valley - I left it, I'm ashamed to say, and wrote a daft note, and walked. If you know where it is... I'd like to drive it again. Properly. With people on.",
+			"steps": [
+				{"text": "Find where Dot's bus ended up (try the barn at Hollow Farm)", "goal": "secret:last_stop"},
+				{"text": "Tell Dot where her bus is", "goal": "talk:dot",
+					"line": "The BARN? At Hollow Farm? Through a door that size? ...No. No, that's about right, actually. Things in this valley end up where they're needed.\n\nShe'll want water in the radiator - she's been dry a year - and I won't drive on an empty stomach. Never have."},
+				{"text": "Bring Dot a bucket of water for the radiator", "goal": "give:dot:bucket_water"},
+				{"text": "Bring Dot a hot Fish Supper for the drive (cook one at the farmhouse stove)", "goal": "give:dot:fish_supper"}
+			],
+			"thanks": "Water in, supper in, and she started first time. FIRST TIME. After a year! Route 0 runs again - Fernhollow, the farm road, and over the pass to the Cove. You ride free, passenger. For life.",
+			"reward": {"coins": 40, "revival": 4, "affinity": 0.3, "flag": "bus_runs", "affinity_also": {"otis": 0.1, "mabel": 0.1}}},
 		"gnome": {"giver": "gerald", "title": "The Gnome Problem", "friend": 0.0,
 			"ask": "Can I tell you something mad? My garden gnome walks. Not when you're looking. It's been gone three days. If you find a little fellow in a red hat, would you bring him home? He's called Norman.",
 			"steps": [{"text": "Catch Gerald's gnome (it moves when nobody's watching) and give it to him", "goal": "give:gerald:gnome"}],

@@ -1,0 +1,46 @@
+{
+	"_comment": "Epilogue after the finale. Each villager has a line for if you became friends ('close') and one for if you didn't ('else'). {stay}/{go} pieces are picked by your ending.",
+	"morning": {
+		"title": "The Morning After",
+		"stay": "Nobody slept much. By breakfast the whole town is in the square, pretending they didn't see anything last night and talking about nothing else.",
+		"go": "Three days, and the town never stopped looking up the hill. When you came down the road, Otis rang the bell until his arms gave out.",
+		"low": "Fernhollow is still a small, tired town. But the shutters are open now, and people say good morning.",
+		"high": "Fernhollow is loud with people now. The council inspector came back once, just to buy a pie."
+	},
+	"farm": {
+		"title": "Hollow Farm",
+		"fields": "The farm fields came up green and gold. The stall by the road never has anything left on it by noon.",
+		"repaired": "The farmhouse roof doesn't leak any more. Mostly. You've grown fond of the bucket.",
+		"plain": "Hollow Farm is still a work in progress. That's all right. So is everyone."
+	},
+	"people": {
+		"ada": {"close": "Captain Ada finally let somebody else steer a boat. You. Once. She still talks about it.", "else": "Captain Ada still shouts at the gulls. The gulls have started shouting back."},
+		"gerald": {"close": "Gerald caught a fish at last, and named it after you before he let it go.", "else": "Gerald fishes every morning, catches very little, and is perfectly happy."},
+		"hattie": {"close": "Hattie's tally of the town's good deeds has a whole page with your name on it.", "else": "Hattie keeps her tally. The numbers keep going up."},
+		"juniper": {"close": "Juniper painted the night the lights came down. It hangs in the museum, and people stand in front of it for a long time.", "else": "Juniper still watches the sky. Nobody laughs at her any more."},
+		"mabel": {"close": "Mabel finally took a real holiday. She sent you four postcards in five days.", "else": "Mabel keeps the store, and an eye on everyone. Especially you."},
+		"nell": {"close": "Nell named a fish on the Salty Kipper's board after you. It's a very handsome fish.", "else": "The Salty Kipper is busier than ever. Nell is pretending not to be pleased."},
+		"otis": {"close": "Otis delivers your post first, every day, with a ring of the bell.", "else": "Otis rings the town bell every morning now, just because he can."},
+		"rowan": {"close": "Rowan stopped apologising for things. Mostly. The bread is extraordinary.", "else": "Ashby's Bakery has a queue out of the door most mornings."},
+		"silas": {"close": "Silas built a second rowboat and painted your name on the stern, spelled nearly right.", "else": "Silas builds boats nobody ordered, and somehow they all get sold."},
+		"teddy": {"close": "Teddy finished cataloguing Fernhollow. Under 'Notable Residents' there's a small entry with your name in it.", "else": "Teddy keeps the museum spotless and the labels straight."},
+		"toby": {"close": "Toby moved out of the tent and into a proper room. He still sleeps outside on warm nights.", "else": "Toby is still at the campsite, still napping, still writing in the logbook."},
+		"dot": {"close": "Dot drives Route 0 again, all stops. Your seat is the one behind hers, and nobody else is allowed to sit in it.", "else": "Route 0 runs on time again. Dot says it never ran late, it was just 'pacing itself'."},
+		"wendell": {"close": "Wendell leaves the lighthouse lamp turned up the hill now, one long blink for you every night.", "else": "Wendell keeps the light. On clear nights he swears it blinks back."}
+	},
+	"projects": {
+		"title": "What You Built",
+		"some": "Every day, people walk past the things you paid for and don't think about it. That's how you know they worked.",
+		"none": "You didn't build much. You did something harder: you showed up."
+	},
+	"cove": {
+		"title": "Brindle Cove",
+		"lit": "The Cove lamp-room shines again. Boats come in by it, and nobody's lost their way since.",
+		"dark": "Over the pass, Brindle Cove carries on as it always has: salt, gulls, and a lighthouse waiting for a little help."
+	},
+	"hill": {
+		"title": "Lookout Hill",
+		"stay": "On clear nights the lights still come back to look. Sometimes one of them blinks twice, and you know who it is.",
+		"go": "Some nights you sit on the hill with Juniper and a flask and point at the place you went. She never believes how far it was."
+	}
+}

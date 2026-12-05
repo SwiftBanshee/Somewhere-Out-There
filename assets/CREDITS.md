@@ -14,4 +14,13 @@ Villagers use the same two bodies, recoloured. If you add the optional extra bod
 |---|---|---|---|
 | `models/characters/*.gltf` (villager bodies, optional) | Quaternius | CC0 1.0 (public domain) | "Ultimate Animated Character Pack", https://quaternius.com/packs/ultimatedanimatedcharacter.html |
 
+Animals and vehicles, also by Quaternius:
+
+| Asset | Author | Licence | Source |
+|---|---|---|---|
+| `models/animals/*.gltf` (deer, stag, fox, dog, horse) | Quaternius | CC0 1.0 | "Ultimate Animated Animal Pack", https://quaternius.com/packs/ultimateanimatedanimals.html |
+| `models/animals/Sheep.fbx`, `Pig.fbx` | Quaternius | CC0 1.0 | "Farm Animal Pack", https://quaternius.com/packs/farmanimal.html |
+| `models/vehicles/Bicycle.fbx`, `Bus.fbx` | Quaternius | CC0 1.0 | "Public Transport Pack", https://quaternius.com/packs/publictransport.html |
+| `models/vehicles/Boat.fbx` | Quaternius | CC0 1.0 | "Ships Pack", https://quaternius.com/packs/ships.html |
+
 CC0 means no credit is legally required, but it's nice to give it anyway. Thank you, Quaternius!

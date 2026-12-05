@@ -64,7 +64,8 @@ func describe(d: Dictionary) -> String:
 	for s in Story.defs.get("stages", []):
 		if revival >= int(s["at"]):
 			stage = String(s["name"])
-	return "%s, day %d   ·   Fernhollow is %s   ·   %d coins" % [season, day, stage, int((d.get("progress", {}) as Dictionary).get("coins", 0))]
+	var done := ((d.get("story", {}) as Dictionary).get("flags", []) as Array).has("the_end")
+	return "%s%s, day %d   ·   Fernhollow is %s   ·   %d coins" % ["✓ Completed   ·   " if done else "", season, day, stage, int((d.get("progress", {}) as Dictionary).get("coins", 0))]
 
 
 ## Start a slot over: the file is deleted (asked twice on the title screen).

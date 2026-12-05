@@ -95,9 +95,12 @@ func animate(player: Player, delta: float) -> void:
 	var sitting := player.state == Player.State.SITTING
 	animate_state(hv, player.sprint_speed, player.is_on_floor(), sitting, player.is_swimming(), player.interactor.is_carrying(), delta)
 	if model:
+		model.ride_kind = String(player.bike.get("ride_kind")) if player.bike and player.bike.get("ride_kind") != null else "bike"
 		model.update(hv, player.is_on_floor(), sitting, player.is_swimming(), player.interactor.is_carrying(),
 			player.bike != null, head.rotation.y, head.rotation.x, delta, player.velocity.y)
 		var lift := 0.48 if player.bike else (0.26 if sitting else 0.0)  # seat heights differ from the old body
+		if player.bike and player.bike.get("seat_lift") != null:
+			lift = float(player.bike.get("seat_lift")) + model.pose_tweaks.trot * 0.08  # up in the saddle, bobbing
 		if player.is_swimming() and hv > 0.6:
 			lift = 1.05  # lying forward to swim: bring the body up to the surface
 			# A soft splash as the arms sweep back on each stroke.

@@ -50,3 +50,43 @@ villager's `model` field.
 2. Record every imported asset in `assets/CREDITS.md` (name, author, licence, URL).
 3. Characters go in `assets/models/` or `assets/models/characters/`; other models in `assets/models/<pack_name>/`.
 4. Don't add assets just to fill space. If something can't be sourced, keep a clean placeholder - never a broken reference.
+
+## Animals and vehicles (Quaternius, CC0) - to match the character style
+
+Download from Google Drive by hand (open the folder, right-click a file, Download). Drive blocks
+scripted downloads. Put the files exactly where shown; the game will pick them up.
+
+**Animals → `assets/models/animals/`**
+From *Ultimate Animated Animal Pack* - glTF folder: https://drive.google.com/drive/folders/1yJXdB1iSrI8Db7hG77zxZ66vKsqIt0ry
+
+| File | Size | Used for |
+|---|---|---|
+| Deer.gltf | 3.1 MB | wild deer |
+| Stag.gltf | 3.1 MB | the White Stag (recoloured white) |
+| Fox.gltf | 3.0 MB | foxes (and the fox thief) |
+| ShibaInu.gltf | 2.8 MB | Biscuit and stray dogs |
+| Cow.gltf | 3.0 MB | new: cows at Hollow Farm (not downloaded yet - add it and tell Claude) |
+| Horse.gltf | 3.4 MB | new: a horse at Hollow Farm |
+
+From *Farm Animal Pack* - FBX folder: https://drive.google.com/drive/folders/1QVGfjsD8f2DHHiUbqAuaYBnNcK452RYE
+
+| File | Size | Used for |
+|---|---|---|
+| Sheep.fbx | 348 KB | new: sheep in the farm field |
+| Pig.fbx | 352 KB | new: a pig at the farm |
+
+**Vehicles → `assets/models/vehicles/`**
+From *Public Transport Pack* - FBX folder: https://drive.google.com/drive/folders/1VD5Lcu7URgyjtpDSKBXYu3jcLwA79YW6
+
+| File | Size | Used for |
+|---|---|---|
+| Bicycle.fbx | 71 KB | your bike |
+| Bus.fbx | 37 KB | the Route 0 bus |
+
+From *Ships Pack* - FBX folder: https://drive.google.com/drive/folders/13mpqd392NeFbRVc8ihxoVR_YmIE9a0Gf
+
+| File | Size | Used for |
+|---|---|---|
+| Boat.fbx | 18 KB | your rowboat |
+
+Not in any Quaternius pack: rabbit, duck, songbird, cat, frog, owl. Those stay code-built for now.

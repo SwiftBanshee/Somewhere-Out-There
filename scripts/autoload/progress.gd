@@ -64,6 +64,9 @@ const FISH := {
 	"Sea Bass": {"water": "sea", "value": 10, "kg": [1.0, 4.0], "chance": 2.5, "tint": Color(0.5, 0.55, 0.6)},
 	"Silver Eel": {"water": "sea", "value": 11, "kg": [0.5, 2.0], "chance": 1.5, "night": true, "tint": Color(0.3, 0.32, 0.3)},
 	"Glimmerfin": {"water": "sea", "value": 30, "kg": [0.3, 0.8], "chance": 0.4, "night": true, "tint": Color(0.4, 1.0, 0.9), "glow": true},
+	# Deep water only: from the rowboat, well out in the bay.
+	"Bay Cod": {"water": "sea", "deep": true, "value": 14, "kg": [2.0, 7.0], "chance": 3.0, "tint": Color(0.55, 0.5, 0.4)},
+	"Old Gnasher the Conger": {"water": "sea", "deep": true, "value": 40, "kg": [8.0, 18.0], "chance": 0.35, "tint": Color(0.25, 0.27, 0.3)},
 }
 
 const FURNITURE := {
@@ -128,6 +131,27 @@ var bike: Dictionary = {}       ## {owned, pos: [x,y,z], rot}
 ## Which body the player has: "male"/"female" (Casual A / B, imported models) or "classic".
 var body := "male"
 const BODY_NAMES := {"male": "Casual (A)", "female": "Casual (B)", "classic": "Classic (code-built)"}
+## More bodies from the same character pack (assets/models/characters/), offered when the
+## file is there. An entry with a "reward" secret id stays locked until that secret is found.
+const EXTRA_BODIES := {
+	"Casual2_Male": {"name": "Weekend (A)"},
+	"Casual2_Female": {"name": "Weekend (B)"},
+	"Casual3_Male": {"name": "Hiker (A)"},
+	"Casual3_Female": {"name": "Hiker (B)"},
+	"Cowboy_Male": {"name": "Ranch Hand (A)", "own_hat": true},
+	"Cowboy_Female": {"name": "Ranch Hand (B)", "own_hat": true},
+	"Cowboy_Hair": {"name": "Ranch Hand (C)"},
+}
+
+
+## Every body the player can pick right now: id -> display name.
+func available_bodies() -> Dictionary:
+	var out := BODY_NAMES.duplicate()
+	for id in EXTRA_BODIES:
+		var reward := String(EXTRA_BODIES[id].get("reward", ""))
+		if (reward == "" or DiscoveryManager.has_secret(reward)) and CharacterModel.resolve(id) == id:
+			out[id] = EXTRA_BODIES[id]["name"]
+	return out
 
 
 func reset() -> void:
@@ -183,13 +207,14 @@ func sell_price(item_id: String, item_name := "") -> int:
 # --- Fishing ----------------------------------------------------------------------
 
 ## Pick what bites: depends on the water, the time and your Fishing skill.
-func pick_fish(water: String, night: bool) -> String:
+## `deep`: fishing far out from the boat, where the deep-water fish are (and fewer small ones).
+func pick_fish(water: String, night: bool, deep := false) -> String:
 	var lv := level("fishing")
 	var names: Array = []
 	var weights: Array = []
 	for f in FISH:
 		var s: Dictionary = FISH[f]
-		if s["water"] != water or (s.get("night", false) and not night):
+		if s["water"] != water or (s.get("night", false) and not night) or (s.get("deep", false) and not deep):
 			continue
 		var w := float(s["chance"])
 		if w < 2.0:
@@ -394,10 +419,13 @@ func _on_secret(id: String) -> void:
 		if HATS[h].get("reward", "") == id and not hats.has(h):
 			hats.append(h)
 			EventBus.notify.emit("New hat unlocked: %s! Wear it from your bag (I)." % HATS[h]["name"])
+	for b in EXTRA_BODIES:
+		if EXTRA_BODIES[b].get("reward", "") == id and CharacterModel.resolve(b) == b:
+			EventBus.notify.emit("Outfit unlocked: %s! Change in your bag (I)." % EXTRA_BODIES[b]["name"])
 
 
 func set_body(new_body: String) -> void:
-	if BODY_NAMES.has(new_body):
+	if available_bodies().has(new_body):
 		body = new_body
 	wear(hat, jacket)
 
@@ -423,8 +451,10 @@ func apply_look(player: Player) -> void:
 	var pompom := pv.pompom_mesh()
 	if not hat_mesh.has_meta("beanie_mesh"):
 		hat_mesh.set_meta("beanie_mesh", hat_mesh.mesh)
-	pompom.visible = hat == "beanie"
-	hat_mesh.visible = hat != "none"
+	# Bodies with their own hat (the cowboys) don't get one on top.
+	var own_hat := bool(EXTRA_BODIES.get(body, {}).get("own_hat", false))
+	pompom.visible = hat == "beanie" and not own_hat
+	hat_mesh.visible = hat != "none" and not own_hat
 	hat_mesh.material_override = null
 	hat_mesh.position.y = 0.13 if hat == "beanie" else 0.17
 	if hat == "beanie":

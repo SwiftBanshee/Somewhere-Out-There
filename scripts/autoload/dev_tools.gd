@@ -96,6 +96,10 @@ func on_world_ready(world: Node) -> void:
 		await get_tree().physics_frame
 		player.global_position = bay.boat.global_position + Vector3(0, 1, 0)
 		bay.boat.seat.interact(player)
+		if args.has("boatfish"):  # ...with a line out over the side
+			Progress.add_to_bag("fishing_rod")
+			await get_tree().create_timer(0.5).timeout
+			bay.boat.fish_action(player)
 	if args.has("snow"):  # winter, snowing, snow already lying (screenshots): use with --day=24
 		Weather.set_now("rain")
 		Weather.snow_cover = 0.95
@@ -105,6 +109,30 @@ func on_world_ready(world: Node) -> void:
 		var stones := world.get_node("Locations/LookoutHill/StandingStones") as Node3D
 		player.global_position = stones.global_position + Vector3(0, 0.5, 9)
 		(world.get_node("Finale") as Finale).begin()
+	if args.has("epilogue"):  # straight to the epilogue (=stay|go); add --epilogue_auto=secs to page through
+		Story.flags["ending_" + String(args["epilogue"])] = true
+		Story.flags["ending"] = true
+		var epi := world.get_node("Epilogue") as Epilogue
+		epi.play(String(args["epilogue"]))
+		if args.has("epilogue_keys"):  # press E through every shot, then Keep playing, and report
+			var presses := 0
+			while epi._end == null and presses < 20:
+				await get_tree().create_timer(3.2).timeout
+				var ev := InputEventAction.new()
+				ev.action = "interact"
+				ev.pressed = true
+				Input.parse_input_event(ev)
+				presses += 1
+			await get_tree().create_timer(2.0).timeout
+			print("EPILOGUE: end screen after %d presses, completed flag %s, save says %s" % [presses, Story.flags.has("the_end"), SaveGame.describe(SaveGame.peek()).get_slice("·", 0)])
+			epi._keep_playing()
+			await get_tree().create_timer(2.5).timeout
+			print("EPILOGUE: keep playing -> input unlocked %s, player camera %s, time running %s, overlay gone %s" % [not EventBus.input_locked, player.camera_rig.camera.current, TimeManager.running, not epi.visible])
+			get_tree().quit()
+	if args.has("boardtab"):  # open the Town Board on a tab (screenshots), e.g. --boardtab=4
+		var bui := world.get_node("BoardUI")
+		bui.call("open")
+		(bui.get("_tabs") as TabContainer).current_tab = int(args["boardtab"])
 	if args.has("cardtest"):  # show the message area and an achievement card (screenshots)
 		EventBus.achievement.emit("The Gnome Problem", "Favour done", "achievement")
 		for m in ["Town spirit +3", "Town spirit +5", "Radio: Static... then, faintly, a polka.", "Radio: Static... then, faintly, a polka."]:
@@ -143,7 +171,8 @@ func on_world_ready(world: Node) -> void:
 	if args.has("weather"):
 		Weather.set_now(String(args["weather"]))
 	if args.has("body"):
-		Progress.set_body(String(args["body"]))
+		Progress.body = String(args["body"])  # dev flag: any body, locked costumes too
+		Progress.set_body(Progress.body)
 	if args.has("pos"):
 		var p: PackedStringArray = String(args["pos"]).split(",")
 		var x := float(p[0])
@@ -165,6 +194,46 @@ func on_world_ready(world: Node) -> void:
 		var l: PackedStringArray = String(args.get("look", "0,0,0")).split(",")
 		cam.look_at(Vector3(float(l[0]), float(l[1]), float(l[2])))
 		cam.make_current()
+	if args.has("horse"):  # on Clover's back in her meadow (screenshots)
+		var horse := get_tree().get_first_node_in_group("horse") as RideableHorse
+		if horse:
+			player.global_position = horse.global_position + Vector3(0, 0.3, 0)
+			await get_tree().physics_frame
+			horse.mount(player)
+	if args.has("flag"):  # set story flags (screenshots), e.g. --flag=bus_runs
+		for fl in String(args["flag"]).split(","):
+			Story.set_flag(fl)
+	if args.has("lineup"):  # every imported animal model in a row beside the player, side-on (scale/facing check)
+		var i := 0
+		for sp in AnimalModel.MODELS:
+			var am := AnimalModel.build(String(sp))
+			if am == null:
+				continue
+			world.add_child(am)
+			var at := player.global_position + Vector3(-6.0 + i * 2.4, 0, -5.0)
+			am.global_position = Vector3(at.x, terrain.sample_height(at.x, at.z), at.z)
+			am.rotation.y = PI * 0.5  # facing -X: side-on to a camera looking north
+			am.play_for(String(args.get("lineup", "Idle")) if String(args.get("lineup", "")) != "" else "Idle")
+			var tag := Label3D.new()
+			tag.text = String(sp)
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.position.y = 2.6
+			am.add_child(tag)
+			i += 1
+		var lc := Camera3D.new()
+		world.add_child(lc)
+		lc.global_position = player.global_position + Vector3(2.0, 2.2, 3.5)
+		lc.look_at(player.global_position + Vector3(2.0, 0.8, -5.0))
+		lc.make_current()
+	if args.has("selfie"):
+		# A camera in front of the player, looking back at them (outfit screenshots).
+		await get_tree().create_timer(0.5).timeout
+		var front := -player.visual.global_basis.z.normalized()
+		var sc := Camera3D.new()
+		world.add_child(sc)
+		sc.global_position = player.global_position + front * 2.8 + Vector3(0, 1.4, 0)
+		sc.look_at(player.global_position + Vector3(0, 1.0, 0))
+		sc.make_current()
 	if args.has("use"):
 		# Interact with things before a screenshot, e.g. --use=Locations/HollowFarm/BarnLever/Switch
 		for path in String(args["use"]).split(","):
@@ -372,6 +441,40 @@ func _story_test(world: Node, player: Player) -> void:
 		await get_tree().physics_frame
 	Input.action_release("move_forward")
 	check.call("rowed %.1f m and the player came along" % bay.boat.global_position.distance_to(start_pos), bay.boat.global_position.distance_to(start_pos) > 2.0 and player.global_position.distance_to(bay.boat.global_position) < 2.0)
+	# Fishing over the side, out in deep water.
+	var deep_spot := Vector2.INF
+	var sea := world.get_node("Terrain") as Terrain
+	for x in range(330, 380, 4):
+		for z in range(-40, 30, 4):
+			if sea.sample_height(x + 3.2, z) < Rowboat.DEEP_BELOW - 0.5 and sea.sample_height(x, z) < Rowboat.DEEP_BELOW - 0.5 and sea.sample_height(x, z - 3) < Rowboat.DEEP_BELOW - 0.5:
+				deep_spot = Vector2(x, z)
+				break
+		if deep_spot != Vector2.INF:
+			break
+	bay.boat.place(deep_spot, 0.0)  # heading 0: the line goes out to +X
+	for k in 30:
+		await get_tree().physics_frame
+	bay.boat.fish_action(player)
+	check.call("no rod, no fishing", bay.boat.fishing == 0)
+	Progress.add_to_bag("fishing_rod")
+	bay.boat.fish_action(player)
+	check.call("cast from the boat at %s (deep %s)" % [deep_spot, bay.boat.is_deep(bay.boat._cast_at)], bay.boat.fishing == 1 and bay.boat.is_deep(bay.boat._cast_at))
+	var deep_caught := false
+	for attempt in 40:
+		if bay.boat.fishing == 0:
+			bay.boat.fish_action(player)
+		bay.boat._fish_timer = 0.0
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var fish_before := Progress.bag_count("fish")
+		bay.boat.fish_action(player)
+		if Progress.bag_count("fish") <= fish_before and not Progress.bag_full():
+			break
+		if Progress.FISH[bay.boat.last_catch].get("deep", false):
+			deep_caught = true
+			break
+		Progress.take_from_bag("fish")
+	check.call("caught %s from the boat; deep-water fish possible %s" % [bay.boat.last_catch, deep_caught], bay.boat.last_catch != "" and deep_caught and DiscoveryManager.has_secret("deep_water"))
 	bay.boat.place(Vector2(TheBay.ISLAND.x - 15.0, TheBay.ISLAND.z), -PI * 0.5)  # facing east, towards the island
 	player.global_position = bay.boat.global_position
 	(world.get_node("Regions") as RegionStreamer).update_now()  # wake the bay (teleporting skips the usual wake-up)
@@ -391,6 +494,29 @@ func _story_test(world: Node, player: Player) -> void:
 	EventBus.input_locked = false
 	Story.talk_line("wendell")
 	check.call("Agnes's workshop found, Wendell told", DiscoveryManager.has_secret("agnes_workshop") and Story.is_done("gran_workshop"))
+	# Dot Mercer comes home at Home and gets Route 0 running again.
+	var route := world.get_node("RouteZero") as RouteZero
+	Story.add_revival(maxi(0, int(Story.defs["stages"][4]["at"]) - Story.revival))
+	route.sync(false)
+	await get_tree().process_frame
+	check.call("Dot home at stage %s, depot open" % Story.stage_name(), Story.flags.has("dot_home") and route.dot.active and not route.depot.abandoned)
+	route.dot.player_affinity = 0.2
+	check.call("Dot offers Route 0 Runs Again", Story.available_favours(route.dot).has("route_zero"))
+	Story.accept_favour("route_zero")
+	DiscoveryManager.find_secret("last_stop")
+	Story.talk_line("dot")
+	EventBus.input_locked = false
+	Story.on_give("dot", "bucket_water")
+	var dot_coins := Progress.coins
+	Story.on_give("dot", "fish_supper")
+	await get_tree().process_frame
+	check.call("bus fixed: favour done, bus at the stop, barn empty", Story.is_done("route_zero") and Story.flags.has("bus_runs") and route.bus_at_stop != null
+		and not (world.get_node("Locations/HollowFarm/Barn/OldBus") as Node3D).visible)
+	var pt := world.get_node("Pastimes") as Pastimes
+	var before_ride := Progress.coins
+	pt.ride_bus("fernhollow", player)
+	check.call("Dot drives you free (coins %d -> %d)" % [before_ride, Progress.coins], Progress.coins == before_ride and dot_coins < Progress.coins + 1)
+	await get_tree().create_timer(2.5).timeout
 	# Save slots.
 	check.call("slot paths %s / %s" % [SaveGame.slot_path(1), SaveGame.slot_path(3)], SaveGame.slot_path(1) == "user://savegame.json" and SaveGame.slot_path(3) == "user://savegame_3.json")
 	check.call("save summary: " + SaveGame.describe(SaveGame.collect(world)), SaveGame.describe(SaveGame.collect(world)).contains("Fernhollow is"))
@@ -469,6 +595,27 @@ func _story_test(world: Node, player: Player) -> void:
 	# Saving.
 	var d := SaveGame.collect(world)
 	check.call("story saved (revival %d)" % int(d["story"]["revival"]), int(d["story"]["revival"]) == Story.revival)
+	# Riding Clover.
+	var horse := get_tree().get_first_node_in_group("horse") as RideableHorse
+	if horse:
+		player.global_position = horse.global_position + Vector3(0, 0.3, 0)
+		(world.get_node("Regions") as RegionStreamer).update_now()
+		for k in 5:
+			await get_tree().physics_frame
+		horse.mount(player)
+		var ride_from := player.global_position
+		Input.action_press("move_forward")
+		Input.action_press("sprint")
+		for k in 90:
+			await get_tree().physics_frame
+		Input.action_release("sprint")
+		Input.action_release("move_forward")
+		var rode := Vector2(player.global_position.x - ride_from.x, player.global_position.z - ride_from.z).length()
+		check.call("rode Clover %.1f m in 1.5 s, she stayed under you" % rode, player.bike == horse and rode > 12.0 and horse.global_position.distance_to(player.global_position) < 1.5)
+		horse.dismount("")
+		check.call("got down; Clover stays put and can be ridden again", player.bike == null and horse.rider == null and horse.collision_layer == 8 and DiscoveryManager.has_secret("saddle_up"))
+	else:
+		check.call("Clover is at the farm (Horse.gltf present)", not AnimalModel.has_model("horse"))
 	# The finale.
 	Story._start("radio_sings")
 	TimeManager.skip_to_hour(1.0)
@@ -481,6 +628,17 @@ func _story_test(world: Node, player: Player) -> void:
 	(world.get_node("Finale") as Finale).begin()
 	(world.get_node("Finale") as Finale)._choose(String(args.get("ending", "stay")))
 	check.call("ending chosen -> chapter 6 done (%s)" % Story.stage_name(), Story.is_done("radio_sings"))
+	# The epilogue and The End.
+	var ep := world.get_node("Epilogue") as Epilogue
+	var cards := ep.build_cards(String(args.get("ending", "stay")))
+	var texts_ok := cards.all(func(c) -> bool: return String(c["title"]) != "" and String(c["text"]).strip_edges() != "")
+	check.call("epilogue has %d shots, all with words; %d villager lines" % [cards.size(), ep.people_lines().size()], cards.size() >= 5 and texts_ok and ep.people_lines().size() >= 3)
+	check.call("goal line before the end: " + String(Story.goal_lines()[1]), String(Story.goal_lines()[0]).begins_with("GOAL"))
+	ep.mark_complete()
+	var desc := SaveGame.describe(SaveGame.collect(world))
+	check.call("save marked completed: " + desc, desc.contains("Completed") and Story.flags.has("the_end"))
+	var comp := Story.completion()
+	check.call("100%% list has %d rows" % comp.size(), comp.size() >= 7)
 	print("STORYTEST: saved = %s" % SaveGame.save_game())
 	print("STORYTEST: %s" % ("ALL PASSED" if result["ok"] else "SOME FAILED"))
 

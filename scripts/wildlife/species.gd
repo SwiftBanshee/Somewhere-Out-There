@@ -64,6 +64,9 @@ static func get_spec(id: String) -> Dictionary:
 
 
 static func build_visual(id: String, variant := "") -> Node3D:
+	var model := AnimalModel.build(id, variant)  # the imported body, if its file is there
+	if model:
+		return model
 	match id:
 		"deer":
 			return _build_deer(variant, false)

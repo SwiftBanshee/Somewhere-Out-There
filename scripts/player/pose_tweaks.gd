@@ -41,9 +41,14 @@ func _process_modification() -> void:
 
 var pedal := 0.0        ## 0..1 how much of the pedalling pose
 var crank := 0.0        ## crank angle (radians)
+var saddle := false     ## on horseback instead: legs astride, hands on the reins
+var trot := 0.0         ## 0..1 bounce in the stirrups
 
 
 func _pedal_pose(sk: Skeleton3D) -> void:
+	if saddle:
+		_saddle_pose(sk)
+		return
 	for side in ["L", "R"]:
 		var hip := sk.find_bone("UpperLeg." + side)
 		var knee := sk.find_bone("LowerLeg." + side)
@@ -64,6 +69,20 @@ func _pedal_pose(sk: Skeleton3D) -> void:
 		# Hands forward and down onto the handlebars.
 		_aim(sk, "UpperArm." + side, "LowerArm." + side, Vector3(s * 0.22, -0.9, 0.75), pedal)
 		_aim(sk, "LowerArm." + side, "Fist." + side, Vector3(s * 0.05, -0.55, 1.0), pedal)
+
+
+## Astride a horse: thighs out round its back, shins hanging down its flanks,
+## feet a little back (in the stirrups), hands low and forward holding the reins.
+func _saddle_pose(sk: Skeleton3D) -> void:
+	for side in ["L", "R"]:
+		var hip := sk.find_bone("UpperLeg." + side)
+		if hip < 0:
+			continue
+		var s := signf(sk.get_bone_global_pose(hip).origin.x)
+		_aim(sk, "UpperLeg." + side, "LowerLeg." + side, Vector3(s * 0.75, -0.45, 0.55), pedal)
+		_aim(sk, "LowerLeg." + side, "Foot." + side, Vector3(s * 0.25, -1.0, -0.15 - trot * 0.15), pedal)
+		_aim(sk, "UpperArm." + side, "LowerArm." + side, Vector3(s * 0.2, -0.85, 0.55), pedal)
+		_aim(sk, "LowerArm." + side, "Fist." + side, Vector3(s * -0.1, -0.15 + trot * 0.2, 1.0), pedal)
 
 
 ## Where the knee goes for a hip -> foot reach with these bone lengths, bending towards `bend`.

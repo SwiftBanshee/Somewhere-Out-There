@@ -151,8 +151,12 @@ func _process_movement(delta: float) -> void:
 
 	var speed := sprint_speed if is_sprinting() else walk_speed
 	if bike:
-		if depth > 0.5:
-			bike.call("dismount", "You hop off before the bicycle gets its wheels wet.")
+		# Whatever you're riding (bicycle, horse) can set its own speeds and water limit.
+		var wet_at: float = bike.get("wet_depth") if bike.get("wet_depth") != null else 0.5
+		if depth > wet_at:
+			bike.call("dismount", String(bike.get("wet_message")) if bike.get("wet_message") != null else "You hop off before the bicycle gets its wheels wet.")
+		elif bike.get("ride_speed") != null:
+			speed = float(bike.get("ride_sprint")) if is_sprinting() else float(bike.get("ride_speed"))
 		else:
 			speed = bike_sprint_speed if is_sprinting() else bike_speed
 	if swimming:
@@ -192,7 +196,7 @@ func _process_movement(delta: float) -> void:
 		if not is_on_floor():
 			var g := _gravity * (fall_gravity_multiplier if velocity.y < 0.0 else 1.0)
 			velocity.y -= g * delta
-		if _jump_buffer > 0.0 and _coyote > 0.0 and bike == null:
+		if _jump_buffer > 0.0 and _coyote > 0.0 and (bike == null or bike.get("can_jump") == true):
 			velocity.y = jump_velocity
 			_jump_buffer = 0.0
 			_coyote = 0.0
@@ -258,7 +262,12 @@ func sit(s: Seat) -> void:
 	if state == State.SITTING:
 		return
 	if interactor.is_carrying():
-		interactor.drop()
+		var c := interactor.carried
+		# Getting into the boat with a rod: take it along (in the bag) to fish over the side.
+		if s.get_body() is Rowboat and c.item_id == "fishing_rod" and Progress.put_in_bag(c):
+			EventBus.notify.emit("You stow the rod in the boat. Stop rowing and press F to fish.")
+		else:
+			interactor.drop()
 	state = State.SITTING
 	seat = s
 	s.on_sat(self)

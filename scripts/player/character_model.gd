@@ -40,6 +40,8 @@ var _air := 0.0
 var _jump := ""        ## "" / "rise" / "hang" / "land": where we are in a jump
 var _land_t := 0.0
 var _swim_phase := 0.0
+var ride_kind := "bike"  ## what `riding` means: "bike" (pedal) or "horse" (astride)
+var _trot_t := 0.0
 
 ## The Jump clip's moments (seconds): crouch 0-0.2, off the ground 0.25-0.5, landing 0.58-0.8.
 const JUMP_TAKEOFF := 0.2
@@ -227,7 +229,11 @@ func update(hv: float, on_floor: bool, sitting: bool, swimming: bool, carrying: 
 		return
 	var model := get_node("Model") as Node3D
 	pose_tweaks.pedal = move_toward(pose_tweaks.pedal, 1.0 if riding else 0.0, delta * 4.0)
-	if riding:
+	pose_tweaks.saddle = riding and ride_kind == "horse"
+	if riding and ride_kind == "horse":
+		_trot_t += delta * (2.0 + hv * 0.9)
+		pose_tweaks.trot = absf(sin(_trot_t * PI)) * clampf(hv / 4.0, 0.0, 1.0)
+	elif riding:
 		pose_tweaks.crank -= delta * (1.5 + hv * 1.1)  # pedal faster the faster you go
 	if sitting or riding:
 		model.rotation.x = lerpf(model.rotation.x, 0.0, 1.0 - exp(-8.0 * delta))
@@ -235,10 +241,11 @@ func update(hv: float, on_floor: bool, sitting: bool, swimming: bool, carrying: 
 		_hold("SitDown", true)
 		return
 	if swimming:
-		# Swimming: lie forward and do the breaststroke when moving; float upright and tread water when not.
+		# Swimming: lie face-down, head first (positive tilt: the model's own front is +Z) and do the
+		# breaststroke when moving; float upright and tread water when not.
 		_jump = ""
 		var stroking := hv > 0.6
-		model.rotation.x = lerpf(model.rotation.x, -1.4 if stroking else -0.15, 1.0 - exp(-4.0 * delta))
+		model.rotation.x = lerpf(model.rotation.x, 1.4 if stroking else 0.15, 1.0 - exp(-4.0 * delta))
 		pose_tweaks.moving = stroking
 		_swim_phase += delta * (0.75 + hv * 0.12 if stroking else 0.55)
 		pose_tweaks.phase = fmod(_swim_phase, 1.0)

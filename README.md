@@ -32,6 +32,8 @@ wheel.
 | ![Rowan's bakery](docs/screenshots/bakery.png) | ![Three save slots](docs/screenshots/save_slots.png) |
 | ![Rowing across the bay](docs/screenshots/rowing.png) | ![Gull Rock](docs/screenshots/gull_rock.png) |
 | ![A proper jump](docs/screenshots/jump.png) | ![Treading water](docs/screenshots/swim_tread.png) |
+| ![Breaststroke, head first](docs/screenshots/swimming.png) | ![New outfits in the bag's Outfit tab](docs/screenshots/outfits.png) |
+| ![Silas the old sailor](docs/screenshots/silas_pirate.png) | |
 | ![Pedalling](docs/screenshots/riding.png) | ![Conversations framed over your shoulder](docs/screenshots/talk_framing.png) |
 | ![Lantern Night in the square](docs/screenshots/m5_festival.png) | ![Talking to Hattie](docs/screenshots/m4_npc_talk.png) |
 | ![Market Day](docs/screenshots/m5_market.png) | ![Fast asleep](docs/screenshots/m5_bed.png) |
@@ -73,9 +75,19 @@ you can afford, someone who needs a hand...).
 **Saving:** three save slots on the title screen (Play). The game saves when you sleep, from the pause menu, and
 when you quit.
 
-**Is there an ending?** Yes. Chapter 6, *When the Radio Sings*, opens once you've lit the beacon on Lookout Hill
+**The goal:** bring Fernhollow back to life, and find out where R. went. It's written at the top of the Town
+Board and the pause menu's Story tab, with how far along you are ("Fernhollow is Waking (the ending needs
+Thriving) · Main story: 3 of 5 chapters done").
+
+**The ending.** Chapter 6, *When the Radio Sings*, opens once you've lit the beacon on Lookout Hill
 (chapter 3), got Fernhollow off the council's list (chapter 4) and the town is *Thriving*. The light comes down over the
-stones and you make a choice; afterwards the game carries on, with the town remembering what you chose.
+stones and you choose: stay, or go with them for a while. Then an **epilogue** - slow shots of the valley saying
+what became of the town, your farm and each villager (it depends on your friendships and what you built) - and
+**The End**, with your stats and the credits. The save slot is marked *✓ Completed*; pick **Keep playing** to carry on
+in that save, or go back to the title screen.
+
+**100%:** the Town Board's *Everything* tab lists the rest (projects, upgrades, favours, friends, field guide,
+fish, secrets). None of it is needed for the ending.
 ## What you can do right now
 
 **Follow the story (or don't)**
@@ -463,6 +475,42 @@ We build the game in milestones, **in order**. Each one ends with the game worki
 | ![Inside the museum](docs/screenshots/m16_museum.png) | ![The Signal Hut](docs/screenshots/m16_signal_hut.png) |
 | ![Beryl's Garden](docs/screenshots/m16_garden.png) | ![Autumn at Hollow Farm](docs/screenshots/m16_autumn.png) |
 
+### ✅ Milestone 17 – The End
+*A story should finish.*
+- [x] A clear goal from the start, with progress, on the Town Board and in the pause menu
+- [x] After the finale's choice: an epilogue of 5-7 shots around the valley, words picked from what you did (friendships, projects, the lighthouse, stay or go) - text in `data/story/epilogue.json`
+- [x] *The End*: your stats, rolling credits, then **Keep playing** or **Title screen**; the save slot says *✓ Completed*
+- [x] The Town Board's *Everything* tab: a 100% checklist, never needed for the ending
+
+| | |
+|---|---|
+| ![The morning after](docs/screenshots/ending_morning.png) | ![What became of everyone](docs/screenshots/ending_people.png) |
+| ![The End](docs/screenshots/the_end.png) | ![The Everything tab](docs/screenshots/board_everything.png) |
+
+**Since M17:** fish from your rowboat (F, with a rod in your bag, once you've stopped). Well out in the bay the water is deep, and two fish live only there: Bay Cod and Old Gnasher the Conger. One new secret.
+
+![Fishing from the rowboat](docs/screenshots/boat_fishing.png)
+
+**One art style:** deer, the White Stag, foxes and dogs (Biscuit too), the bike, the barn bus and your rowboat now use Quaternius models, the same artist as the people. New at Hollow Farm: Clover the horse, three sheep and Mrs Trotter the pig, grazing south of the barn (give them a pat). Rabbits, ducks, songbirds, cats, frogs and the owl are still code-built (no matching models exist yet).
+
+| | |
+|---|---|
+| ![Animal models](docs/screenshots/animal_models.png) | ![Farm animals](docs/screenshots/farm_animals.png) |
+| ![The bike](docs/screenshots/bike_model.png) | ![The rowboat](docs/screenshots/boat_model.png) |
+| ![The bus in the barn](docs/screenshots/bus_model.png) | |
+
+**A last newcomer:** when Fernhollow reaches *Home*, **Dot Mercer** - the Route 0 driver who brought you in on the last bus, and the 'D.' who left the note in the barn - moves into the old depot by the bus stop. Her favour, *Route 0 Runs Again*: find her bus, bring water for the radiator and a hot Fish Supper for the drive. After that the bus waits at the Fernhollow stop and Dot drives you to Brindle Cove for free.
+
+| | |
+|---|---|
+| ![Dot Mercer](docs/screenshots/dot.png) | ![Route 0 at the stop, and the depot](docs/screenshots/route0_bus.png) |
+
+**Ride Clover:** the farm horse can be ridden. E to climb on, Shift to gallop, Space to jump, E to get down. She won't go into deep water, grazes wherever you leave her, and wanders home to her meadow overnight. (One new secret.)
+
+| | |
+|---|---|
+| ![Riding Clover](docs/screenshots/riding_clover.png) | ![Off across the fields](docs/screenshots/riding_clover_back.png) |
+
 ---
 
 ## How the project is built
@@ -662,6 +710,9 @@ godot --path . -- --world --hour=21
 | `--rowing` | Sit in your own rowboat out in the bay |
 | `--hold=move_forward` / `--jump` | Hold keys / jump just before a screenshot (`--jumpframes=N` frames before) |
 | `--finale` | Jump to the finale on Lookout Hill |
+| `--epilogue=stay\|go` (+ `--epilogue_auto=secs`) | Jump straight to the epilogue and The End (auto-pages for screenshots) |
+| `--boardtab=N` | Open the Town Board on tab N (4 = Everything) |
+| `--selfie` | Camera in front of the player (outfit screenshots) |
 | `--day=N` | Start on day N (and its season: 1-7 spring, 8-14 summer, 15-21 autumn, 22-28 winter) |
 | `--collectall` | Find every collectible (to see the museum full) |
 | `--farmdemo` | (With `--projects=all`) buy every upgrade and fill the beds with ripe crops |
