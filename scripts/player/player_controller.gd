@@ -40,6 +40,10 @@ var _coyote := 0.0
 var _jump_buffer := 0.0
 var _waters: Array[WaterVolume] = []
 var _splash_cooldown := 0.0
+## True while gliding about on the frozen lake (PlayerVisual leans into it).
+var skating := false
+var _ice: FrozenLake
+var _skate_time := 0.0
 
 
 func _ready() -> void:
@@ -171,7 +175,23 @@ func _process_movement(delta: float) -> void:
 	var accel := ground_accel if is_on_floor() or swimming else air_accel
 	if input.length() < 0.05 and is_on_floor():
 		accel = ground_decel
+	skating = false
+	if is_on_floor() and bike == null:
+		if _ice == null:
+			_ice = get_tree().get_first_node_in_group("frozen_lake") as FrozenLake
+		skating = _ice != null and _ice.on_ice(global_position)
+	if skating:
+		# Out on the ice: slow to get going, slower to stop, and a bit quicker once you're gliding.
+		target *= 1.2
+		accel = 1.6 if input.length() > 0.05 else 0.45
+		_skate_time += delta
+		if _skate_time > 6.0 and horiz.length() > 4.0:
+			DiscoveryManager.find_secret("on_thin_ice")
+	else:
+		_skate_time = 0.0
 	horiz = horiz.lerp(target, 1.0 - exp(-accel * delta))
+	if bike and bike.has_method("clear_ahead"):
+		horiz = bike.clear_ahead(horiz)  # long mounts (a horse) keep their nose out of walls
 	velocity.x = horiz.x
 	velocity.z = horiz.z
 

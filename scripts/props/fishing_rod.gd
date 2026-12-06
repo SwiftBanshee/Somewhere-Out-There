@@ -14,6 +14,7 @@ var _bobber: MeshInstance3D
 var _player: Player
 var _cast_pos := Vector3.ZERO
 var _t := 0.0
+var _baited := false  ## a worm on the hook this cast (from the bag)
 
 @onready var carry: Carryable = $Carryable
 
@@ -39,11 +40,23 @@ func _cast(player: Player) -> void:
 			spot = p
 			found = true
 			break
+	var surface := terrain.water_level + 0.03
+	var ice := get_tree().get_first_node_in_group("frozen_lake") as FrozenLake
+	if ice and ice.frozen:
+		if ice.on_ice(player.global_position):
+			# Ice fishing: chip a hole right in front of you and drop the line straight down.
+			spot = player.global_position + fwd * 1.1
+			found = true
+			surface = ice.top_y() + 0.02
+			EventBus.notify.emit("You chip a little hole in the ice and drop a line through it.")
+		elif found and ice.covers(spot):
+			EventBus.notify.emit("The lake's frozen solid. Walk out onto the ice and fish through it.")
+			return
 	if not found:
 		EventBus.notify.emit("You need deeper water to fish. Try the end of the dock, or face the lake from the shore.")
 		return
 	_player = player
-	_cast_pos = Vector3(spot.x, terrain.water_level + 0.03, spot.z)
+	_cast_pos = Vector3(spot.x, surface, spot.z)
 	_bobber = MeshInstance3D.new()
 	var s := SphereMesh.new()
 	s.radius = 0.07
@@ -63,6 +76,11 @@ func _cast(player: Player) -> void:
 	_timer = randf_range(3.0, 9.0) * (1.0 - 0.12 * (Progress.level("fishing") - 1))
 	if Weather.is_raining():
 		_timer *= 0.7  # fish bite more in the rain
+	_baited = Progress.take_from_bag("bait")
+	if _baited:
+		_timer *= 0.55
+		if Progress.bag_count("bait") == 0:
+			EventBus.notify.emit("That was your last worm.")
 
 
 func _process(delta: float) -> void:
@@ -95,7 +113,7 @@ func _catch() -> void:
 	var front := _player.global_position - _player.camera_rig.get_flat_basis() * Vector3.FORWARD * 0.7 + Vector3(0, 0.6, 0)
 	var item: RigidBody3D
 	Progress.add_xp("fishing", 3)
-	if randf() < 0.15 - 0.025 * (Progress.level("fishing") - 1):
+	if not _baited and randf() < 0.15 - 0.025 * (Progress.level("fishing") - 1):
 		item = BOOT_SCENE.instantiate()
 		get_tree().current_scene.add_child(item)
 		EventBus.notify.emit("You reel in... a soggy old boot. Fashionable, in its way.")
@@ -106,7 +124,7 @@ func _catch() -> void:
 		# Which water? Brindle Cove's bay is the sea; everything else is the lake.
 		var terrain := get_tree().get_first_node_in_group("terrain") as Terrain
 		var water := "sea" if terrain and terrain.lake_index(_cast_pos.x, _cast_pos.z) == 1 else "lake"
-		var fish_name := Progress.pick_fish(water, TimeManager.is_night())
+		var fish_name := Progress.pick_fish(water, TimeManager.is_night(), false, _baited)
 		var spec: Dictionary = Progress.FISH[fish_name]
 		var kg := randf_range(float(spec["kg"][0]), float(spec["kg"][1]))
 		var carry := item.get_node("Carryable") as Carryable

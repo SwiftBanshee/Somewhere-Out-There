@@ -69,8 +69,12 @@ func sync(announce := false) -> void:
 	if Story.stage() >= HOME_STAGE and not Story.flags.has("dot_home"):
 		Story.flags["dot_home"] = true
 		if announce:
-			EventBus.big_title.emit("Route 0 Depot", "someone has come back to Fernhollow")
-			EventBus.notify.emit("The lights are on in the old bus depot by the stop. Someone's hung up a driver's cap by the door.")
+			var cs := _world.get_node_or_null("Cutscene") as Cutscene
+			if cs and Story.chapter_scenes:
+				cs.queue("dot")  # a look at the depot, lights on, once you're free
+			else:
+				EventBus.big_title.emit("Route 0 Depot", "someone has come back to Fernhollow")
+				EventBus.notify.emit("The lights are on in the old bus depot by the stop. Someone's hung up a driver's cap by the door.")
 	if Story.flags.has("dot_home"):
 		if depot.abandoned:
 			depot.abandoned = false

@@ -47,13 +47,16 @@ const DATA := {
 	"owl": {"name": "Tawny Owl", "short": "Owl", "speed": 0.0, "run": 0.0, "wander": 0.0, "flee": 0.0,
 		"walk_fear": 0.0, "still_fear": 0.0, "diet": [], "fav": "", "hand_trust": 9.0,
 		"awake": [19.5, 6.0], "hide_asleep": true, "habitat": "perch", "hop": false, "radius": 0.3},
+	"squirrel": {"name": "Red Squirrel", "short": "Squirrel", "speed": 1.6, "run": 6.5, "wander": 9.0, "flee": 8.0,
+		"walk_fear": 0.35, "still_fear": 0.0, "diet": ["apple", "bread", "baked_apple"], "fav": "apple", "hand_trust": 0.35,
+		"awake": [6.0, 19.5], "hide_asleep": true, "habitat": "ground", "hop": true, "radius": 0.18},
 	"stag": {"name": "White Stag", "short": "White Stag", "speed": 1.0, "run": 9.0, "wander": 8.0, "flee": 0.0,
 		"walk_fear": 0.0, "still_fear": 0.0, "diet": [], "fav": "", "hand_trust": 9.0,
 		"awake": [], "hide_asleep": false, "habitat": "ground", "hop": false, "radius": 0.6},
 }
 
 ## The field guide lists these, in this order.
-const GUIDE := ["rabbit", "duck", "deer", "fox", "bird", "cat", "dog", "frog", "owl"]
+const GUIDE := ["rabbit", "duck", "deer", "fox", "bird", "cat", "dog", "frog", "owl", "squirrel"]
 
 const BLACK := Color(0.05, 0.05, 0.06)
 const WHITE := Color(0.95, 0.94, 0.9)
@@ -84,6 +87,14 @@ static func build_visual(id: String, variant := "") -> Node3D:
 			return _quadruped({"col": Color(0.55, 0.52, 0.47), "col2": Color(0.8, 0.77, 0.7), "leg_col": Color(0.45, 0.42, 0.38),
 				"body": Vector3(0.28, 0.28, 0.62), "leg": 0.3, "head": Vector3(0.22, 0.22, 0.22), "snout": 0.14,
 				"ears": "floppy", "tail": "thin_up", "scruffy": true})
+		"squirrel":
+			var red := Color(0.72, 0.3, 0.12)
+			var sq := _quadruped({"col": red, "col2": Color(0.93, 0.86, 0.74), "leg_col": red.darkened(0.2),
+				"body": Vector3(0.13, 0.14, 0.24), "leg": 0.07, "leg_w": 0.028, "head": Vector3(0.11, 0.11, 0.11), "snout": 0.03,
+				"ears": "tufted", "tail": "plume"})
+			var head := sq.get_node("Head") as Node3D
+			head.position += Vector3(0, -0.035, 0.05)  # tuck the head onto the shoulders
+			return sq
 		"bird":
 			return _build_bird(variant)
 		"frog":
@@ -141,7 +152,7 @@ static func _quadruped(p: Dictionary) -> Node3D:
 	for l in [["LegFL", -lx, -lz], ["LegFR", lx, -lz], ["LegBL", -lx, lz], ["LegBR", lx, lz]]:
 		var piv := _pivot(root, l[0], Vector3(l[1], leg + 0.02, l[2]))
 		var lk := MeshKit.new()
-		var w := clampf(body.x * 0.22, 0.04, 0.08)
+		var w: float = p.get("leg_w", clampf(body.x * 0.22, 0.04, 0.08))
 		lk.box(Vector3(0, -leg * 0.5, 0), Vector3(w, leg + 0.04, w), leg_col)
 		lk.box(Vector3(0, -leg + 0.02, -0.015), Vector3(w * 1.1, 0.04, w * 1.4), leg_col.darkened(0.3))
 		_mesh(piv, lk)
@@ -163,6 +174,9 @@ static func _quadruped(p: Dictionary) -> Node3D:
 				hk.cylinder(Vector3(s * hs.x * 0.3, hs.y * 0.62, -hs.z * 0.2), hs.x * 0.16, 0.0, hs.y * 0.55, 4, col, Basis(Vector3.BACK, s * -0.25))
 			"floppy":
 				hk.box(Vector3(s * hs.x * 0.52, hs.y * 0.15, -hs.z * 0.15), Vector3(0.05, hs.y * 0.6, 0.1), leg_col, Basis(Vector3.BACK, s * 0.3))
+			"tufted":  # squirrel ears, with the little tufts on top
+				hk.cylinder(Vector3(s * hs.x * 0.3, hs.y * 0.55, -hs.z * 0.1), hs.x * 0.14, 0.0, hs.y * 0.5, 4, col, Basis(Vector3.BACK, s * -0.15))
+				hk.box(Vector3(s * hs.x * 0.34, hs.y * 0.86, -hs.z * 0.1), Vector3(0.012, 0.03, 0.012), col.darkened(0.35))
 		if p.get("whiskers", false):
 			hk.box(Vector3(s * 0.08, hs.y * 0.02, -hs.z * 0.72), Vector3(0.1, 0.005, 0.005), WHITE)
 	_mesh(head, hk)
@@ -178,6 +192,12 @@ static func _quadruped(p: Dictionary) -> Node3D:
 			tk.cylinder(Vector3.ZERO, 0.025, 0.018, body.z * 0.6, 5, col, Basis(Vector3.RIGHT, 0.6))
 		"stub":
 			tk.blob(Vector3(0, 0, 0.03), Vector3(0.05, 0.06, 0.04), col2, rng, 0.05)
+		"plume":  # a big bushy S curling up over the back
+			for k in 6:  # overlapping puffs, so it reads as one fluffy tail
+				var u := k / 5.0
+				var pos := Vector3(0, 0.02 + u * 0.24, 0.05 + sin(u * PI) * 0.09 - u * 0.02)
+				var r := 0.045 + sin(u * PI) * 0.025
+				tk.blob(pos, Vector3(r * 0.9, r, r), col.lightened(u * 0.08), rng, 0.05)
 	_mesh(tail, tk)
 	return root
 

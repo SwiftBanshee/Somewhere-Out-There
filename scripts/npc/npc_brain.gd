@@ -28,6 +28,7 @@ var _block := -1
 var _tick := 0.0
 var _last_minutes := 0.0
 var _hold_until := -1.0  ## Game minute until which we wait for another villager's chat.
+var pending_resume: Dictionary = {}  ## From a save, picked up once the town is ready.
 
 
 func setup(n: NPC) -> void:
@@ -35,7 +36,9 @@ func setup(n: NPC) -> void:
 	profile = n.profile
 	_parse_schedule()
 	npc.arrived.connect(_on_arrived)
-	TimeManager.time_skipped.connect(func(_m: float) -> void: replan(true))
+	TimeManager.time_skipped.connect(func(_m: float) -> void:
+		if is_processing():  # (a paused brain - a staged test - keeps its villager where it is)
+			replan(true))
 	_last_minutes = TimeManager.total_minutes()
 
 
@@ -139,6 +142,86 @@ func _allowed_now(act: String) -> bool:
 		if o["name"] == act:
 			return true
 	return false
+
+
+## Activities that can be picked up again after loading a save (the others are
+## either indoors at home, which replanning gets right anyway, or involve someone else).
+const RESUMABLE := ["work", "sit", "wander", "shop", "fish", "garden", "feed_ducks", "stargaze", "festival", "idle"]
+
+
+## What we're up to, for the save file.
+func snapshot() -> Dictionary:
+	var act := current_activity_name()
+	if act in ["deliver", "fetch_water"] and npc.current_building == null:
+		return {"act": act, "poi": -1, "pos": SaveGame.v(npc.global_position),
+			"left": float(activity.get("end", 0.0)) - TimeManager.total_minutes()}
+	if act == "socialize" and npc.current_building == null:
+		act = "idle"  # (a chat needs two: reload them standing where they were talking)
+	elif not RESUMABLE.has(act):
+		return {}
+	var poi: POI = activity.get("poi")
+	return {"act": act, "area": String(activity.get("area", "")),
+		"poi": npc.manager.pois.find(poi) if poi else -1,
+		"left": float(activity.get("end", 0.0)) - TimeManager.total_minutes(),
+		"arrived": bool(activity.get("arrived", false)),
+		"pos": SaveGame.v(npc.global_position), "inside": npc.current_building != null}
+
+
+## After loading: carry on with what we were doing, where we were doing it.
+## Returns false (and changes nothing) if that no longer makes sense.
+func resume(s: Dictionary) -> bool:
+	var act := String(s.get("act", ""))
+	if blocks.is_empty() or not npc.active or npc.manager == null:
+		return false
+	_block = _block_at(TimeManager.get_hours())  # (still -1 if the brain hasn't ticked yet)
+	if act in ["deliver", "fetch_water"] and _allowed_now(act):
+		# Out on the round (or off to the well): set off again from where we were.
+		finish_activity()
+		var t := TimeManager.total_minutes()
+		_last_minutes = t
+		activity = {"name": act, "area": "", "poi": null, "arrived": false,
+			"end": t + maxf(float(s.get("left", 30.0)), 10.0)}
+		npc.place_at(SaveGame.to_v(s.get("pos"), npc.global_position), null)
+		if act == "deliver":
+			_start_deliveries(false)
+		elif not _start_fetch_water(false):
+			activity = {}
+			return false
+		return true
+	if not RESUMABLE.has(act) or not _allowed_now(act):
+		return false
+	var m := npc.manager
+	var poi: POI = null
+	var idx := int(s.get("poi", -1))
+	if act != "idle":
+		if idx < 0 or idx >= m.pois.size():
+			return false
+		poi = m.pois[idx]
+		if poi.reserved_by != null and poi.reserved_by != npc and is_instance_valid(poi.reserved_by):
+			return false
+		if poi.get_seat() and poi.get_seat().occupant != null and poi.get_seat().occupant != npc:
+			return false
+	elif bool(s.get("inside", false)):
+		return false  # idling indoors: we don't know which building
+	finish_activity()
+	var now := TimeManager.total_minutes()
+	_block = _block_at(TimeManager.get_hours())
+	_last_minutes = now
+	activity = {"name": act, "area": String(s.get("area", "")), "poi": poi,
+		"end": now + maxf(float(s.get("left", 10.0)), 5.0), "arrived": false}
+	var pos := SaveGame.to_v(s.get("pos"), npc.global_position)
+	if poi == null:
+		npc.place_at(pos, null)
+		activity["arrived"] = true
+		return true
+	m.reserve(poi, npc)
+	if bool(s.get("arrived", false)) or bool(s.get("inside", false)):
+		npc.place_at(poi.get_approach_point(), poi.get_building())
+		_on_arrived()
+	else:
+		npc.place_at(pos, null)  # mid-walk outdoors: set off again from here
+		npc.start_steps(m.plan(npc, poi.get_approach_point(), poi.get_building()))
+	return true
 
 
 ## Finish whatever we're doing and decide again (teleport = skip the walk).

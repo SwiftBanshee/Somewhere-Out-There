@@ -79,6 +79,7 @@ Try playing first! The pause menu's Journal gives vague hints for secrets you ha
 | Neither Rain Nor Sleet | After the post office reopens, take a round from the parcel rack and deliver every parcel |
 | Best in Show | Win first prize at the Harvest Fair (every 7th day; a pumpkin pie is a strong entry). Unlocks the Prize Boater |
 | Static on the Line | Follow the faint path west off the south road near the bus stop, up the hill to the hut with the radio mast, and read the duty roster on the floor |
+| On Thin Ice | In winter (days 22-28 of each 28-day year), skate fast across frozen Whispering Lake for about 6 seconds |
 | Something to Be Bad At | Follow the faint path south off the Lookout Hill trail into the western woods; read the plaque on Norman's empty plinth in the walled garden |
 | Where the Kind People Live | Once Silas is home (town spirit Thriving), buy his rowboat, row east from the Brindle Cove jetty to Gull Rock, and read Agnes's notebook in the ruined workshop (Wendell's favour *Where the Gulls Can't Get At It* sends you there too) |
 | Return Address | After lighting the beacon, collect all 5 strange stones, look through R.'s telescope at night, then go to the beam in the north-east woods and touch the pod |

@@ -11,7 +11,7 @@ var _terrain: Terrain
 
 
 func _ready() -> void:
-	_wind = _loop("wind", -20.0)
+	_wind = _loop("wind", -15.0)
 	_crickets = _loop("crickets", -80.0)
 	_waves = _loop("waves", -80.0)
 
@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 	var wet := Weather.rain
 	var target := -21.0 if night and wet < 0.4 else -80.0
 	_crickets.volume_db = move_toward(_crickets.volume_db, target, delta * 20.0)
-	_wind.volume_db = move_toward(_wind.volume_db, -20.0 + Weather.cloud * 4.0 + wet * 3.0, delta * 5.0)
+	_wind.volume_db = move_toward(_wind.volume_db, -15.0 + Weather.cloud * 4.0 + wet * 3.0, delta * 5.0)
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return
@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 	if _terrain and _terrain.lakes.size() > 1:
 		var lk: Vector4 = _terrain.lakes[1]
 		var d := Vector2(player.global_position.x - lk.x, player.global_position.z - lk.y).length() - lk.z
-		sea_db = lerpf(-14.0, -60.0, clampf(d / 90.0, 0.0, 1.0)) if d < 90.0 else -80.0
+		sea_db = lerpf(-9.0, -60.0, clampf(d / 90.0, 0.0, 1.0)) if d < 90.0 else -80.0
 	_waves.volume_db = move_toward(_waves.volume_db, sea_db, delta * 15.0)
 	_next_event -= delta
 	if _next_event <= 0.0:

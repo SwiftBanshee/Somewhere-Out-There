@@ -68,6 +68,14 @@ func _ready() -> void:
 	finale.name = "Finale"
 	add_child(finale)
 	add_child(FarmAnimals.new())  # (empty if the animal model files aren't there)
+	var ice := FrozenLake.new()
+	ice.name = "FrozenLake"
+	add_child(ice)
+	ice.start(terrain)
+	var leaps := FishLeaps.new()
+	leaps.name = "FishLeaps"
+	add_child(leaps)
+	leaps.start(terrain, player)
 	_dress_old_bus()
 	var epilogue := Epilogue.new()
 	epilogue.name = "Epilogue"
@@ -86,9 +94,17 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Story.begin(save.is_empty())
 	DevTools.on_world_ready(self)
-	if (DevTools.args.is_empty() or DevTools.args.has("asnew")) and save.is_empty():
-		await get_tree().create_timer(1.2).timeout
-		EventBus.big_title.emit("Somewhere Out There", "The bus is gone. The road goes on. Hollow Farm is somewhere ahead.")
+	var cutscene := Cutscene.new()
+	cutscene.name = "Cutscene"
+	add_child(cutscene)
+	if ((DevTools.args.is_empty() or DevTools.args.has("asnew")) and save.is_empty()) or DevTools.args.has("intro"):
+		cutscene.play_arrival()  # how you got here: the letter, the bus, the stop
+	if DevTools.args.has("reveal"):  # dev: --projects=square --reveal=square
+		cutscene.play_reveal(String(DevTools.args["reveal"]))
+	if DevTools.args.has("moment"):  # dev: --moment=chapter:decline | dot
+		cutscene.play_moment(String(DevTools.args["moment"]))
+	if DevTools.args.has("firstride"):  # dev: --flag=bus_runs --firstride
+		($Pastimes as Pastimes).ride_bus("fernhollow", player)
 
 
 func _build_boundaries() -> void:

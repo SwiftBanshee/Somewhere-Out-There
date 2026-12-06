@@ -56,6 +56,10 @@ var _step_i := 0
 var _wait := 0.0
 var _last_pos := Vector3.ZERO
 var _stuck_t := 0.0
+var _yield_t := 0.0     ## How long we've been letting someone past (head-on in a doorway).
+var _yielding := false
+## How many times anyone had to "hop" past something they were stuck on (for tests).
+static var hops := 0
 var _bubble_t := 0.0
 var _mutter_t := 30.0
 var _marker: Label3D        ## "!" over their head when they have something for you
@@ -471,8 +475,8 @@ func _process_travel(delta: float, far: bool) -> void:
 			_step_i += 1
 		"door_close":
 			var door := s["door"] as Door
-			if door and door.is_open and (_player == null or _player.global_position.distance_to(door.get_body().global_position) > 2.5):
-				door.set_open(false, self)
+			if door and door.is_open and not _someone_near(door.get_body().global_position, 2.2):
+				door.set_open(false, self)  # (never in someone's face: they'd be shut in or out)
 			_step_i += 1
 		"inside":
 			current_building = s["building"]
@@ -509,7 +513,9 @@ func _walk_to(target: Vector3, delta: float, far: bool) -> bool:
 		global_position = p
 		velocity = Vector3.ZERO
 		return dist - step < 0.3
-	dir = _avoid(dir)
+	dir = _avoid(dir, delta)
+	if _yielding:
+		speed *= 0.3  # "after you": shuffle aside and let them through
 	velocity.x = dir.x * speed
 	velocity.z = dir.z * speed
 	if not is_on_floor():
@@ -517,13 +523,16 @@ func _walk_to(target: Vector3, delta: float, far: bool) -> bool:
 	var before := global_position
 	move_and_slide()
 	_push_bodies()
-	if (global_position - before).length() < speed * delta * 0.25:
+	if _yielding:
+		pass  # standing aside on purpose isn't being stuck
+	elif (global_position - before).length() < speed * delta * 0.25:
 		_stuck_t += delta
 	else:
 		_stuck_t = maxf(_stuck_t - delta, 0.0)
 	if _stuck_t > 2.0:
 		# Fallback: hop past whatever we're stuck on.
 		_stuck_t = 0.0
+		hops += 1
 		global_position = target + Vector3(0, 0.1, 0)
 		return true
 	return false
@@ -620,22 +629,53 @@ func set_active(on: bool) -> void:
 		bubble.visible = false
 
 
+## Is the player or another (walking, visible) villager within `dist` of `pos`?
+func _someone_near(pos: Vector3, dist: float) -> bool:
+	if _player and _player.global_position.distance_to(pos) < 2.5:
+		return true
+	for o in (manager.npcs if manager else []):
+		var other := o as NPC
+		if other != self and other.visible and not other.hidden_indoors and other.global_position.distance_to(pos) < dist:
+			return true
+	return false
+
+
 func player_nearby(dist: float) -> bool:
 	return _player != null and _player.global_position.distance_to(global_position) < dist
 
 
-## Gently steer around other villagers and the player.
-func _avoid(dir: Vector3) -> Vector3:
+## Gently steer around other villagers and the player. Two people meeting
+## head-on both keep to their right (so they pass instead of mirroring each
+## other), and in a tight spot one of them waits a moment to let the other by.
+func _avoid(dir: Vector3, delta := 0.0) -> Vector3:
 	var push := Vector3.ZERO
+	var right := Vector3(-dir.z, 0, dir.x)
+	var head_on := false
+	var give_way := false
 	var others: Array = manager.npcs if manager else []
 	for o in others:
 		if o == self or not (o as NPC).visible:
 			continue
-		var away: Vector3 = global_position - (o as NPC).global_position
+		var other := o as NPC
+		var away: Vector3 = global_position - other.global_position
 		away.y = 0.0
 		var d := away.length()
 		if d < 1.3 and d > 0.01:
 			push += away / d * (1.3 - d)
+		# Someone just ahead, walking towards us?
+		if d < 2.2 and d > 0.01 and (-away / d).dot(dir) > 0.75:
+			var their_v := Vector3(other.velocity.x, 0, other.velocity.z)
+			if their_v.dot(dir) < -0.3:
+				head_on = true
+				# The lower id goes first; the other gives way (unless they're already waiting).
+				if get_instance_id() > other.get_instance_id() and not other._yielding:
+					give_way = true
+	_yielding = give_way and _yield_t < 3.0
+	_yield_t = _yield_t + delta if give_way else 0.0
+	if _yielding:
+		return (right * 0.8 - dir * 0.2).normalized()  # step to our right, a touch back
+	if head_on:
+		push += right * 0.5  # keep right while passing
 	if _player:
 		var away_p := global_position - _player.global_position
 		away_p.y = 0.0
@@ -645,8 +685,8 @@ func _avoid(dir: Vector3) -> Vector3:
 	if push.length_squared() < 0.0001:
 		return dir
 	# Sidestep: mostly sideways, so we still make progress.
-	var side := Vector3(-dir.z, 0, dir.x)
-	if side.dot(push) < 0.0:
+	var side := right
+	if side.dot(push) < -0.05:
 		side = -side
 	return (dir + side * push.length() * 1.6 + push * 0.6).normalized()
 

@@ -614,3 +614,58 @@ of profile strings, and villagers still used the code-built bodies.
 ## Riding Clover
 - RideableHorse (scripts/activities/horse.gd) uses the player's mount slot (player.bike); mounts can now set ride_speed/ride_sprint/can_jump/wet_depth/wet_message/ride_hint/seat_lift/ride_kind, read by the controller, interactor and visuals.
 - PoseTweaks saddle pose (astride, hands on the reins, trot bob). Horse model scaled to 2.5 m. Secret saddle_up. Dev flag --horse. Storytest rides 21 m at a gallop.
+
+## Bug and polish sweep
+- Cave: staggered outer boulder ring + tunnel roof fillers - no more daylight through the walls.
+- Square: flower boxes in a ring round the fountain (diagonals, clear of paths).
+- Well: keeps food/junk, spits back anything else (keys, rods, quest items, furniture) - no more lost one-offs. Selftest checks it.
+- Horse: RideableHorse.clear_ahead slides along walls (rays from her chest); storytest gallops at the barn and stops 1.4 m short.
+- Tips: Dot's arrival, and the Everything tab after the end. Epilogue caption box fits its text. Selftest no longer warns about intentionally hidden prompts.
+
+## Bug and polish sweep (2)
+- Saving while riding Clover used to fail (the save asked the horse for a bike's `remember()`); fixed. Clover is now saved (`Progress.horse`: spot, facing, ridden) and put back on load - beside you if you saved in the saddle.
+- Villagers carry on after loading: each saves what they were doing (`NPCBrain.snapshot()`: activity, POI index, time left, arrived, spot); `resume()` puts them back on the same bench / fishing spot / job (or walking there from where they were), once NPCManager has listed the town's places. Falls back to the normal routine when it no longer fits. Savecheck: 5 of 6 resumed (the 6th is the Visitor, hidden by day).
+- Doorways: the first villager through used to close the door in the face of the one coming the other way (then they "hopped"). Doors now stay open while anyone is within 2.2 m; two villagers meeting head-on keep right, and one waits ("after you") for up to 3 s. Storytest stages Mabel and Gerald in her doorway: 0 hops. `NPC.hops` counts stuck-hops. Dev flag `--doorway`.
+
+## Riding poses, sound levels, waddles, the arrival cutscene
+- Riding IK: mounts provide `rider_targets(crank, trot)` (world points: seat, feet, hands, knee/elbow bend, lean). PoseTweaks `_ik_pose` reaches each limb with two-bone IK (each limb takes the target on its side); PlayerVisual lifts the model so the Hips bone sits on the seat; bike/horse place their saddle under the rider's hips. Bike model shrunk to 1.45 m (pedals/grips/saddle from measured part bounds); Clover's saddle/reins follow her Torso2/Neck1 bones; rowboat oars got inboard grips, blades now dip (rotation.z sign was flipped - blades were in the air), hands on grips (or on the rod while fishing).
+- Sound: `SoundBank._loudness_gain` measures each sound's RMS/peak and turns loud ones down to -21 dB RMS (loops -25, baked in), peaks under -3 dB; same-sound throttle (45 ms, max 5 at once); HardLimiter (-1.5 dB) on Master. Ambience wind/waves rebalanced. `--soundcheck` prints the gains.
+- Sheep/pig (no Walk clip): procedural waddle in AnimalModel._process instead of the Jump clip as a walk; "Hop" on a pat. Clover uses Gallop_Jump when jumping.
+- Cutscene (scripts/story/cutscene.gd): letterbox, captions, own camera, HUD hidden, controls locked, [Space]/[E]/[Esc] skip, `run(length, step)` timelines. `play_arrival()` on a new game: R.'s letter -> Route 0 up the south road -> the stop -> U-turn away -> title. Storytest checks it locks, skips and hands back. Flags --intro, --side[=d] --sidepos=x,z,yaw.
+
+## Project reveals and Route 0's first run
+
+- `Cutscene.play_reveal(id)`: after you fund a project (and close the board), a 7-second camera arc round what changed, captioned with the project's "done" line. Spots for all seven projects. Tests and `--noscenes` skip the automatic ones.
+- `Cutscene.play_first_ride(bus, arrive)`: the first time Dot drives you out of Fernhollow, the doors shut and the bus pulls away up the road; you arrive at the cove on the fade. Flag `route0_first_ride` (saved with the story flags).
+- RegionStreamer wakes regions around the cutscene camera, so far shots (the cove) are drawn.
+- Fixed: timeline lambdas reassigning captured locals (they reset every frame in GDScript), so the intro's door sound repeated; now a dictionary.
+- Fixed: a time skip re-planned villagers whose brains were paused (broke the staged doorway test).
+- Storytest: reveal and first-ride checks. Dev flags `--reveal=<id>`, `--firstride`, `--noscenes`.
+
+## Chapter endings and Dot's return as cutscenes
+
+- Cutscene now keeps a queue of story moments (`queue("project:<id>" | "chapter:<id>" | "dot")`), played once nothing is locking input. `play_moment` dispatches; `_orbit` is the shared slow camera arc.
+- `Story.chapter_done` + `Story.chapter_scenes`: while a Cutscene player is listening, finished main chapters (not the finale) get a scene (CHAPTER_SHOTS: farm, square, Lookout Hill, the town from above) instead of the HUD big title.
+- RouteZero queues the "dot" moment (depot, lights on) instead of a title when she moves in.
+- Storytest plays and skips project:square, chapter:decline, chapter:signs_of_life and dot. Dev flag `--moment=`.
+
+## Villagers resume rounds after loading
+
+- `NPCBrain.snapshot/resume` now cover `deliver` and `fetch_water` (set off again from the saved spot) and save an outdoor `socialize` as `idle` where they stood (a chat needs both people).
+- Storytest check: Otis saved mid-round carries on delivering.
+- Screenshots of the chapter 3 and 5 scenes on Lookout Hill.
+
+## Fair results scene, red squirrels, jumping fish
+
+- Cutscene moment "fair": RevivalWorld queues it at 4 PM on a fair day when you're within 140 m of the fair table (else the old title + message). `Cutscene.fair_text` carries the verdict.
+- Species "squirrel" (Red Squirrel): `_quadruped` with "tufted" ears, "plume" tail and new `leg_w`; hops, tail flick, eats apples/bread, afraid of cats/dogs/foxes, sleeps hidden at night. Four spawns in `Wildlife.SQUIRRELS`, spawned last so older animals keep their saved names. Added to `Species.GUIDE` (10 species).
+- `FishLeaps` (scripts/wildlife/fish_leaps.gd): a pooled fish arcs out of deep water within 42 m of you every 7-16 s (3-7 s at dawn/dusk), with splash sounds, an expanding ring and a spray burst.
+- Dev flags `--frame=<species>`, `--leaps`, `--leapat=x,z`; storytest plays the fair moment.
+
+## Frozen lake, skating, ice fishing, bait
+
+- `FrozenLake` (scripts/world/frozen_lake.gd): in winter (or `--ice`) a disc of ice with cracks and drifts over lakes[0], collision on layer 1, low-friction physics material, lake water mesh hidden, ducks hidden and paused. Lifts the player out if they'd be under it. `hold` keeps a hand-set state (tests). Announces freezing / thawing (not in the first seconds after loading).
+- Player: `skating` when on the ice: target speed x1.2, accel 1.6 with input / 0.45 without (a long glide). PlayerVisual feeds a slower stride (still when gliding), leans forward and sways. Secret `on_thin_ice` (6 s of skating at speed).
+- Fishing rod: on the ice it casts into a hole in front of you; casting from the shore onto ice gets a hint. FishLeaps never jump through ice.
+- Item `bait` (Nell, 2 coins): used per cast if in the bag; bite timer x0.55, no boot, rare fish weight x1.8 (`Progress.pick_fish(..., bait)`).
+- Storytest: stand + glide on the ice (2.9 m after letting go), ice fishing with bait.

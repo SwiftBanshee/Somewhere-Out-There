@@ -22,6 +22,9 @@ var skeleton: Skeleton3D
 var mouth: Node3D     ## where carried things go (on the head bone)
 var _current := ""
 var _clips := {}      ## "Idle" -> actual clip name ("Armature|Idle" in some files)
+var _waddle := 0.0    ## procedural walk for models without a Walk clip (0 = standing)
+var _waddle_t := 0.0
+var _body_y := INF
 
 
 static func has_model(species: String) -> bool:
@@ -141,13 +144,17 @@ func play_for(what: String, speed := 1.0, blend := 0.25) -> void:
 					clip = _clips[c]
 					break
 		"Gallop":
-			clip = _clips.get("Gallop", _clips.get("Walk", _clips.get("Jump", _clips.get("Idle", ""))))
+			clip = _clips.get("Gallop", _clips.get("Walk", _clips.get("Idle", "")))
 		"Walk":
-			clip = _clips.get("Walk", _clips.get("Jump", _clips.get("Idle", "")))
+			clip = _clips.get("Walk", _clips.get("Idle", ""))
+		"Hop":
+			clip = _clips.get("Jump", _clips.get("Gallop_Jump", _clips.get("Idle", "")))
 		"Eating":
 			clip = _clips.get("Eating", _clips.get("Idle", ""))
 		_:
 			clip = _clips.get("Idle", "")
+	# The farm pack's sheep and pig have no walk: they waddle (see _process) instead of sliding.
+	_waddle = speed * (1.8 if what == "Gallop" else 1.0) if what in ["Walk", "Gallop"] and not _clips.has("Walk") else 0.0
 	if clip == "":
 		return
 	if clip != _current:
@@ -164,3 +171,20 @@ func drive(speed: float, run_from := 3.2) -> void:
 		play_for("Walk", clampf(speed / 1.3, 0.6, 1.8))
 	else:
 		play_for("Gallop", clampf(speed / 6.0, 0.7, 1.6))
+
+
+func _process(delta: float) -> void:
+	var body := get_node_or_null("Model") as Node3D
+	if body == null:
+		return
+	if _body_y == INF:
+		_body_y = body.position.y
+	if _waddle <= 0.01 and absf(body.rotation.z) < 0.001 and absf(body.position.y - _body_y) < 0.001:
+		return
+	_waddle_t += delta * (6.0 + _waddle * 4.0) if _waddle > 0.01 else 0.0
+	var step := sin(_waddle_t)
+	var on := 1.0 if _waddle > 0.01 else 0.0
+	# Little bouncy steps, rocking side to side.
+	body.position.y = lerpf(body.position.y, _body_y + absf(step) * 0.05 * on, 1.0 - exp(-15.0 * delta))
+	body.rotation.z = lerpf(body.rotation.z, step * 0.08 * on, 1.0 - exp(-15.0 * delta))
+	body.rotation.x = lerpf(body.rotation.x, cos(_waddle_t * 2.0) * 0.03 * on, 1.0 - exp(-15.0 * delta))

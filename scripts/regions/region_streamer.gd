@@ -47,7 +47,11 @@ func _process(delta: float) -> void:
 
 
 func update_now() -> void:
-	var p := Vector2(_player.global_position.x, _player.global_position.z)
+	var at := _player.global_position
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.name == "CutsceneCamera":
+		at = cam.global_position  # a cutscene looking somewhere far: wake what it sees
+	var p := Vector2(at.x, at.z)
 	for r in REGIONS:
 		var node := _world.get_node_or_null(String(r[0])) as Node3D
 		if node == null:

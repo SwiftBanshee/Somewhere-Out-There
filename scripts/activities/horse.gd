@@ -56,6 +56,23 @@ func _ready() -> void:
 			_place(home))
 
 
+## Keep Progress up to date with where Clover is (for saving).
+func remember() -> void:
+	Progress.horse = {"pos": SaveGame.v(global_position), "rot": rotation.y, "ridden": rider != null}
+
+
+## After loading: put her back where she was. If you saved in the saddle she
+## stands beside you instead of underneath you.
+func restore() -> void:
+	if Progress.horse.is_empty():
+		return
+	var p := SaveGame.to_v(Progress.horse.get("pos"), global_position)
+	rotation.y = float(Progress.horse.get("rot", rotation.y))
+	if bool(Progress.horse.get("ridden", false)):
+		p += global_basis.x * 1.6
+	_place(p)
+
+
 func _place(p: Vector3) -> void:
 	p.y = _terrain.sample_height(p.x, p.z) if _terrain else p.y
 	global_position = p
@@ -101,17 +118,52 @@ func dismount(message := "") -> void:
 		EventBus.notify.emit(message)
 
 
+## Called by the rider's controller with the wanted ground velocity: the horse is
+## much longer than the rider, so look ahead from her chest and slide along walls
+## (and fences, trees, houses) instead of walking her head through them.
+func clear_ahead(horiz: Vector3) -> Vector3:
+	if horiz.length() < 0.1 or not is_inside_tree():
+		return horiz
+	var space := get_world_3d().direct_space_state
+	var dir := horiz.normalized()
+	var ex: Array[RID] = [get_rid()]
+	if rider:
+		ex.append(rider.get_rid())
+	for h in [0.6, 1.2]:
+		var from := global_position + Vector3(0, h, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + dir * 1.5, 1)
+		q.exclude = ex
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			continue
+		var n: Vector3 = hit["normal"]
+		n.y = 0.0
+		if n.length() < 0.3:
+			continue  # a slope underfoot, not a wall
+		n = n.normalized()
+		var into := horiz.dot(n)
+		if into < 0.0:
+			horiz -= n * into
+	return horiz
+
+
 func _physics_process(delta: float) -> void:
 	if rider:
 		rotation.y = rider.visual.global_rotation.y
 		var pos := rider.global_position
+		# Her saddle (on her back, behind the withers) right under the rider's hips.
+		var hips := rider.visual.hips_world()
+		var saddle := _bone("Torso2")
+		if hips != Vector3.INF and saddle != Vector3.INF:
+			var off := saddle - global_position
+			pos = Vector3(hips.x - off.x, pos.y, hips.z - off.z)
 		if rider.is_on_floor() and _terrain:
 			pos.y = _terrain.sample_height(pos.x, pos.z)
-		global_position = pos  # (the saddle sits right under the rider)
+		global_position = pos
 		if model:
 			var hv := rider.get_horizontal_speed()
 			if not rider.is_on_floor() and rider.velocity.y > 0.5:
-				model.play_for("Gallop", 1.0, 0.1)
+				model.play_for("Hop", 1.0, 0.1)
 			else:
 				model.drive(hv, 6.0)
 		return
@@ -137,3 +189,31 @@ func _physics_process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(-step.x, -step.z), 1.0 - exp(-4.0 * delta))
 	if model:
 		model.drive(_speed, 3.0)
+
+
+func _bone(bone: String) -> Vector3:
+	if model == null or model.skeleton == null:
+		return Vector3.INF
+	var b := model.skeleton.find_bone(bone)
+	if b < 0:
+		return Vector3.INF
+	return model.skeleton.global_transform * model.skeleton.get_bone_global_pose(b).origin
+
+
+## For the rider's pose: sitting on her back, feet in the stirrups, hands on the reins
+## just above her withers. Everything follows her bones, so you rock with her stride.
+func rider_targets(_crank: float, _trot: float) -> Dictionary:
+	var back := _bone("Torso2")
+	var withers := _bone("Neck1")
+	if back == Vector3.INF or withers == Vector3.INF:
+		return {}
+	var b := global_basis.orthonormalized()
+	var fwd := -b.z
+	var gallop := clampf(rider.get_horizontal_speed() / ride_sprint, 0.0, 1.0) if rider else 0.0
+	var seat := back + Vector3.UP * 0.27 + fwd * 0.05
+	var reins := withers + Vector3.UP * 0.3 + fwd * 0.05
+	return {"seat": seat,
+		"feet": [seat + b.x * 0.33 + Vector3.DOWN * 0.5 + fwd * 0.08, seat - b.x * 0.33 + Vector3.DOWN * 0.5 + fwd * 0.08],
+		"hands": [reins + b.x * 0.1, reins - b.x * 0.1],
+		"knee": fwd + Vector3.UP * 0.2, "elbow": -fwd + Vector3.DOWN,
+		"lean": (Vector3.UP + fwd * (0.15 + gallop * 0.45)).normalized()}

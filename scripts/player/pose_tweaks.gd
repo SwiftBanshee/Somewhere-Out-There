@@ -31,7 +31,9 @@ func _process_modification() -> void:
 			sk.set_bone_pose(b, pose)
 	if swim > 0.01:
 		_swim_pose(sk)
-	if pedal > 0.01:
+	if ik_w > 0.01 and not ik.is_empty():
+		_ik_pose(sk)
+	elif pedal > 0.01:
 		_pedal_pose(sk)
 	if gesture > 0.01:
 		_gesture_pose(sk)
@@ -83,6 +85,57 @@ func _saddle_pose(sk: Skeleton3D) -> void:
 		_aim(sk, "LowerLeg." + side, "Foot." + side, Vector3(s * 0.25, -1.0, -0.15 - trot * 0.15), pedal)
 		_aim(sk, "UpperArm." + side, "LowerArm." + side, Vector3(s * 0.2, -0.85, 0.55), pedal)
 		_aim(sk, "LowerArm." + side, "Fist." + side, Vector3(s * -0.1, -0.15 + trot * 0.2, 1.0), pedal)
+
+
+## --- Reaching for real things: pedals, handlebars, reins, oars -------------------
+## Whatever you're on (bike, horse, boat) hands over world-space targets each frame:
+##   "feet": [a, b], "hands": [a, b]   (any order: each limb takes the one on its side)
+##   "knee", "elbow": which way those joints bend (world direction)
+##   "lean": where the chest should point (world direction, optional)
+var ik: Dictionary = {}
+var ik_w := 0.0     ## 0..1 blend in/out
+
+
+func _ik_pose(sk: Skeleton3D) -> void:
+	var inv := sk.global_transform.affine_inverse()
+	var w := ik_w
+	if ik.has("lean"):
+		_aim(sk, "Abdomen", "Torso", inv.basis * (ik["lean"] as Vector3), w)
+	var knee: Vector3 = inv.basis * (ik.get("knee", Vector3.UP) as Vector3)
+	var elbow: Vector3 = inv.basis * (ik.get("elbow", Vector3.DOWN) as Vector3)
+	for side in ["L", "R"]:
+		var hip := sk.find_bone("UpperLeg." + side)
+		if hip < 0:
+			continue
+		var s := signf(sk.get_bone_global_pose(hip).origin.x)
+		var out := Vector3(s, 0, 0)
+		if ik.has("feet"):
+			_reach(sk, "UpperLeg." + side, "LowerLeg." + side, "Foot." + side, _pick(inv, ik["feet"], s), knee + out * 0.25, w)
+		if ik.has("hands"):
+			_reach(sk, "UpperArm." + side, "LowerArm." + side, "Fist." + side, _pick(inv, ik["hands"], s), elbow + out * 0.6, w)
+
+
+## Of two world points, the one on this limb's side (skeleton space).
+func _pick(inv: Transform3D, pts: Array, s: float) -> Vector3:
+	var a: Vector3 = inv * (pts[0] as Vector3)
+	var b: Vector3 = inv * (pts[1] as Vector3)
+	return a if (a.x - b.x) * s >= 0.0 else b
+
+
+## Two-bone reach: bend the middle joint towards `bend` so `end` lands on `target` (skeleton space).
+func _reach(sk: Skeleton3D, upper: String, lower: String, end: String, target: Vector3, bend: Vector3, w: float) -> void:
+	var u := sk.find_bone(upper)
+	var l := sk.find_bone(lower)
+	var e := sk.find_bone(end)
+	if u < 0 or l < 0 or e < 0:
+		return
+	var hp := sk.get_bone_global_pose(u).origin
+	var lp := sk.get_bone_global_pose(l).origin
+	var l1 := hp.distance_to(lp)
+	var l2 := lp.distance_to(sk.get_bone_global_pose(e).origin)
+	var mid := _two_bone_knee(hp, target, l1, l2, bend)
+	_aim(sk, upper, lower, mid - hp, w)
+	_aim(sk, lower, end, target - sk.get_bone_global_pose(l).origin, w)
 
 
 ## Where the knee goes for a hip -> foot reach with these bone lengths, bending towards `bend`.

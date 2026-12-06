@@ -195,3 +195,7 @@ while creating their own life and uncovering its secrets.* Milestones 11-16 foll
 - [x] A newcomer at Home: Dot Mercer and Route 0
 - [x] Quaternius animals (deer, stag, fox, dog, farm animals) and vehicles (bike, bus, boat)
 - Still code-built: rabbit, duck, songbird, cat, frog, owl (no matching CC0 models found)
+- [x] Cutscenes: arrival, project reveals, chapter endings, Dot's return, Route 0's first run, fair results
+- [x] Red squirrels (10th field-guide species); jumping fish in the lake and bay
+- [x] Winter: Whispering Lake freezes (skating, ice fishing, ducks away); Bait Worms from Nell
+- Ideas: breakable crates, villagers drinking at the well, villagers skating in winter, lures

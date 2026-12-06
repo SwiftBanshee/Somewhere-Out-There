@@ -69,14 +69,25 @@ func _rebuild() -> void:
 			var c := dir * (r + 1.3) + Vector3(0, 1.1, 0)
 			_rock(kit, rng, c, Vector3(2.0, 2.4, 2.0), rocks)
 			_rock(kit, rng, dir * (r + 1.0) + Vector3(0, 3.1, 0), Vector3(1.8, 1.4, 1.8), rocks)
+		# A second, staggered ring further out plugs the gaps between boulders
+		# (daylight used to peek through them).
+		var b := a + step * 0.5
+		if absf(wrapf(b - 90.0, -180.0, 180.0)) > 30.0:
+			var dir2 := Vector3(cos(deg_to_rad(b)), 0, sin(deg_to_rad(b)))
+			_rock(kit, rng, dir2 * (r + 2.5) + Vector3(0, 2.0, 0), Vector3(2.2, 3.4, 2.2), [])
 		a += step
 	# Tunnel walls and roof.
 	var z := r + 0.8
 	while z < r + tunnel_length + 0.5:
 		for side in [-1.0, 1.0]:
 			_rock(kit, rng, Vector3(side * 2.4, 1.1, z), Vector3(1.4, 2.0, 1.4), rocks)
+			_rock(kit, rng, Vector3(side * 2.1, 3.2, z + 0.8), Vector3(1.3, 1.1, 1.3), [])  # where wall meets roof
 		z += 1.6
 	_rock(kit, rng, Vector3(0, 3.6, r + tunnel_length * 0.5), Vector3(2.8, 1.0, tunnel_length * 0.6 + 0.6), [])
+	# Where the tunnel meets the chamber: cap the corners so no sky shows.
+	_rock(kit, rng, Vector3(0, 3.9, r + 0.2), Vector3(3.6, 1.1, 1.6), [])
+	for side in [-1.0, 1.0]:
+		_rock(kit, rng, Vector3(side * 2.8, 3.4, r + 0.3), Vector3(1.7, 1.5, 1.7), [])
 	# Dome over the chamber (seen from inside thanks to the two-sided material).
 	kit.blob(Vector3(0, 4.6, 0), Vector3(r + 2.4, 1.5, r + 2.4), rock_color.darkened(0.08), rng, 0.06, true)
 	# Moss and bushes on top / around the entrance to help hide it.

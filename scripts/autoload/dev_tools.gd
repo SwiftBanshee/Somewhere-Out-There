@@ -194,12 +194,25 @@ func on_world_ready(world: Node) -> void:
 		var l: PackedStringArray = String(args.get("look", "0,0,0")).split(",")
 		cam.look_at(Vector3(float(l[0]), float(l[1]), float(l[2])))
 		cam.make_current()
+	if args.has("frame"):  # --frame=<species>: a close-up of the first animal of that kind (screenshots)
+		for a in get_tree().get_nodes_in_group("animals"):
+			if (a as Animal).species == String(args["frame"]):
+				var at := (a as Node3D).global_position
+				var cam := Camera3D.new()
+				cam.fov = 45.0
+				world.add_child(cam)
+				cam.global_position = at + Vector3(1.3, 0.55, 0.9)
+				cam.look_at(at + Vector3(0, 0.15, 0))
+				cam.make_current()
+				break
 	if args.has("horse"):  # on Clover's back in her meadow (screenshots)
 		var horse := get_tree().get_first_node_in_group("horse") as RideableHorse
 		if horse:
 			player.global_position = horse.global_position + Vector3(0, 0.3, 0)
 			await get_tree().physics_frame
 			horse.mount(player)
+	if args.has("doorway"):  # Mabel and Gerald passing in her doorway (screenshot)
+		_stage_doorway(world, player)
 	if args.has("flag"):  # set story flags (screenshots), e.g. --flag=bus_runs
 		for fl in String(args["flag"]).split(","):
 			Story.set_flag(fl)
@@ -256,11 +269,33 @@ func on_world_ready(world: Node) -> void:
 		var pt := world.get_node("Pastimes") as Pastimes
 		pt.give_bike()
 		pt.bike().mount(player)
+	if args.has("side"):
+		# A camera beside the player that follows them (riding/pose checks), e.g. --side=3.5
+		if args.has("sidepos"):  # ...out in the open first, e.g. --sidepos=-20,60
+			var sp := String(args["sidepos"]).split(",")
+			var tr := world.get_node("Terrain") as Terrain
+			player.global_position = Vector3(float(sp[0]), tr.sample_height(float(sp[0]), float(sp[1])) + 0.3, float(sp[1]))
+			player.camera_rig.yaw = float(sp[2]) if sp.size() > 2 else 0.0
+			(world.get_node("Regions") as RegionStreamer).update_now()
+		var sc2 := Camera3D.new()
+		sc2.name = "SideCam"
+		world.add_child(sc2)
+		sc2.make_current()
+		var dist := float(args["side"]) if String(args["side"]).is_valid_float() else 3.5
+		var follow := func() -> void:
+			var right := player.visual.global_basis.x.normalized()
+			sc2.global_position = player.global_position + right * dist + Vector3(0, 1.3, 0)
+			sc2.look_at(player.global_position + Vector3(0, 1.0, 0))
+		follow.call()
+		get_tree().process_frame.connect(follow)
 	if args.has("selftest"):
 		await _selftest(world, player)
 	if args.has("storytest"):
 		await _story_test(world, player)
 	if args.has("savecheck"):
+		while not (world.get_node("NPCManager") as NPCManager).ready_done:
+			await get_tree().process_frame
+		await get_tree().process_frame
 		_save_check(world, player)
 	if args.has("bench"):
 		await _bench(world, player)
@@ -612,10 +647,169 @@ func _story_test(world: Node, player: Player) -> void:
 		Input.action_release("move_forward")
 		var rode := Vector2(player.global_position.x - ride_from.x, player.global_position.z - ride_from.z).length()
 		check.call("rode Clover %.1f m in 1.5 s, she stayed under you" % rode, player.bike == horse and rode > 12.0 and horse.global_position.distance_to(player.global_position) < 1.5)
+		# Gallop straight at the barn's back wall: her nose should stop short of it.
+		var barn := world.get_node("Locations/HollowFarm/Barn") as Node3D
+		var start := Vector3(barn.global_position.x, 0, barn.global_position.z + 12.0)
+		start.y = (world.get_node("Terrain") as Terrain).sample_height(start.x, start.z) + 0.2
+		player.global_position = start
+		player.velocity = Vector3.ZERO
+		player.camera_rig.yaw = 0.0
+		var q := PhysicsRayQueryParameters3D.create(start + Vector3(0, 1.0, 0), start + Vector3(0, 1.0, -20), 1)
+		q.exclude = [player.get_rid()]
+		var wall_hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+		Input.action_press("move_forward")
+		Input.action_press("sprint")
+		for k in 150:
+			await get_tree().physics_frame
+		Input.action_release("sprint")
+		Input.action_release("move_forward")
+		var wall_z: float = (wall_hit["position"] as Vector3).z if not wall_hit.is_empty() else -INF
+		check.call("Clover stops at the barn wall (rider %.1f m from it)" % (player.global_position.z - wall_z), not wall_hit.is_empty() and player.global_position.z - wall_z > 0.9)
+		# Saving in the saddle must work (it used to fail), and she's remembered.
+		var saved_on := SaveGame.collect(world)
+		var left_at := horse.global_position
 		horse.dismount("")
 		check.call("got down; Clover stays put and can be ridden again", player.bike == null and horse.rider == null and horse.collision_layer == 8 and DiscoveryManager.has_secret("saddle_up"))
+		var hs: Dictionary = saved_on["progress"].get("horse", {})
+		horse._place(horse.home)
+		Progress.horse = hs
+		horse.restore()
+		var back := Vector2(horse.global_position.x - left_at.x, horse.global_position.z - left_at.z).length()
+		check.call("saved on horseback; Clover reloads beside that spot (%.1f m)" % back, bool(hs.get("ridden", false)) and back > 1.0 and back < 2.5)
 	else:
 		check.call("Clover is at the farm (Horse.gltf present)", not AnimalModel.has_model("horse"))
+	# Two villagers meeting head-on in a doorway: they should pass without anyone "hopping".
+	var stage := await _stage_doorway(world, player)
+	if not stage.is_empty():
+		var va: NPC = stage[0]
+		var vb: NPC = stage[1]
+		var inside: Vector3 = stage[2]
+		var outside: Vector3 = stage[3]
+		var hops_before := NPC.hops
+		var frames := 0
+		while frames < 900 and (va.is_traveling() or vb.is_traveling()):
+			await get_tree().physics_frame
+			frames += 1
+			if args.has("doordebug") and frames % 20 == 0:
+				print("DOOR %d  A %s y=%s step %d/%d  B %s y=%s step %d/%d  hops %d" % [frames, va.global_position.snapped(Vector3.ONE * 0.1), va._yielding, va._step_i, va._steps.size(), vb.global_position.snapped(Vector3.ONE * 0.1), vb._yielding, vb._step_i, vb._steps.size(), NPC.hops - hops_before])
+		var took := frames / 60.0
+		check.call("Mabel and Gerald pass in her doorway (%d hops, %.1f s)" % [NPC.hops - hops_before, took],
+			NPC.hops == hops_before and not va.is_traveling() and not vb.is_traveling() and frames < 800
+			and va.global_position.distance_to(inside) < 1.0 and vb.global_position.distance_to(outside) < 1.0)
+		for v in [va, vb]:
+			v.brain.set_process(true)
+			v.brain.replan(true)
+	# Winter: the lake freezes, you can stand on it, glide, and fish through a hole; bait gets used.
+	var ice := world.get_node_or_null("FrozenLake") as FrozenLake
+	if ice:
+		ice.hold = true
+		ice._set_frozen(true, true)
+		var lk: Vector4 = (world.get_node("Terrain") as Terrain).lakes[0]
+		player.global_position = Vector3(lk.x, ice.top_y() + 0.6, lk.y + 6.0)
+		player.velocity = Vector3.ZERO
+		player.camera_rig.yaw = 0.0
+		for k in 40:
+			await get_tree().physics_frame
+		var stood := ice.on_ice(player.global_position) and not player.is_swimming()
+		Input.action_press("move_forward")
+		for k in 70:
+			await get_tree().physics_frame
+		Input.action_release("move_forward")
+		var let_go := player.global_position
+		for k in 50:
+			await get_tree().physics_frame
+		var glide := Vector2(player.global_position.x - let_go.x, player.global_position.z - let_go.z).length()
+		check.call("frozen lake: stood on the ice (%s), skating %s, glided %.1f m after letting go" % [stood, player.skating, glide],
+			stood and player.skating and glide > 1.2)
+		var rod := _spawn_item(world, "res://scenes/props/fishing_rod.tscn", player.global_position + Vector3(0, 1, 0))
+		player.interactor.pick_up(Interactable.find_on(rod) as Carryable)
+		await get_tree().physics_frame
+		Progress.add_to_bag("bait")
+		var baits := Progress.bag_count("bait")
+		rod.call("on_use", player)
+		var fishing: bool = rod.get("state") != 0
+		check.call("ice fishing through a hole, bait used (%d -> %d)" % [baits, Progress.bag_count("bait")], fishing and Progress.bag_count("bait") == baits - 1)
+		rod.call("_reset", "")
+		player.interactor.drop()
+		rod.queue_free()
+		ice._set_frozen(false, true)
+		ice.hold = false
+		player.global_position = Vector3(lk.x + lk.z + 6.0, 3.0, lk.y)
+		await get_tree().physics_frame
+	# Saved mid-round: the postman picks the round up again on load (and a chat reloads as standing there).
+	var otis := world.get_node_or_null("Villagers/Otis") as NPC
+	if otis and otis.active:
+		otis.brain._block = otis.brain._block_at(TimeManager.get_hours())
+		otis.brain.finish_activity()
+		otis.place_at(Vector3(4, 0, 30) + Vector3(0, (world.get_node("Terrain") as Terrain).sample_height(4, 30), 0), null)
+		otis.brain.activity = {"name": "deliver", "area": "", "poi": null, "arrived": false, "end": TimeManager.total_minutes() + 60.0}
+		otis.brain._start_deliveries(false)
+		var snap: Dictionary = otis.brain.snapshot()
+		otis.brain.finish_activity()
+		var ok_deliver: bool = otis.brain.resume(snap)
+		var allowed: bool = otis.brain._allowed_now("deliver")
+		var moving := otis.is_traveling()
+		otis.brain.finish_activity()
+		otis.brain.activity = {"name": "socialize", "area": "", "poi": null, "end": TimeManager.total_minutes() + 30.0}
+		var chat_snap: Dictionary = otis.brain.snapshot()
+		otis.brain.activity = {}
+		check.call("saved mid-round, Otis carries on (%s, resumed %s, allowed %s); a chat saves as %s" % [snap.get("act", "-"), ok_deliver, allowed, chat_snap.get("act", "-")],
+			snap.get("act", "") == "deliver" and ok_deliver == allowed and (not ok_deliver or moving)
+			and chat_snap.get("act", "") == "idle")
+		otis.brain.replan(true)
+	# The arrival cutscene: plays, can be skipped, and hands control back.
+	var cs := world.get_node_or_null("Cutscene") as Cutscene
+	if cs:
+		var before_pos := player.global_position
+		cs.play_arrival()
+		for k in 30:
+			await get_tree().process_frame
+		var was_locked := EventBus.input_locked and cs.is_running()
+		cs._skip = true
+		var waited := 0
+		while cs.is_running() and waited < 600:
+			await get_tree().process_frame
+			waited += 1
+		check.call("arrival cutscene locks controls, skips, hands back (%d frames)" % waited,
+			was_locked and not cs.is_running() and not EventBus.input_locked and player.visible
+			and player.camera_rig.camera.current and player.global_position.distance_to(before_pos) < 0.5)
+		await get_tree().create_timer(1.0).timeout
+		# A project reveal, and Route 0's first run (skipped part-way; you still arrive).
+		for moment in ["project:square", "chapter:decline", "chapter:signs_of_life", "dot", "fair"]:
+			cs.play_moment(moment)
+			await get_tree().create_timer(1.2).timeout
+			var rev_on := cs.is_running() and EventBus.input_locked
+			var caption := cs._said
+			cs._skip = true
+			var w2 := 0
+			while cs.is_running() and w2 < 600:
+				await get_tree().process_frame
+				w2 += 1
+			check.call("%s cutscene plays (\"%s\") and hands back" % [moment, caption.left(40)], rev_on and caption != ""
+				and not cs.is_running() and not EventBus.input_locked and player.camera_rig.camera.current)
+			await get_tree().create_timer(1.0).timeout
+		Story.set_flag("bus_runs")
+		await get_tree().process_frame
+		var r0 := world.get_node_or_null("RouteZero") as RouteZero
+		if r0 and r0.bus_at_stop:
+			var park := r0.bus_at_stop.global_position
+			var back := player.global_position
+			Story.flags.erase("route0_first_ride")
+			(world.get_node("Pastimes") as Pastimes).ride_bus("fernhollow", player)
+			await get_tree().create_timer(1.2).timeout
+			var ride_on := cs.is_running() and not player.visible
+			cs._skip = true
+			var w3 := 0
+			while cs.is_running() and w3 < 600:
+				await get_tree().process_frame
+				w3 += 1
+			check.call("Route 0 first-ride cutscene drops you at the cove", ride_on and not cs.is_running() and player.visible
+				and player.global_position.x > 200.0 and r0.bus_at_stop.global_position.distance_to(park) < 0.1
+				and Story.flags.has("route0_first_ride"))
+			player.global_position = back
+			player.velocity = Vector3.ZERO
+			(world.get_node("Regions") as RegionStreamer).update_now()
+			await get_tree().create_timer(1.0).timeout
 	# The finale.
 	Story._start("radio_sings")
 	TimeManager.skip_to_hour(1.0)
@@ -657,7 +851,7 @@ func _selftest(world: Node, player: Player) -> void:
 	print("SELFTEST: %d interactables" % interactables.size())
 	for it: Interactable in interactables:
 		var prompt := it.get_prompt(player)
-		if prompt == "":
+		if prompt == "" and not it is CallbackInteract:  # (those hide on purpose until they're useful)
 			push_warning("Empty prompt on " + str(it.get_path()))
 	# Carry + throw a crate
 	var crate: Carryable = null
@@ -734,6 +928,19 @@ func _test_items(world: Node, player: Player) -> void:
 	print("SELFTEST:   bucket is now ", (Interactable.find_on(bucket) as Carryable).item_id)
 	var camp := world.get_node("Locations/Campsite/Campfire")
 	await _use(player, bucket, camp, "water puts out campfire")
+	# The well keeps ordinary things (an apple) but spits back things that matter (a rod).
+	var well := town.get_node("Well") as Node3D
+	var rod := (load("res://scenes/props/fishing_rod.tscn") as PackedScene).instantiate() as RigidBody3D
+	var apple := (load("res://scenes/props/apple.tscn") as PackedScene).instantiate() as RigidBody3D
+	world.add_child(rod)
+	world.add_child(apple)
+	var shaft := well.get_node("Shaft") as Area3D
+	rod.global_position = shaft.global_position + Vector3(0, 0.6, 0)
+	apple.global_position = shaft.global_position + Vector3(0.1, 1.2, 0)
+	await get_tree().create_timer(6.0).timeout
+	print("SELFTEST: well spat the rod back = %s (at %.1f m), kept the apple = %s" % [is_instance_valid(rod) and rod.visible and not rod.freeze, rod.global_position.distance_to(well.global_position) if is_instance_valid(rod) else -1.0, not is_instance_valid(apple)])
+	if is_instance_valid(rod):
+		rod.queue_free()
 	print("SELFTEST:   campfire lit = ", camp.lit)
 	await _use(player, world.get_node("Locations/Campsite/Firewood1"), camp, "firewood relights campfire")
 	print("SELFTEST:   campfire lit = ", camp.lit)
@@ -1099,6 +1306,20 @@ func _save_check(world: Node, player: Player) -> void:
 	var stones := world.get_node("Locations/LookoutHill/StandingStones")
 	var bikes := get_tree().get_nodes_in_group("bicycle")
 	print("SAVECHECK: bike in world %d at %s | fish log %d | best skips %d | homes %s" % [bikes.size(), (bikes[0] as Node3D).global_position.snapped(Vector3.ONE * 0.1) if not bikes.is_empty() else "-", Progress.fish_log.size(), Progress.best_skips, Progress.homes.keys()])
+	# Villagers carry on with what they were doing when you saved.
+	var people: Dictionary = (SaveGame.peek().get("npcs", {}) as Dictionary).get("people", {})
+	var saved_doing := 0
+	var resumed := 0
+	for n in get_tree().get_nodes_in_group("npc"):
+		var npc := n as NPC
+		var dn: Dictionary = (people.get(npc.profile.id, {}) as Dictionary).get("doing", {})
+		if dn.is_empty():
+			continue
+		saved_doing += 1
+		if npc.brain.current_activity_name() == String(dn["act"]) and (int(dn.get("poi", -1)) < 0 or npc.brain.activity.get("poi") == npc.manager.pois[int(dn["poi"])]):
+			resumed += 1
+	var clover := get_tree().get_first_node_in_group("horse") as Node3D
+	print("SAVECHECK: villagers resumed %d of %d saved activities | Clover at %s (saved %s)" % [resumed, saved_doing, clover.global_position.snapped(Vector3.ONE * 0.1) if clover else "-", Progress.horse.get("pos", "-")])
 	print("SAVECHECK: gifted stall apple gone = %s, beacon lit = %s, player at %s, collectibles left %d" % [stall == null or stall.is_queued_for_deletion(), stones.get("_beacon_on"), player.global_position.snapped(Vector3.ONE * 0.1), get_tree().get_nodes_in_group("collectibles").filter(func(c: Node) -> bool: return not (c as Collectible).get_body().is_queued_for_deletion()).size()])
 
 
@@ -1578,3 +1799,33 @@ func _collect(node: Node, out: Array) -> void:
 		out.append(node)
 	for c in node.get_children():
 		_collect(c, out)
+
+## Mabel outside her door, Gerald inside, each about to walk to the other's spot
+## (the doorway test and the --doorway screenshot). Returns [a, b, inside, outside].
+func _stage_doorway(world: Node, player: Player) -> Array:
+	var mgr := world.get_node("NPCManager") as NPCManager
+	while not mgr.ready_done:
+		await get_tree().process_frame
+	var va := world.get_node("Villagers/Mabel") as NPC
+	var vb := world.get_node("Villagers/Gerald") as NPC
+	var house := mgr.get_building(va.profile.home_building)
+	if house == null:
+		return []
+	for v in [va, vb]:
+		v.brain.finish_activity()
+		v.brain.set_process(false)
+	var out_dir := (house.get_door_outside() - house.get_door_inside())
+	out_dir.y = 0.0
+	out_dir = out_dir.normalized()
+	var outside := house.get_door_outside() + out_dir * 3.0
+	outside.y = (world.get_node("Terrain") as Terrain).sample_height(outside.x, outside.z)
+	var inside := house.get_door_inside() - out_dir * 2.0
+	inside.y = house.get_floor_y()
+	player.global_position = outside + out_dir * 5.0 + Vector3(0, 0.5, 0)
+	player.camera_rig.yaw = rad_to_deg(atan2(out_dir.x, out_dir.z))
+	va.place_at(outside, null)
+	vb.place_at(inside, house)
+	await get_tree().physics_frame
+	va.start_steps(mgr.plan(va, inside, house))
+	vb.start_steps(mgr.plan(vb, outside, null))
+	return [va, vb, inside, outside]

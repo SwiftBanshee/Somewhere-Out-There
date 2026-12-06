@@ -388,7 +388,7 @@ func _threat_range() -> float:
 
 
 ## Who's afraid of whom.
-const AFRAID_OF := {"rabbit": ["fox", "dog", "cat"], "bird": ["cat", "dog", "fox"], "duck": ["dog", "fox"], "deer": ["dog"], "frog": ["cat"]}
+const AFRAID_OF := {"rabbit": ["fox", "dog", "cat"], "squirrel": ["fox", "dog", "cat"], "bird": ["cat", "dog", "fox"], "duck": ["dog", "fox"], "deer": ["dog"], "frog": ["cat"]}
 
 
 ## Other animals and villagers: prey scatter from predators, shy animals keep
@@ -685,7 +685,7 @@ func _voice() -> String:
 			return "ribbit"
 		"owl":
 			return "hoot"
-		"bird":
+		"bird", "squirrel":
 			return "chirp"
 		"deer", "stag":
 			return "snort"
@@ -889,7 +889,7 @@ func _animate(delta: float, dist: float, to_p: Vector3) -> void:
 	var hop: bool = spec["hop"]
 	if hop:
 		var freq := 14.0 if state == State.FLEE else 9.0
-		var height := 0.22 if species == "rabbit" else (0.12 if species == "frog" else 0.05)
+		var height := 0.22 if species == "rabbit" else (0.12 if species in ["frog", "squirrel"] else 0.05)
 		_visual.position.y = absf(sin(_time * freq)) * height if moving else 0.0
 	else:
 		_visual.position.y = 0.0
@@ -909,10 +909,12 @@ func _animate(delta: float, dist: float, to_p: Vector3) -> void:
 				wag = sin(_time * 1.5) * 0.35
 			"deer":
 				wag = sin(_time * 12.0) * 0.2 if state == State.FLEE else 0.0
+			"squirrel":  # the nervous flick
+				_tail.rotation.x = -0.35 * maxf(sin(_time * 7.0) - 0.6, 0.0) * 2.5
 		_tail.rotation.y = wag
 	if _head:
 		var want := Vector3.ZERO
-		if state == State.EAT or (not moving and _graze > 0.0 and fmod(_graze, 5.0) < 3.0 and species in ["deer", "rabbit"]):
+		if state == State.EAT or (not moving and _graze > 0.0 and fmod(_graze, 5.0) < 3.0 and species in ["deer", "rabbit", "squirrel"]):
 			want.x = 0.9 if species == "deer" else 0.4
 		elif dist < 9.0 and state != State.FLEE:
 			var local := global_basis.inverse() * to_p

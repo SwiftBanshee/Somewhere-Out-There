@@ -20,6 +20,9 @@ signal changed
 signal stage_changed(stage: int)
 signal project_funded(id: String)
 signal flag_set(flag: String)
+## A main chapter finished, for the Cutscene player (only while chapter_scenes is on).
+signal chapter_done(id: String)
+var chapter_scenes := false
 
 const DATA := "res://data/story/story.json"
 const JOBS_PER_DAY := 3
@@ -287,7 +290,9 @@ func _complete(id: String) -> void:
 	state[id]["done"] = true
 	var q := spec(id)
 	var r: Dictionary = q.get("reward", {})
-	if q.get("kind", "") == "main":
+	if q.get("kind", "") == "main" and chapter_scenes and id != "radio_sings":
+		chapter_done.emit(id)  # a little cutscene says it instead (the finale has its own)
+	elif q.get("kind", "") == "main":
 		EventBus.big_title.emit(String(q["title"]), "Chapter %d complete" % int(q.get("chapter", 0)))
 		if q.get("done", "") != "":
 			EventBus.notify.emit(String(q["done"]))
@@ -489,6 +494,11 @@ func suggestion() -> String:
 				return "Rowan's bakery is buying %s today at double price - you've got some." % Progress.item_display_name(id).to_lower()
 	if flags.has("silas_home") and not flags.has("boat_owned") and Progress.coins >= TheBay.BOAT_PRICE:
 		return "Silas sells rowboats at the boatshed in Brindle Cove (%d coins). The bay's yours to explore." % TheBay.BOAT_PRICE
+	if flags.has("dot_home"):
+		for n in get_tree().get_nodes_in_group("npc"):
+			var dot := n as NPC
+			if dot.profile.id == "dot" and dot.active and not dot.memory["met"]:
+				return "Someone's moved into the old bus depot by the stop. Go and say hello."
 	if is_fair_day() and can_enter_fair():
 		return "%s today! Enter a pumpkin or a dish at the table in the square." % fair_name()
 	if has_project("post_office") and delivery_day != TimeManager.day and TimeManager.get_hours() < 18.0:
@@ -505,6 +515,8 @@ func suggestion() -> String:
 			return "%s looks like they could use a hand - look for the !" % DialogueBank.first_name(npc)
 	if (jobs.get("taken", {}) as Dictionary).is_empty() and (jobs.get("done", []) as Array).size() < JOBS_PER_DAY:
 		return "Need coins? Take an odd job from the Town Board in the square."
+	if flags.has("the_end"):
+		return "The story's told. The Town Board's 'Everything' tab lists what's left to find."
 	return ""
 
 

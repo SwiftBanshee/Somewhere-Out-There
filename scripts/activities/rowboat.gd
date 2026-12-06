@@ -15,6 +15,9 @@ var seat: Seat
 var owned := false
 var _speed := 0.0
 var _oars: Array[Node3D] = []
+const OARLOCK_Y := 0.68
+const OARLOCK_Z := 0.55
+const BENCH := Vector3(0, 0.43, 0.25)   ## top of the imported boat's rowing bench
 var _stroke := 0.0
 var _t := 0.0
 var _heading := 0.0
@@ -55,16 +58,18 @@ func _ready() -> void:
 		model.position.y = -0.18  # sit down in the water a little
 		oar_x = 0.85
 	for side in [-1.0, 1.0]:
+		# Oarlock on the gunwale just behind the bench; the handle reaches in over your lap.
 		var pivot := Node3D.new()
-		pivot.position = Vector3(side * oar_x, 0.5, 0.25)
+		pivot.position = Vector3(side * oar_x, OARLOCK_Y if model else 0.5, OARLOCK_Z)
 		add_child(pivot)
 		var ok := MeshKit.new()
-		ok.box(Vector3(side * 0.9, 0, 0), Vector3(1.9, 0.05, 0.05), wood)
+		ok.box(Vector3(side * 0.675, 0, 0), Vector3(2.45, 0.05, 0.05), wood)
+		ok.box(Vector3(side * -0.45, 0, 0), Vector3(0.2, 0.065, 0.065), wood.darkened(0.3))  # grip
 		ok.box(Vector3(side * 1.75, -0.05, 0), Vector3(0.4, 0.04, 0.16), wood)
 		var om := MeshInstance3D.new()
 		om.mesh = ok.commit()
 		pivot.add_child(om)
-		pivot.rotation.z = side * 0.35
+		pivot.rotation.z = -side * 0.35  # blades down in the water
 		_oars.append(pivot)
 	seat = Seat.new()
 	seat.name = "Seat"
@@ -113,7 +118,7 @@ func row(p: Player, delta: float) -> void:
 	for k in _oars.size():
 		var side := -1.0 if k == 0 else 1.0
 		_oars[k].rotation.y = sin(_stroke) * 0.55 * signf(_speed + 0.001) * side
-		_oars[k].rotation.z = side * (0.35 + 0.15 * cos(_stroke))
+		_oars[k].rotation.z = -side * (0.35 + 0.15 * cos(_stroke))  # dip on the pull, lift on the way back
 	if absf(input.y) > 0.1 and fmod(_stroke, TAU) < delta * 4.0:
 		SoundBank.play("splash", global_position, -18.0, 1.4)
 	if Input.is_action_just_pressed("jump") and not EventBus.input_locked:
@@ -325,3 +330,25 @@ func place(pos: Vector2, heading: float) -> void:
 	_heading = heading
 	rotation.y = heading
 	_speed = 0.0
+
+
+## For the rower's pose: on the bench facing the stern, hands on the oar grips
+## (so they row when the oars do), feet braced on the floor, leaning with the stroke.
+func rider_targets(_crank: float, _trot: float) -> Dictionary:
+	if _oars.size() < 2 or seat.occupant == null:
+		return {}
+	var b := global_basis.orthonormalized()
+	var facing := b.z  # rowers face backwards
+	var seat_pt := to_global(BENCH) + Vector3(0, 0.07, 0)
+	var hands: Array = []
+	for k in 2:
+		var side := -1.0 if k == 0 else 1.0
+		hands.append(_oars[k].to_global(Vector3(side * -0.45, 0, 0)))
+	if _rod and is_instance_valid(_rod):
+		hands = [_rod.to_global(Vector3(0, 0.1, 0)), _rod.to_global(Vector3(0, 0.45, 0))]  # both hands on the rod
+	var rock := cos(_stroke) if absf(_speed) > 0.1 else 0.0
+	return {"seat": seat_pt,
+		"feet": [seat_pt + facing * 0.55 + b.x * 0.15 + Vector3.DOWN * 0.3, seat_pt + facing * 0.55 - b.x * 0.15 + Vector3.DOWN * 0.3],
+		"hands": hands,
+		"knee": facing + Vector3.UP, "elbow": -facing + Vector3.DOWN * 0.3,
+		"lean": (Vector3.UP + facing * 0.3 * rock).normalized()}

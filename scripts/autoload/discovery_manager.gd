@@ -87,6 +87,7 @@ const SECRETS := {
 	"signal_hut": {"title": "Static on the Line", "hint": "Somebody was listening to the lights long before Juniper. Look for a mast on a hill."},
 	"agnes_workshop": {"title": "Where the Kind People Live", "hint": "The lighthouse keeper's grandmother rowed somewhere at night. Somewhere the gulls couldn't get at it."},
 	"beryls_garden": {"title": "Something to Be Bad At", "hint": "Gerald's gnome came from somewhere. So did Gerald's love of being bad at things."},
+	"on_thin_ice": {"title": "On Thin Ice", "hint": "Whispering Lake looks different in winter. Get a good run up."},
 }
 
 ## Collectible sets: set id -> {title, secret, items: {item id: name}}.

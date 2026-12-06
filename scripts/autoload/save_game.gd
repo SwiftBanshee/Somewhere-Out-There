@@ -144,8 +144,10 @@ func tag_items(world: Node) -> void:
 
 func collect(world: Node) -> Dictionary:
 	var player := world.get_node("Player") as Player
-	if player.bike:
+	if player.bike is Bicycle:
 		player.bike.call("remember")  # riding: the bike is wherever you are
+	for h in get_tree().get_nodes_in_group("horse"):
+		h.call("remember")
 	var d := {"version": 1}
 	d["time"] = {"day": TimeManager.day, "minutes": TimeManager.minutes}
 	d["weather"] = Weather.to_dict()
@@ -161,7 +163,7 @@ func collect(world: Node) -> Dictionary:
 	var npcs := {}
 	for n in get_tree().get_nodes_in_group("npc"):
 		var npc := n as NPC
-		npcs[npc.profile.id] = {"affinity": npc.player_affinity, "memory": npc.memory.duplicate()}
+		npcs[npc.profile.id] = {"affinity": npc.player_affinity, "memory": npc.memory.duplicate(), "doing": npc.brain.snapshot()}
 	var news: Array = []
 	for item in manager.news:
 		var copy := {}
@@ -267,6 +269,13 @@ func apply(world: Node, d: Dictionary) -> void:
 			var mem := _ints(people[npc.profile.id].get("memory", {}))
 			for k in mem:
 				npc.memory[k] = mem[k]
+			# Pick up where they were (same bench, same fishing spot) when that still fits.
+			var doing: Dictionary = people[npc.profile.id].get("doing", {})
+			if not doing.is_empty():
+				if (world.get_node("NPCManager") as NPCManager).ready_done:
+					npc.brain.resume(doing)
+				else:
+					npc.brain.pending_resume = doing  # the town's places aren't listed yet
 	var manager := world.get_node("NPCManager") as NPCManager
 	if npcd.has("relationships"):
 		manager.relationships = (npcd["relationships"] as Dictionary).duplicate(true)
@@ -340,6 +349,8 @@ func apply(world: Node, d: Dictionary) -> void:
 			stones.restore_beacon()
 	(world.get_node("Homes") as Homes).apply_owned()
 	(world.get_node("Pastimes") as Pastimes).apply_loaded()
+	for h in get_tree().get_nodes_in_group("horse"):
+		h.call("restore")
 	var ev := world.get_node_or_null("TownEvents") as TownEvents
 	if ev:
 		ev.plan_day(TimeManager.day)

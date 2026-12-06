@@ -206,6 +206,10 @@ func _show_card(card: Dictionary, regions: Node) -> void:
 	_cap_title.text = String(card["title"])
 	_cap_text.text = String(card["text"])
 	_caption.visible = false
+	# Fit the box to the words (grows upwards from the bottom of the screen).
+	_caption.offset_top = _caption.offset_bottom - 40.0
+	await get_tree().process_frame
+	_caption.offset_top = _caption.offset_bottom - _caption.get_combined_minimum_size().y
 	await _fade(0.0, 1.2)
 	_caption.visible = true
 	_caption.modulate.a = 0.0

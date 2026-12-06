@@ -140,12 +140,7 @@ func ride_bus(from_id: String, player: Player) -> void:
 	if player.bike:
 		player.bike.call("dismount", "")
 	var to: Dictionary = STOPS[other_stop(from_id)]
-	if dot_drives:
-		EventBus.notify.emit(["Dot waves you aboard. \"Free for you, passenger. Mind the step.\"", "Dot hums along to the radio all the way. It's humming back.", "\"Hold tight,\" says Dot, and takes the pass like it's personally offended her."][randi() % 3])
-	else:
-		EventBus.notify.emit("A bus rattles up out of nowhere. No driver. The doors sigh open. You drop %d coins in the box and sit down." % FARE)
-	SoundBank.play("bell", player.global_position, -10.0, 0.7)
-	EventBus.fade_transition.emit(func() -> void:
+	var arrive := func() -> void:
 		TimeManager.advance(35.0)
 		var dest := _ground(to["arrive"]) + Vector3(0, 0.2, 0)
 		var carried := player.interactor.carried_body()
@@ -155,7 +150,20 @@ func ride_bus(from_id: String, player: Player) -> void:
 			carried.global_position = dest + Vector3(0, 1.2, 0)
 		_riding_bus = false
 		EventBus.notify.emit("...and you're in %s. The bus pulls away and is gone before you can turn round." % to["name"])
-		DiscoveryManager.find_secret("all_aboard"))
+		DiscoveryManager.find_secret("all_aboard")
+	# Dot's first run out of Fernhollow gets a proper send-off.
+	var route := _world.get_node_or_null("RouteZero") as RouteZero
+	var cs := _world.get_node_or_null("Cutscene") as Cutscene
+	if dot_drives and from_id == "fernhollow" and cs and route and route.bus_at_stop and not Story.flags.has("route0_first_ride"):
+		Story.flags["route0_first_ride"] = true
+		cs.play_first_ride(route.bus_at_stop, arrive)
+		return
+	if dot_drives:
+		EventBus.notify.emit(["Dot waves you aboard. \"Free for you, passenger. Mind the step.\"", "Dot hums along to the radio all the way. It's humming back.", "\"Hold tight,\" says Dot, and takes the pass like it's personally offended her."][randi() % 3])
+	else:
+		EventBus.notify.emit("A bus rattles up out of nowhere. No driver. The doors sigh open. You drop %d coins in the box and sit down." % FARE)
+	SoundBank.play("bell", player.global_position, -10.0, 0.7)
+	EventBus.fade_transition.emit(arrive)
 
 
 func restock_stones() -> void:

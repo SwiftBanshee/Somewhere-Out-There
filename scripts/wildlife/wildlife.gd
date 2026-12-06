@@ -41,6 +41,7 @@ const SPAWNS := [
 	["rabbit_extra", 78, 39, {}], ["rabbit_extra", 104, 62, {}],
 ]
 
+const SQUIRRELS := [Vector2(36, -62), Vector2(54, -78), Vector2(-72, -60), Vector2(-70, 22)]  ## north woods, cabin, west of the lake, below Lookout Hill
 const FROG_ANGLES := [100.0, 140.0, 175.0, 205.0, 250.0, 300.0, 335.0]
 
 var suppress_restock := false   ## True while a save is being loaded (its items are restored instead).
@@ -92,6 +93,9 @@ func start() -> void:
 	_build_owl_post()
 	_build_den()
 	_build_carrot_patch()
+	# Red squirrels in the woods (spawned last: animal names count up, and saves match by name).
+	for sq in SQUIRRELS:
+		spawn("squirrel", Vector3(sq.x, 0, sq.y), {})
 	restock()
 	for a in get_tree().get_nodes_in_group("animals"):
 		if not (a as Animal).befriended.is_connected(_on_befriended):

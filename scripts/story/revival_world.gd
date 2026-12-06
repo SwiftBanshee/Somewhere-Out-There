@@ -13,7 +13,9 @@ const LAMP := preload("res://scenes/props/lamp_post.tscn")
 const PLOT_ORIGIN := Vector3(92.5, 0, 33.0)
 const STALL_POS := Vector3(7.5, 0, 22.0)
 const COVE_LAMPS := [Vector2(292, 11), Vector2(316, 11), Vector2(322, -16), Vector2(331, -32), Vector2(338, -44)]
-const SQUARE_FLOWERS := [Vector2(-3.2, 11.0), Vector2(3.2, 11.0), Vector2(-3.4, 19.2), Vector2(3.4, 19.2)]
+## Flower boxes in a neat ring round the fountain (0, 15), on the diagonals, clear of the paths.
+const SQUARE_FOUNTAIN := Vector2(0.0, 15.0)
+const SQUARE_FLOWER_RING := 4.4
 const FAIR_TABLE_POS := Vector3(-4.5, 0, 25.0)
 const STOVE := Vector3(2.6, 0.2, 1.8)  ## in the farmhouse, local
 
@@ -133,10 +135,13 @@ func _repair_farm() -> void:
 
 
 func _spruce_square() -> void:
-	for p: Vector2 in SQUARE_FLOWERS:
+	for k in 4:
+		var ang := PI * 0.25 + k * PI * 0.5
+		var p := SQUARE_FOUNTAIN + Vector2(cos(ang), sin(ang)) * SQUARE_FLOWER_RING
 		var f := FLOWERS.instantiate() as Node3D
 		add_child(f)
 		f.global_position = _ground(p.x, p.y)
+		f.rotation.y = -ang + PI * 0.5  # long side facing the fountain
 		if f is RigidBody3D:
 			(f as RigidBody3D).freeze = true
 
@@ -557,7 +562,12 @@ func _on_hour(h: int) -> void:
 		(table.get_node("CollisionShape3D") as CollisionShape3D).disabled = not on
 	if h == 16 and Story.is_fair_day():
 		var result := Story.judge_fair()
-		if result != "":
+		var cs := _world.get_node_or_null("Cutscene") as Cutscene
+		var pl := _world.get_node_or_null("Player") as Node3D
+		if result != "" and cs and Story.chapter_scenes and pl and pl.global_position.distance_to(FAIR_TABLE_POS) < 140.0:
+			cs.fair_text = result  # you're in town: watch the judges at the table
+			cs.queue("fair")
+		elif result != "":
 			EventBus.big_title.emit(Story.fair_name(), "The results are in")
 			EventBus.notify.emit(result)
 		elif DiscoveryManager.locations.has("fernhollow"):

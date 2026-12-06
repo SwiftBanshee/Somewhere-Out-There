@@ -5,6 +5,10 @@ extends AnimatableBody3D
 ## and it won't go into water. Its parking spot is remembered in saves.
 
 var rider: Player = null
+## The imported bike's size (it's built for grown-ups; ours have shorter legs).
+const LENGTH := 1.45
+const K := LENGTH / 2.1   ## scale from the file's measured 2.1 m
+var _model: VehicleModel
 var _front: Node3D
 var _back: Node3D
 var _interact: Interactable
@@ -40,7 +44,7 @@ func _ready() -> void:
 			(c as Node3D).scale = Vector3.ONE * 1.12
 			(c as Node3D).position *= 1.12
 	# The imported bike, if its file is there (same style as the people).
-	var model := VehicleModel.build("Bicycle.fbx", 2.1, false, 0.0, {
+	var model := VehicleModel.build("Bicycle.fbx", LENGTH, false, 0.0, {
 		"Bike": Color(0.2, 0.5, 0.65), "Handle": Color(0.18, 0.18, 0.2), "Wheel": Color(0.12, 0.12, 0.13),
 		"Material.003": Color(0.32, 0.22, 0.15)})
 	if model:
@@ -48,6 +52,9 @@ func _ready() -> void:
 			if c is Node3D and not c is CollisionShape3D:
 				(c as Node3D).visible = false
 		add_child(model)
+		_model = model
+		box.size = Vector3(0.35, 0.8, LENGTH * 0.9)
+		cs.position.y = 0.4
 		_front = model.pivot_for("FrontWheel")
 		_back = model.pivot_for("BackWheel")
 	_interact = Interactable.new()
@@ -120,7 +127,38 @@ func _physics_process(delta: float) -> void:
 		return
 	rotation.y = rider.visual.global_rotation.y
 	# Saddle under the rider's hips (the saddle is towards the back of the bike).
-	global_position = rider.global_position + global_basis.z.normalized() * -0.55
-	var spin := rider.get_horizontal_speed() * delta / 0.34
+	var hips := rider.visual.hips_world() if _model else Vector3.INF
+	if hips != Vector3.INF:
+		var saddle := global_basis * Vector3(0, 0, SADDLE.z * K)
+		global_position = Vector3(hips.x - saddle.x, rider.global_position.y, hips.z - saddle.z)
+	else:
+		global_position = rider.global_position + global_basis.z.normalized() * -0.55
+	var spin := rider.get_horizontal_speed() * delta / (0.34 * (K if _model else 1.12))
 	_front.rotation.x -= spin
 	_back.rotation.x -= spin
+
+
+# Where things are on the imported bike (measured in the file, front = -Z, at 2.1 m long).
+const SADDLE := Vector3(0, 1.01, 0.35)
+const CRANK := Vector3(0, 0.33, 0.02)
+const GRIP := Vector3(0.22, 1.11, -0.52)
+const CRANK_R := 0.16
+
+
+## For the rider's pose: hips on the saddle, feet on the pedals, hands on the grips.
+func rider_targets(crank: float, _trot: float) -> Dictionary:
+	if _model == null:
+		return {}
+	var b := global_basis.orthonormalized()
+	var fwd := -b.z
+	var c := to_global(CRANK * K)
+	var r := CRANK_R * K
+	var feet: Array = []
+	for i in 2:
+		var a := crank + PI * i
+		feet.append(c + b.x * (0.1 if i == 0 else -0.1) + (fwd * cos(a) + Vector3.UP * sin(a)) * r)
+	return {"seat": to_global(SADDLE * K) + Vector3(0, 0.06, 0),
+		"feet": feet,
+		"hands": [to_global(Vector3(GRIP.x, GRIP.y, GRIP.z) * K), to_global(Vector3(-GRIP.x, GRIP.y, GRIP.z) * K)],
+		"knee": fwd + Vector3.UP * 0.3, "elbow": -fwd * 0.6 + Vector3.DOWN,
+		"lean": (Vector3.UP + fwd * 0.22).normalized()}

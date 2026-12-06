@@ -78,7 +78,8 @@ func _pat(kind: String, beast_name: String, model: AnimalModel) -> void:
 	var line := String(lines[randi() % lines.size()])
 	EventBus.notify.emit(line.replace("%s", beast_name) if beast_name != "" else line)
 	SoundBank.play("pickup", null, -14.0, 0.7)
-	model.play_for("Gallop" if kind == "sheep" else "Eating", 1.0, 0.1)  # sheep do a little hop
+	model.play_for("Hop" if kind in ["sheep", "pig"] else "Eating", 1.0, 0.1)  # a happy little hop
+	model.set_meta("busy_until", Time.get_ticks_msec() + 1300)
 
 
 func _ground(p: Vector3) -> float:
@@ -104,7 +105,7 @@ func _physics_process(delta: float) -> void:
 				b["target"] = PASTURE + Vector3(cos(a), 0, sin(a)) * randf_range(0.0, RADIUS)
 				b["wait"] = randf_range(4.0, 12.0)
 			# Mostly grazing while they stand about.
-			if float(b["speed"]) < 0.05:
+			if float(b["speed"]) < 0.05 and Time.get_ticks_msec() > int(model.get_meta("busy_until", 0)):
 				model.play_for("Eating" if fmod(float(b["wait"]), 6.0) > 2.5 else "Idle", 0.8)
 			continue
 		b["speed"] = move_toward(float(b["speed"]), float(b["walk"]), delta * 1.5)

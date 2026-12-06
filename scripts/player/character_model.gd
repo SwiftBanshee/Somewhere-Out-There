@@ -165,6 +165,14 @@ func play_once(name_: String, speed := 1.0) -> void:
 	_oneshot_until = Time.get_ticks_msec() / 1000.0 + anim.get_animation(name_).length / speed * 0.9
 
 
+## Where a bone is in the world right now (Vector3.INF if there's no such bone).
+func bone_world(bone: String) -> Vector3:
+	var b := skeleton.find_bone(bone) if skeleton else -1
+	if b < 0:
+		return Vector3.INF
+	return skeleton.global_transform * skeleton.get_bone_global_pose(b).origin
+
+
 func busy_with_oneshot() -> bool:
 	return Time.get_ticks_msec() / 1000.0 < _oneshot_until
 
@@ -225,6 +233,7 @@ func update(hv: float, on_floor: bool, sitting: bool, swimming: bool, carrying: 
 	head_turn.pitch = -look_pitch
 	pose_tweaks.jump_lock = _current == "Jump"
 	pose_tweaks.swim = move_toward(pose_tweaks.swim, 1.0 if swimming and not sitting and not riding else 0.0, delta * 3.0)
+	pose_tweaks.ik_w = move_toward(pose_tweaks.ik_w, 0.0 if pose_tweaks.ik.is_empty() else 1.0, delta * 4.0)
 	if busy_with_oneshot():
 		return
 	var model := get_node("Model") as Node3D

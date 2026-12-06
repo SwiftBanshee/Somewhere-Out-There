@@ -12,6 +12,9 @@ const RATE := 22050
 
 var _streams: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
+var _last_played := {}   ## name -> [msec, position]
+var _playing := {}       ## name -> how many are sounding now
+const MAX_SAME := 5
 
 
 func _ready() -> void:
@@ -57,6 +60,18 @@ func _ready() -> void:
 	_streams["achieve"] = _wav(_concat([_tone(523.0, 0.11, 6.0, bell, 0.3), _tone(659.0, 0.11, 6.0, bell, 0.3), _tone(784.0, 0.11, 6.0, bell, 0.3), _tone(1047.0, 0.7, 3.0, bell, 0.34)]))
 	var glass := [[1.0, 1.0], [2.76, 0.3]]
 	_streams["secret"] = _wav(_concat([_tone(1568.0, 0.14, 9.0, glass, 0.16), _tone(2093.0, 0.14, 9.0, glass, 0.14), _tone(1760.0, 0.5, 5.0, glass, 0.15)]))
+	# A safety net on the master bus: nothing (sounds + music + voices together) can clip.
+	var has_limiter := false
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, i) is AudioEffectHardLimiter:
+			has_limiter = true
+	if not has_limiter:
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -1.5
+		AudioServer.add_bus_effect(0, lim)
+	if "--soundcheck" in OS.get_cmdline_user_args():  # (DevTools isn't loaded yet)
+		for k in _streams:
+			print("SOUND %-14s gain %5.1f dB" % [k, float((_streams[k] as AudioStream).get_meta("gain_db", 0.0))])
 
 
 # --- Babble (villager voices) -------------------------------------------------
@@ -246,6 +261,16 @@ func play(sound_name: String, at: Variant = null, volume_db := 0.0, pitch := 1.0
 	if s == null:
 		push_warning("SoundBank: unknown sound '%s'" % sound_name)
 		return
+	# The same sound twice in a blink (or too many at once) just adds up to a loud mess.
+	var now := Time.get_ticks_msec()
+	var last: Array = _last_played.get(sound_name, [-1000, null])
+	if now - int(last[0]) < 45 and (at == null or last[1] == null or (at as Vector3).distance_to(last[1]) < 4.0):
+		return
+	if int(_playing.get(sound_name, 0)) >= MAX_SAME:
+		return
+	_last_played[sound_name] = [now, at]
+	_playing[sound_name] = int(_playing.get(sound_name, 0)) + 1
+	volume_db += float(s.get_meta("gain_db", 0.0))
 	if at is Vector3:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "Effects"
@@ -256,7 +281,7 @@ func play(sound_name: String, at: Variant = null, volume_db := 0.0, pitch := 1.0
 		p.max_distance = 90.0
 		add_child(p)
 		p.global_position = at
-		p.finished.connect(p.queue_free)
+		p.finished.connect(_done.bind(p, sound_name))
 		p.play()
 	else:
 		var p2 := AudioStreamPlayer.new()
@@ -265,8 +290,13 @@ func play(sound_name: String, at: Variant = null, volume_db := 0.0, pitch := 1.0
 		p2.volume_db = volume_db
 		p2.pitch_scale = pitch
 		add_child(p2)
-		p2.finished.connect(p2.queue_free)
+		p2.finished.connect(_done.bind(p2, sound_name))
 		p2.play()
+
+
+func _done(p: Node, sound_name: String) -> void:
+	_playing[sound_name] = maxi(int(_playing.get(sound_name, 1)) - 1, 0)
+	p.queue_free()
 
 
 func get_stream(sound_name: String) -> AudioStream:
@@ -276,6 +306,13 @@ func get_stream(sound_name: String) -> AudioStream:
 # --- Synthesis helpers -----------------------------------------------------
 
 func _wav(samples: PackedFloat32Array, loop := false) -> AudioStreamWAV:
+	var gain_db := _loudness_gain(samples, loop)
+	if loop and gain_db < 0.0:
+		# Loops are played by their own players (ambience, rain, hums): bake the level in.
+		var k := db_to_linear(gain_db)
+		for i in samples.size():
+			samples[i] *= k
+		gain_db = 0.0
 	var bytes := PackedByteArray()
 	bytes.resize(samples.size() * 2)
 	for i in samples.size():
@@ -285,11 +322,37 @@ func _wav(samples: PackedFloat32Array, loop := false) -> AudioStreamWAV:
 	w.mix_rate = RATE
 	w.stereo = false
 	w.data = bytes
+	w.set_meta("gain_db", gain_db)
 	if loop:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
 		w.loop_end = samples.size()
 	return w
+
+
+## Keep everything at a comfortable level: measure how loud a sound is (RMS over
+## its audible part) and turn the loud ones down to a common level, never up.
+## Peaks are kept below -3 dB so nothing clips.
+const TARGET_RMS_DB := -21.0
+const TARGET_LOOP_DB := -25.0
+
+
+func _loudness_gain(samples: PackedFloat32Array, loop: bool) -> float:
+	var sum := 0.0
+	var n := 0
+	var peak := 0.0
+	for v in samples:
+		var a := absf(v)
+		peak = maxf(peak, a)
+		if a > 0.01:
+			sum += v * v
+			n += 1
+	if n == 0 or peak <= 0.0:
+		return 0.0
+	var rms_db := 10.0 * log(sum / n) / log(10.0)
+	var peak_db := 20.0 * log(minf(peak, 1.0)) / log(10.0)
+	var g := minf(0.0, (TARGET_LOOP_DB if loop else TARGET_RMS_DB) - rms_db)
+	return minf(g, -3.0 - peak_db)
 
 
 func _silence(dur: float) -> PackedFloat32Array:

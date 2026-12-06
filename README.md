@@ -505,6 +505,43 @@ We build the game in milestones, **in order**. Each one ends with the game worki
 |---|---|
 | ![Dot Mercer](docs/screenshots/dot.png) | ![Route 0 at the stop, and the depot](docs/screenshots/route0_bus.png) |
 
+**Arrival cutscene (new game):** R.'s letter, then Route 0 rattling up the valley road, pulling in at the stop, you stepping off and the bus turning for home. [Space] skips. Built on a small reusable `Cutscene` player (letterbox bars, captions, its own camera).
+
+| | |
+|---|---|
+| ![R.'s letter](docs/screenshots/intro_letter.png) | ![Route 0. Last stop: Fernhollow.](docs/screenshots/intro_last_stop.png) |
+| ![...and the road goes on](docs/screenshots/intro_arrival.png) | |
+
+**More cutscenes:** funding a town project now shows you what it changed: a slow camera arc round the new stall, the bunting in the square, the reopened post office, the museum, the farm beds or the lit lamps along the cove lanes, with the project's line as a caption. It waits until you've closed the Town Board. And Dot's first run out of Fernhollow gets a send-off: the doors fold shut and Route 0 pulls away up the road before you arrive at the cove. Both can be skipped with [Space].
+
+| | |
+|---|---|
+| ![The square, after](docs/screenshots/reveal_square.png) | ![The cove lanes, lit](docs/screenshots/reveal_lighthouse.png) |
+| ![Route 0's first run](docs/screenshots/route0_first_ride.png) | ![Dot comes home](docs/screenshots/dot_returns.png) |
+| ![Chapter 1 complete: Hollow Farm](docs/screenshots/chapter_arrival.png) | ![Chapter 4 complete: the whole town](docs/screenshots/chapter_signs_of_life.png) |
+| ![Chapter 3 complete: the stones at night](docs/screenshots/chapter_lights.png) | ![Chapter 5 complete: the hill at dawn](docs/screenshots/chapter_return_address.png) |
+
+Finishing a chapter now plays a short scene too (the farm, the square, Lookout Hill, the whole town from above) with "Chapter N complete" and the chapter's closing line, in place of the old pop-up title. The finale keeps its own scene. When Fernhollow reaches *Home*, a look at the depot with its lights on announces Dot's return. All story moments wait in a queue until you're free (not in a menu or a conversation).
+
+**Riding, properly:** on the bike your feet go round on the pedals and your hands hold the grips (the bike is now sized for you); on Clover you sit in the saddle, rock with her stride, hold the reins and lean in at a gallop; in the rowboat your hands hold the oars, which now have grips, the blades dip into the water on each pull and you lean with the stroke. Sheep and Mrs Trotter waddle instead of sliding, and hop when patted.
+
+| | | |
+|---|---|---|
+| ![Bike](docs/screenshots/riding_bike.png) | ![Horse](docs/screenshots/riding_horse.png) | ![Rowing](docs/screenshots/rowing.png) |
+
+**Fair results, squirrels and jumping fish:** if you're in town at 4 PM on a fair day, the judging plays as a short scene at the fair table with your result. Red squirrels now live in four patches of woodland: they hop, flick their tails, take apples from your hand once they trust you, and are the field guide's tenth species. And fish jump in the lake and the bay near you, with a splash and a spreading ring, more often at dawn and dusk.
+
+| | | |
+|---|---|---|
+| ![Fair results](docs/screenshots/fair_results.png) | ![Red squirrel](docs/screenshots/squirrel.png) | ![A fish jumps](docs/screenshots/fish_leap.png) |
+
+**Winter on Whispering Lake, and bait:** in winter the lake freezes over. Walk out onto the ice and you skate: slow to get going, slow to stop, leaning into the glide. With a rod in hand you chip a hole and fish straight through the ice. The ducks leave until spring. (One new secret.) Nell now sells **Bait Worms** at her fish counter: with a tin in your bag, each cast uses one for quicker bites, no old boots, and rare fish nearly twice as often.
+
+| | |
+|---|---|
+| ![Whispering Lake, frozen](docs/screenshots/frozen_lake.png) | ![Skating](docs/screenshots/skating.png) |
+
+**Sound levels:** every sound is measured when the game starts and the loud ones (thuds, knocks, barks, wooden steps, wind, waves) are turned down to a common level; the same sound can't stack up on itself; a limiter on the master channel stops anything clipping.
 **Ride Clover:** the farm horse can be ridden. E to climb on, Shift to gallop, Space to jump, E to get down. She won't go into deep water, grazes wherever you leave her, and wanders home to her meadow overnight. (One new secret.)
 
 | | |
@@ -717,6 +754,17 @@ godot --path . -- --world --hour=21
 | `--collectall` | Find every collectible (to see the museum full) |
 | `--farmdemo` | (With `--projects=all`) buy every upgrade and fill the beds with ripe crops |
 | `--projects=all` | Fund town projects straight away (or a list: `square,farm_repair`) for screenshots |
+| `--intro` | Play the arrival cutscene (it plays by itself on a new game) |
+| `--reveal=<project>` | Play a project's reveal cutscene (pair with `--projects=<project>`) |
+| `--firstride` | Ride Route 0 from Fernhollow with its first-run cutscene (pair with `--flag=bus_runs`) |
+| `--moment=<m>` | Play a story moment: `project:<id>`, `chapter:<quest id>`, `dot` or `fair` |
+| `--ice` | Freeze Whispering Lake whatever the season |
+| `--frame=<species>` | Camera close-up of the first animal of that kind |
+| `--leaps` / `--leapat=x,z` | Fish jump constantly (optionally always at one spot), for screenshots |
+| `--noscenes` | Don't play story-moment cutscenes automatically (chapter endings fall back to the HUD title) |
+| `--side=3.5` (+ `--sidepos=x,z,yaw`) | Camera beside the player, following (riding/pose checks) |
+| `--doorway` | Mabel and Gerald meet in her doorway |
+| `--soundcheck` | Print how much each sound is turned down |
 | `--quit` | Exit when done |
 
 Every milestone is checked with the self-test, simulated villager days and screenshots before it's called done.
@@ -725,19 +773,24 @@ Every milestone is checked with the self-test, simulated villager days and scree
 
 ## Known issues
 
-- Villagers go back to their normal routine when you load (they don't remember exactly where they were standing).
-- Until the optional extra bodies are added, villagers share two body shapes (told apart by colours, hair and hats).
-- The square's spruce-up adds flower tubs that are placed a little loosely.
-- Villagers' steering is simple: in tight doorways they can still bump into each other.
-- Some one-off items can be lost for good (for example, thrown down the well). Food regrows and Mabel restocks.
-- Small gaps between the cave's boulders let daylight peek through.
+- A villager who was at home when you saved re-plans their evening on load, and two villagers chatting reload standing where they were rather than mid-conversation (everyone else, including Otis on his round, carries on where they were).
+- Rabbits, ducks, songbirds, cats, frogs and the owl are still the original code-built shapes (no matching CC0 models yet).
+
+*Fixed recently:* villagers carry on where they were when you load; they no longer shut doors in each other's faces, and meeting head-on in a doorway one says "after you"; Clover is saved (and saving while riding her works); the flower boxes now sit in a neat ring round the fountain; the hidden cave no longer lets daylight
+through its walls; the well spits back anything that matters (keys, rods, quest things, furniture) and only keeps food
+and junk; Clover stops at walls instead of walking her head through them.
+
+| | |
+|---|---|
+| ![Flower boxes round the fountain](docs/screenshots/square_flowers.png) | ![The cave, sealed](docs/screenshots/cave_sealed.png) |
+| ![Gerald waits in the doorway to let Mabel in](docs/screenshots/doorway_pass.png) | |
 
 ---
 
 ## Credits and licence
 
 - Made with [Godot Engine](https://godotengine.org) (MIT licence).
-- Character models: Quaternius, *Ultimate Animated Character Pack* (CC0). See `assets/CREDITS.md`.
+- Character, animal and vehicle models: Quaternius (CC0) - *Ultimate Animated Character Pack*, *Ultimate Animated Animal Pack*, *Farm Animal Pack*, *Public Transport Pack*, *Ships Pack*. See `assets/CREDITS.md`.
 - Everything else (world art, sound, music, code, writing) was made for this project.
 - **Licence:** not chosen yet. Until one is added, all rights are reserved by the project owner.
   (If you want others to be able to reuse the code, MIT is a common choice. Add a `LICENSE` file.)

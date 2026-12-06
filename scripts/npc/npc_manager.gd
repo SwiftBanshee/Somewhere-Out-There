@@ -97,7 +97,10 @@ func start() -> void:
 	EventBus.player_deed.connect(_on_player_deed)
 	for n in npcs:
 		n.setup(self)
-		n.brain.replan(true)
+		var resumed := not n.brain.pending_resume.is_empty() and n.brain.resume(n.brain.pending_resume)
+		n.brain.pending_resume = {}
+		if not resumed:
+			n.brain.replan(true)
 	print("NPCManager: %d villagers, %d places, %d waypoints" % [npcs.size(), pois.size(), astar.get_point_count()])
 
 

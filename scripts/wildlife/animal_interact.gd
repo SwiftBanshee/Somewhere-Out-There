@@ -12,6 +12,7 @@ const PET_LINES := {
 	"cat": ["Purrrrrrrr.", "The cat headbutts your hand, then flops over. It's a trap. You know it's a trap.", "The cat accepts exactly three strokes. Then it leaves."],
 	"dog": ["The dog's whole back end wags.", "Good dog. The best dog. Possibly the best dog ever.", "The dog offers you a paw. You shake it, solemnly."],
 	"bird": ["The bird regards you with one beady eye."],
+	"squirrel": ["The squirrel checks your hands for apples. No apples. It is visibly disappointed.", "The squirrel lets you touch its tail exactly once.", "The squirrel chatters at you. You're fairly sure it's swearing."],
 }
 
 ## Set while the owl is showing off.
