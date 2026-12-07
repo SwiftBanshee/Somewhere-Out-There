@@ -79,6 +79,27 @@ func on_world_ready(world: Node) -> void:
 		TimeManager.day = int(args["day"])
 	if args.has("floatcheck"):
 		_float_check(world)
+	if args.has("wildcheck"):  # tour the map, then report animals that are underground, outside the world, stuck or lost
+		await _wild_check(world, player, terrain)
+		get_tree().quit()
+	if args.has("savesafety"):  # a save survives being damaged: the backup takes over
+		await get_tree().create_timer(1.0).timeout
+		var p := SaveGame.path()
+		var first := SaveGame.save_game()
+		Progress.add_coins(7)
+		var second := SaveGame.save_game()
+		var good := SaveGame.peek()
+		var f := FileAccess.open(p, FileAccess.WRITE)
+		f.store_string("{\"time\": {\"day\": ")  # a save cut off half-way through writing
+		f.close()
+		var rescued := SaveGame.peek()
+		var third := SaveGame.save_game()  # and saving again repairs it
+		var after := SaveGame.peek()
+		var tmp_left := FileAccess.file_exists(p + ".tmp")
+		print("SAVESAFETY: saved %s/%s, damaged file -> backup used: %s (day %s), saved again %s, readable %s, no temp file left %s" % [first, second,
+			not rescued.is_empty(), (rescued.get("time", {}) as Dictionary).get("day", "?"), third, not after.is_empty(), not tmp_left])
+		print("SAVESAFETY: %s" % ("PASS" if first and second and not good.is_empty() and not rescued.is_empty() and third and not after.is_empty() and not tmp_left else "FAIL"))
+		get_tree().quit()
 	if args.has("shadows"):  # --shadows=0|1|2 for this run only (not saved): bench each quality
 		Settings.shadow_quality = int(args["shadows"])
 		Settings.apply()
@@ -343,6 +364,55 @@ func on_world_ready(world: Node) -> void:
 		await get_tree().create_timer(1.0).timeout
 	if args.has("bag"):
 		world.get_node("BagUI").call("open")
+	if args.has("cozy"):  # --cozy=roast|berries|snowman|swing : set one of the little activities up for a screenshot
+		var cz := world.get_node("CozySpots") as CozySpots
+		var what := String(args["cozy"])
+		await get_tree().create_timer(0.5).timeout
+		cz.refresh()  # (after --day, which sets the date without a new morning)
+		match what:
+			"roast":
+				var cf := world.get_node("Locations/Campsite/Campfire") as Node3D
+				player.global_position = cf.global_position + Vector3(1.6, 0.3, 0.6)
+				player.camera_rig.yaw = rad_to_deg(atan2(-(-1.6), -(-0.6)))
+				await get_tree().physics_frame
+				cf.set("lit", true)
+				cf.call("_apply")
+				cf.call("_start_roast")
+			"berries":
+				await get_tree().create_timer(0.3).timeout
+				var bush := cz._bushes[int(args.get("bush", "1"))][0] as Node3D
+				var bc := Camera3D.new()
+				world.add_child(bc)
+				bc.global_position = bush.global_position + Vector3(2.2, 1.6, 2.2)
+				bc.look_at(bush.global_position + Vector3(0, 0.5, 0))
+				bc.make_current()
+			"snowman":
+				for i in CozySpots.SNOW_SPOTS.size():
+					(Progress.cozy.get_or_add("snowmen", {}) as Dictionary)[str(i)] = 4
+				cz.refresh()
+			"swing":
+				player.global_position = Vector3(CozySpots.SWING.x + 0.6, terrain.sample_height(CozySpots.SWING.x + 0.6, CozySpots.SWING.y) + 0.3, CozySpots.SWING.y)
+				player.camera_rig.yaw = 90.0
+				await get_tree().create_timer(0.6).timeout
+				cz._swing(player)
+			"mushrooms":  # (with --day=17, autumn)
+				await get_tree().create_timer(0.3).timeout
+				var mp := cz._patches[int(args.get("bush", "0"))][0] as Node3D
+				var mc := Camera3D.new()
+				world.add_child(mc)
+				mc.global_position = mp.global_position + Vector3(1.0, 0.8, 1.0)
+				mc.look_at(mp.global_position + Vector3(0, 0.05, 0))
+				mc.make_current()
+			"kite":
+				player.global_position = Vector3(-84, terrain.sample_height(-84, 44) + 0.3, 44)
+				await get_tree().physics_frame
+				var kt := _spawn_item(world, "res://scenes/props/kite.tscn", player.global_position + Vector3(0, 1, 0))
+				player.interactor.pick_up(Interactable.find_on(kt) as Carryable)
+				await get_tree().physics_frame
+				kt.call("on_use", player)
+				var wa := TimeManager.day * 1.3
+				player.camera_rig.yaw = rad_to_deg(atan2(-cos(wa), -sin(wa)))
+				player.camera_rig.pitch = 32.0
 	if args.has("shop"):  # --shop=mabel|nell : the shop window (screenshots)
 		Progress.add_coins(60)
 		world.get_node("ShopUI").call("open_vendor", "mabel" if String(args["shop"]) in ["", "true"] else String(args["shop"]))
@@ -391,6 +461,18 @@ func on_world_ready(world: Node) -> void:
 			await get_tree().process_frame
 		await get_tree().process_frame
 		_save_check(world, player)
+	if args.has("clutter"):  # --clutter=N: N loose objects strewn about town and the farm (stress test)
+		var scenes := ["res://scenes/props/apple.tscn", "res://scenes/props/crate.tscn", "res://scenes/props/carrot.tscn", "res://scenes/props/bread.tscn", "res://scenes/props/flat_stone.tscn"]
+		var n := int(args["clutter"])
+		for i in n:
+			var s := String(scenes[i % scenes.size()])
+			if not ResourceLoader.exists(s):
+				continue
+			var at := Vector3(randf_range(-25, 25), 0, randf_range(0, 45)) if i % 2 == 0 else Vector3(randf_range(75, 105), 0, randf_range(20, 50))
+			at.y = terrain.sample_height(at.x, at.z) + 0.6
+			_spawn_item(world, s, at)
+		print("CLUTTER: %d objects added (%d items in the world)" % [n, get_tree().get_nodes_in_group("items").size()])
+		await get_tree().create_timer(3.0).timeout  # let them settle
 	if args.has("bench"):
 		await _bench(world, player)
 	if args.has("npcday"):
@@ -807,6 +889,117 @@ func _story_test(world: Node, player: Player) -> void:
 		for v in [va, vb]:
 			v.brain.set_process(true)
 			v.brain.replan(true)
+	# Things to go and do: a marshmallow at the campfire, berries, a snowman, the rope swing.
+	var fire := world.get_node_or_null("Locations/Campsite/Campfire")
+	var cozy := world.get_node_or_null("CozySpots") as CozySpots
+	if fire and cozy:
+		(world.get_node("Regions") as RegionStreamer).wake_all()
+		fire.set("lit", true)
+		fire.call("_apply")
+		player.global_position = (fire as Node3D).global_position + Vector3(2.0, 0.5, 0)
+		await get_tree().physics_frame
+		var mallow := _spawn_item(world, "res://scenes/props/marshmallow.tscn", player.global_position + Vector3(0, 1, 0))
+		player.interactor.pick_up(Interactable.find_on(mallow) as Carryable)
+		await get_tree().physics_frame
+		fire.call("on_item_used", player, Interactable.find_on(mallow) as Carryable, null)
+		var roasting: bool = float(fire.get("_roast_t")) >= 0.0
+		fire.set("_roast_t", 3.8)  # (golden: pull it out now)
+		fire.call("_on_interacted", player)
+		check.call("marshmallow roasts at the campfire and comes out golden (%s)" % roasting, roasting and float(fire.get("_roast_t")) < 0.0 and DiscoveryManager.has_secret("golden_brown") and bool(fire.get("lit")))
+		var today := TimeManager.day
+		TimeManager.day = 10  # summer
+		cozy.refresh()
+		var berries_before := Progress.bag_count("berries")
+		var bush: Array = cozy._bushes[0]
+		cozy._pick(0, bush[1])
+		cozy.refresh()
+		check.call("berries picked in summer (%d), the bush is bare till tomorrow" % (Progress.bag_count("berries") - berries_before),
+			Progress.bag_count("berries") == berries_before + 1 and not (bush[1] as Node3D).visible)
+		TimeManager.day = 24  # winter
+		cozy.refresh()
+		Progress.add_to_bag("carrot")
+		var spot: Array = cozy._snowmen[0]
+		for k in 4:
+			cozy._build_snowman(spot)
+		check.call("a snowman built in four steps, with a carrot nose", int((Progress.cozy["snowmen"] as Dictionary).get("0", 0)) == 4 and (spot[1] as Node3D).has_meta("carrot") and DiscoveryManager.has_secret("snowman"))
+		var patch: Node3D = cozy._patches[0][0]
+		var winter_hidden := not patch.visible
+		TimeManager.day = 17  # autumn
+		cozy.refresh()
+		var shrooms := Progress.bag_count("mushrooms")
+		var shown := patch.visible
+		cozy._forage(0, patch)
+		cozy.refresh()
+		Progress.add_to_bag("carrot")
+		var picked := Progress.bag_count("mushrooms") == shrooms + 1
+		Progress.add_to_bag("mushrooms")
+		var souped := Progress.cook("mushroom_soup")
+		check.call("chanterelles only in autumn; picked, gone till tomorrow, cooked into soup",
+			winter_hidden and shown and picked and not patch.visible and souped and DiscoveryManager.has_secret("mushroom_hunter"))
+		TimeManager.day = today
+		cozy.refresh()
+		var sw := Vector2(CozySpots.SWING.x + 0.6, CozySpots.SWING.y)
+		player.global_position = Vector3(sw.x, (world.get_node("Terrain") as Terrain).sample_height(sw.x, sw.y) + 0.3, sw.y)
+		player.velocity = Vector3.ZERO
+		for k in 10:
+			await get_tree().physics_frame
+		var take_off := player.global_position
+		cozy._swing(player)
+		await get_tree().create_timer(1.3).timeout
+		var flown := take_off.x - player.global_position.x
+		check.call("the rope swing throws you out over the lake (%.1f m)" % flown, flown > 5.0 and DiscoveryManager.has_secret("rope_swing"))
+		player.velocity = Vector3.ZERO
+		# A kite on top of Lookout Hill.
+		var hill_t := world.get_node("Terrain") as Terrain
+		var hill := Vector2(-84, 44)
+		player.global_position = Vector3(hill.x, hill_t.sample_height(hill.x, hill.y) + 0.4, hill.y)
+		for k in 5:
+			await get_tree().physics_frame
+		var kite := _spawn_item(world, "res://scenes/props/kite.tscn", player.global_position + Vector3(0, 1, 0))
+		player.interactor.pick_up(Interactable.find_on(kite) as Carryable)
+		await get_tree().physics_frame
+		kite.call("on_use", player)
+		await get_tree().create_timer(3.5).timeout
+		kite.set("_aloft", 7.0)
+		await get_tree().create_timer(0.2).timeout
+		var up_by: float = (kite.get("_kite") as Node3D).global_position.y - player.global_position.y if kite.get("_kite") else 0.0
+		var was_up: bool = kite.get("flying")
+		kite.call("on_use", player)
+		check.call("kite flies off Lookout Hill (%.1f m up) and reels back in" % up_by, was_up and up_by > 6.0 and not kite.get("flying") and DiscoveryManager.has_secret("high_flyer"))
+		player.interactor.drop()
+		kite.queue_free()
+		# Scruff fetches whatever you throw, once he's your friend.
+		var dog: Animal = null
+		for a in get_tree().get_nodes_in_group("animals"):
+			if (a as Animal).species == "dog":
+				dog = a
+				break
+		if dog:
+			var was_friend := dog.is_friend
+			dog.is_friend = true
+			dog.state = Animal.State.WANDER
+			var near := dog.global_position + Vector3(2.0, 0, 0)
+			player.global_position = Vector3(near.x, hill_t.sample_height(near.x, near.z) + 0.4, near.z)
+			await get_tree().physics_frame
+			var stick := _spawn_item(world, "res://scenes/props/boot.tscn", dog.global_position + Vector3(-6, 1, 0))
+			stick.set_meta("thrown_at", Time.get_ticks_msec())
+			var t0 := dog.fetches
+			var waited := 0.0
+			while waited < 15.0 and dog.fetches == t0:
+				await get_tree().create_timer(0.25).timeout
+				waited += 0.25
+			check.call("Scruff fetches a thrown boot and brings it back (%.1f s)" % waited, dog.fetches > t0 and DiscoveryManager.has_secret("fetch") and stick.global_position.distance_to(player.global_position) < 3.5)
+			dog.is_friend = was_friend
+			stick.queue_free()
+	# Something that slipped through the ground is put back by your feet, not lost forever.
+	var safety := world.get_node_or_null("ItemSafety") as ItemSafety
+	if safety:
+		var lost := _spawn_item(world, "res://scenes/props/apple.tscn", player.global_position + Vector3(0, -60, 0))
+		var before_rescues := safety.rescued
+		await get_tree().create_timer(2.6).timeout
+		check.call("an apple that fell out of the world is put back near you (%.0f m away)" % lost.global_position.distance_to(player.global_position),
+			safety.rescued > before_rescues and lost.global_position.distance_to(player.global_position) < 4.0)
+		lost.queue_free()
 	# Winter: the lake freezes, you can stand on it, glide, and fish through a hole; bait gets used.
 	var ice := world.get_node_or_null("FrozenLake") as FrozenLake
 	if ice:
@@ -1910,6 +2103,50 @@ func _collect(node: Node, out: Array) -> void:
 
 ## Mabel outside her door, Gerald inside, each about to walk to the other's spot
 ## (the doorway test and the --doorway screenshot). Returns [a, b, inside, outside].
+## --wildcheck: walk the player round the map (animals only think near you), at a few
+## times of day, and list any animal that ends up somewhere it shouldn't be.
+func _wild_check(world: Node, player: Player, terrain: Terrain) -> void:
+	var spots := [Vector3(-50, 0, -10), Vector3(30, 0, -70), Vector3(95, 0, 50), Vector3(-30, 0, -55), Vector3(0, 0, 20), Vector3(-80, 0, 35), Vector3(-15, 0, -95), Vector3(320, 0, 0)]
+	var limit := float(world.get("world_limit"))
+	var east := limit + terrain.east_extent
+	var problems := {}
+	var stuck_t := {}
+	for hour in [7.0, 13.0, 21.0]:
+		TimeManager.skip_to_hour(hour)
+		for s: Vector3 in spots:
+			player.global_position = Vector3(s.x, terrain.sample_height(s.x, s.z) + 0.5, s.z)
+			player.velocity = Vector3.ZERO
+			(world.get_node("Regions") as RegionStreamer).update_now()
+			for k in 240:
+				await get_tree().physics_frame
+				if k % 30 != 0:
+					continue
+				for n in get_tree().get_nodes_in_group("animals"):
+					var a := n as Animal
+					if a.is_hidden() or not a.visible:
+						continue
+					var p := a.global_position
+					var id := String(a.name)
+					if not p.is_finite():
+						problems[id] = "position is not a number"
+					elif p.x > east + 2 or p.x < -limit - 2 or absf(p.z) > limit + 2:
+						problems[id] = "outside the world at %s" % p.snapped(Vector3.ONE)
+					elif a.state != Animal.State.FLY and a.state != Animal.State.PERCH and p.y < terrain.sample_height(p.x, p.z) - 1.0 and p.y < terrain.water_level - 1.0:
+						problems[id] = "underground at %s (ground %.1f)" % [p.snapped(Vector3.ONE * 0.1), terrain.sample_height(p.x, p.z)]
+					elif not a.is_pet and a.state != Animal.State.FLY and a.home != Vector3.ZERO and Vector2(p.x - a.home.x, p.z - a.home.z).length() > 60.0:
+						problems[id] = "%.0f m from home (%s)" % [Vector2(p.x - a.home.x, p.z - a.home.z).length(), Animal.State.keys()[a.state]]
+					if a.state == Animal.State.FLEE:
+						stuck_t[id] = int(stuck_t.get(id, 0)) + 1
+						if int(stuck_t[id]) > 24:
+							problems[id] = "fleeing for over 2 minutes"
+					else:
+						stuck_t[id] = 0
+	var total := get_tree().get_nodes_in_group("animals").size()
+	for id in problems:
+		print("WILD %s: %s" % [id, problems[id]])
+	print("WILDCHECK: %d animals, %d with problems" % [total, problems.size()])
+
+
 ## --floatcheck: after things settle, look under every prop for a gap to whatever's
 ## below it, and list the ones hovering (or sunk deep). Wakes every region first.
 func _float_check(world: Node) -> void:

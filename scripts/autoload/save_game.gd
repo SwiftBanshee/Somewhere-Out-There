@@ -32,7 +32,7 @@ func path() -> String:
 
 
 func has_save() -> bool:
-	return FileAccess.file_exists(path())
+	return FileAccess.file_exists(path()) or FileAccess.file_exists(path() + ".bak")
 
 
 ## Read the save without loading it (for the title screen's "Continue (Day 4)").
@@ -44,14 +44,25 @@ func peek_slot(n: int) -> Dictionary:
 	return _read(slot_path(n))
 
 
+## Read a save. If the file is damaged (a crash or power cut while writing), fall
+## back to the backup of the previous save rather than losing everything.
 func _read(p: String) -> Dictionary:
+	var d := _parse(p)
+	if d.is_empty() and FileAccess.file_exists(p + ".bak"):
+		d = _parse(p + ".bak")
+		if not d.is_empty():
+			push_warning("Save %s was unreadable; using its backup." % p)
+	return d
+
+
+func _parse(p: String) -> Dictionary:
 	if not FileAccess.file_exists(p):
 		return {}
 	var f := FileAccess.open(p, FileAccess.READ)
 	if f == null:
 		return {}
 	var d = JSON.parse_string(f.get_as_text())
-	return d if d is Dictionary else {}
+	return d if d is Dictionary and (d as Dictionary).has("time") else {}
 
 
 ## One line describing a save, e.g. "Autumn, day 17  ·  Fernhollow is Waking  ·  230 coins".
@@ -70,8 +81,9 @@ func describe(d: Dictionary) -> String:
 
 ## Start a slot over: the file is deleted (asked twice on the title screen).
 func erase_slot(n: int) -> void:
-	if FileAccess.file_exists(slot_path(n)):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_path(n)))
+	for suffix in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(slot_path(n) + suffix):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_path(n) + suffix))
 
 
 ## Title screen -> Continue: remember the save so the world applies it.
@@ -89,12 +101,32 @@ func save_game() -> bool:
 	if world == null or not world.has_node("Player"):
 		return false
 	var data := collect(world)
-	var f := FileAccess.open(path(), FileAccess.WRITE)
+	return write_file(path(), JSON.stringify(data, "\t"))
+
+
+## Write safely: into a temporary file first, check it reads back, keep the old
+## save as a backup, then swap the new one in. A crash part-way leaves either the
+## old save or the new one intact, never half of each.
+func write_file(p: String, text: String) -> bool:
+	var tmp := p + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
-		push_warning("Could not write save file: %s" % path())
+		push_warning("Could not write save file: %s (error %d)" % [tmp, FileAccess.get_open_error()])
 		return false
-	f.store_string(JSON.stringify(data, "\t"))
+	f.store_string(text)
 	f.close()
+	if _parse(tmp).is_empty():
+		push_warning("Save check failed; keeping the previous save.")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+		return false
+	var abs_p := ProjectSettings.globalize_path(p)
+	if FileAccess.file_exists(p):
+		DirAccess.remove_absolute(abs_p + ".bak")
+		DirAccess.rename_absolute(abs_p, abs_p + ".bak")
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), abs_p)
+	if err != OK:
+		push_warning("Could not finish saving (error %d)." % err)
+		return false
 	return true
 
 
@@ -134,10 +166,18 @@ func _find_all(node: Node, script_class: String, out: Array) -> void:
 ## Remember which objects came with the world, so a save can tell what's been
 ## eaten, burned or moved. Call once everything has been built.
 func tag_items(world: Node) -> void:
+	_known_ids = {}
 	for b in get_tree().get_nodes_in_group("items"):
 		if (b as Node).is_inside_tree() and not (b as Node).has_meta("save_id"):
 			b.set_meta("save_id", str(world.get_path_to(b)))
 			b.set_meta("orig_parent", (b as Node).get_parent())
+		if (b as Node).has_meta("save_id"):
+			_known_ids[String(b.get_meta("save_id"))] = true
+
+
+## Every object the world started with this session (saved, so a later version of
+## the game can tell "eaten or burned" from "added since this save was made").
+var _known_ids: Dictionary = {}
 
 
 # --- Collect --------------------------------------------------------------------
@@ -216,7 +256,7 @@ func collect(world: Node) -> Dictionary:
 			originals[b.get_meta("save_id")] = st
 		elif Progress.ITEMS.has(c.item_id):
 			spawned.append(st)
-	d["items"] = {"originals": originals, "spawned": spawned}
+	d["items"] = {"originals": originals, "spawned": spawned, "known": _known_ids.keys()}
 	return d
 
 
@@ -323,6 +363,11 @@ func apply(world: Node, d: Dictionary) -> void:
 	# Loose objects: remove what's gone, move what moved, recreate what was made.
 	var items: Dictionary = d.get("items", {})
 	var originals: Dictionary = items.get("originals", {})
+	# Objects this save knew about. Anything else is new since the save was made
+	# (a game update): leave it be. Older saves didn't record this; trust them as before.
+	var known := {}
+	for k in items.get("known", []):
+		known[String(k)] = true
 	var scene := get_tree().current_scene
 	for n in get_tree().get_nodes_in_group("items"):
 		var b := n as RigidBody3D
@@ -330,7 +375,8 @@ func apply(world: Node, d: Dictionary) -> void:
 			continue
 		var sid: String = b.get_meta("save_id")
 		if not originals.has(sid):
-			b.queue_free()
+			if known.is_empty() or known.has(sid):
+				b.queue_free()  # eaten, burned, sold... gone in that save
 			continue
 		var st: Dictionary = originals[sid]
 		if st.get("beacon", false) or st.get("home", false):

@@ -197,6 +197,8 @@ func resume(s: Dictionary) -> bool:
 		if idx < 0 or idx >= m.pois.size():
 			return false
 		poi = m.pois[idx]
+		if act in ["fish", "feed_ducks"] and _lake_frozen_at(poi.global_position):
+			return false  # (saved in autumn, loaded into winter)
 		if poi.reserved_by != null and poi.reserved_by != npc and is_instance_valid(poi.reserved_by):
 			return false
 		if poi.get_seat() and poi.get_seat().occupant != null and poi.get_seat().occupant != npc:
@@ -361,6 +363,8 @@ func _start(act: String, area: String, teleport: bool) -> bool:
 	var needs_poi := ["work", "sit", "wander", "shop", "fish", "garden", "feed_ducks", "stargaze", "festival", "search_dog", "ring_bell"]
 	if needs_poi.has(act) and a["poi"] == null:
 		return false
+	if act in ["fish", "feed_ducks"] and _lake_frozen_at((a["poi"] as POI).global_position):
+		return false  # winter: the lake's iced over and the ducks have gone south
 	var poi: POI = a["poi"]
 	if poi:
 		m.reserve(poi, npc)
@@ -388,6 +392,11 @@ func _start(act: String, area: String, teleport: bool) -> bool:
 			else:
 				npc.start_steps(m.plan(npc, target, building))
 	return true
+
+
+func _lake_frozen_at(p: Vector3) -> bool:
+	var ice := npc.get_tree().get_first_node_in_group("frozen_lake") as FrozenLake
+	return ice != null and ice.near(p)
 
 
 func _chat_spot(partner: NPC) -> Vector3:

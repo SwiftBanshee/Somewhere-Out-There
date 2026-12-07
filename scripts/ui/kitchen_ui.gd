@@ -6,6 +6,8 @@ const BLURBS := {
 	"apple_crumble": "Two apples and a loaf for the crumbly top. Everyone's favourite.",
 	"fish_supper": "Any fish and a carrot. Like the cove used to do it.",
 	"pumpkin_pie": "A pumpkin and an apple. Wins prizes. Possibly wars.",
+	"bramble_pie": "Two handfuls of wild berries and a loaf for the crust. Stains everything purple.",
+	"mushroom_soup": "Chanterelles and a carrot, slow-cooked. Tastes like a walk in the woods.",
 }
 
 

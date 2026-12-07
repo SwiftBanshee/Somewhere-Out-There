@@ -699,7 +699,7 @@ func harvest(i: int) -> Array:
 
 # --- Your stall and daily demand ------------------------------------------------
 
-const STALL_FOOD := ["apple", "baked_apple", "carrot", "bread", "fish", "cooked_fish", "pumpkin", "carrot_soup", "fish_supper", "apple_crumble", "pumpkin_pie"]
+const STALL_FOOD := ["apple", "baked_apple", "carrot", "bread", "fish", "cooked_fish", "pumpkin", "carrot_soup", "fish_supper", "apple_crumble", "pumpkin_pie", "berries", "bramble_pie", "mushrooms", "mushroom_soup"]
 const DEMAND_POOL := ["carrot", "pumpkin", "apple", "fish", "bread", "carrot_soup", "apple_crumble", "fish_supper", "pumpkin_pie"]
 
 

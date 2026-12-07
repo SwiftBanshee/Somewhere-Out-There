@@ -79,6 +79,9 @@ var _babble_t := 0.0
 
 ## While their words type out, the villager babbles in their own voice.
 func _process(delta: float) -> void:
+	if is_open() and (_npc == null or not is_instance_valid(_npc) or not _npc.active):
+		close()  # they've gone (a visitor leaving, someone moving away): don't talk to thin air
+		return
 	if not is_open() or _npc == null or _text.visible_ratio >= 1.0:
 		return
 	_babble_t -= delta

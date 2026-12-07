@@ -284,7 +284,25 @@ func _update_place_target(b: RigidBody3D) -> void:
 		return  # walls and steep slopes: no
 	var bottom := _lowest_point_offset(b, _target_basis())
 	_place_pos = (hit["position"] as Vector3) + Vector3(0, -bottom + 0.015, 0)
-	_place_ok = true
+	# Only if it actually fits there: putting it half inside a wall or another thing
+	# makes the physics shove it out hard, and it goes flying.
+	_place_ok = not _overlaps(b, Transform3D(_target_basis(), _place_pos + Vector3(0, 0.02, 0)))
+
+
+## Would the body's shapes overlap anything solid at this transform?
+func _overlaps(b: RigidBody3D, at: Transform3D) -> bool:
+	var space := b.get_world_3d().direct_space_state
+	for c in b.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape and not (c as CollisionShape3D).disabled:
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = (c as CollisionShape3D).shape
+			q.transform = at * (c as CollisionShape3D).transform
+			q.collision_mask = b.collision_mask
+			q.exclude = [b.get_rid(), player.get_rid()]
+			q.margin = 0.0  # (lifted 2 cm above the surface, so just resting on it doesn't count)
+			if not space.intersect_shape(q, 1).is_empty():
+				return true
+	return false
 
 
 ## How far below its origin the body's collision shapes reach, when rotated by `basis`.
@@ -330,6 +348,9 @@ func throw_carried(charge: float) -> void:
 	var aim := (player.camera_rig.get_aim_direction() + Vector3(0, 0.15, 0)).normalized()
 	var speed := lerpf(min_throw_speed, max_throw_speed, charge) * clampf(sqrt(6.0 / b.mass), 0.45, 1.4)
 	b.linear_velocity = aim * speed + player.velocity * 0.4
+	# A hard-thrown apple moves further than a wall is thick in one physics step:
+	# sweep it, so it hits walls (and the ground) instead of passing through.
+	b.continuous_cd = true
 	b.set_meta("thrown_at", Time.get_ticks_msec())  # villagers know who to blame
 	b.angular_velocity = Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4))
 	SoundBank.play("whoosh", b.global_position, -4.0, lerpf(0.8, 1.3, charge))

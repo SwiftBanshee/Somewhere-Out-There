@@ -36,6 +36,10 @@ func _ready() -> void:
 	route.name = "RouteZero"
 	add_child(route)
 	route.build(self)
+	var cozy := CozySpots.new()
+	cozy.name = "CozySpots"
+	add_child(cozy)
+	cozy.build(self)  # (before nature, so nothing grows through the bushes and the swing tree)
 	nature.build()
 	var forest := ForestAtmosphere.new()
 	forest.name = "ForestAtmosphere"
@@ -68,6 +72,10 @@ func _ready() -> void:
 	finale.name = "Finale"
 	add_child(finale)
 	add_child(FarmAnimals.new())  # (empty if the animal model files aren't there)
+	var safety := ItemSafety.new()
+	safety.name = "ItemSafety"
+	add_child(safety)
+	safety.start(self)
 	var ice := FrozenLake.new()
 	ice.name = "FrozenLake"
 	add_child(ice)
@@ -89,6 +97,7 @@ func _ready() -> void:
 	if not save.is_empty():
 		SaveGame.apply(self, save)
 	revival.apply_all()
+	cozy.refresh()  # (today's picked bushes and snowmen, from the save)
 	($Regions as RegionStreamer).start(self)
 	($WeatherView as WeatherView).start(self)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

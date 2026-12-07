@@ -27,6 +27,9 @@ func _apply() -> void:
 
 
 func _on_interacted(_by: Node) -> void:
+	if _roast_t >= 0.0:
+		_finish_roast()  # (E while roasting pulls the marshmallow out)
+		return
 	lit = not lit
 	_apply()
 	EventBus.notify.emit("The fire crackles to life." if lit else "You smother the fire. Smoke curls into the air.")
@@ -63,6 +66,9 @@ func on_item_used(_by: Node, item: Carryable, _receiver: ItemReceiver) -> void:
 	elif item.item_id == "firewood":
 		_feed()
 		item.consume()
+	elif item.item_id == "marshmallow" and _roast_t < 0.0:
+		item.consume()
+		_start_roast()
 
 
 func _cooked(message: String) -> void:
@@ -82,7 +88,116 @@ func _feed() -> void:
 	DiscoveryManager.find_secret("bonfire")
 
 
+# --- Toasting marshmallows ------------------------------------------------------------
+# Hold one in the flames (E with it in your hands), then E again to pull it out.
+# White -> golden -> brown -> on fire. Golden is 3.2-4.4 seconds in.
+
+const GOLDEN := Vector2(3.2, 4.4)
+const ALIGHT := 7.0
+
+var _roast_t := -1.0          ## seconds it's been in the fire (-1 = not roasting)
+var _roast: Node3D            ## the stick and marshmallow you're holding in
+var _roast_mat: StandardMaterial3D
+var _cue := 0
+
+
+func _start_roast() -> void:
+	_roast_t = 0.0
+	_cue = 0
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var toward := (player.global_position - global_position) if player else Vector3.BACK
+	toward.y = 0.0
+	toward = toward.normalized() if toward.length() > 0.01 else Vector3.BACK
+	_roast = Node3D.new()
+	add_child(_roast)
+	_roast.global_position = global_position + toward * 0.45 + Vector3(0, 0.55, 0)
+	_roast.look_at(_roast.global_position + toward, Vector3.UP)  # stick points back at you
+	var stick := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.008
+	sm.bottom_radius = 0.01
+	sm.height = 0.7
+	sm.radial_segments = 5
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.32, 0.22, 0.14)
+	sm.material = wood
+	stick.mesh = sm
+	stick.rotation.x = PI * 0.5
+	stick.position.z = -0.25
+	_roast.add_child(stick)
+	var m := MeshInstance3D.new()
+	var mm := CylinderMesh.new()
+	mm.top_radius = 0.03
+	mm.bottom_radius = 0.03
+	mm.height = 0.055
+	mm.radial_segments = 8
+	_roast_mat = StandardMaterial3D.new()
+	_roast_mat.albedo_color = Color(0.98, 0.96, 0.92)
+	mm.material = _roast_mat
+	m.mesh = mm
+	m.rotation.x = PI * 0.5
+	m.position.z = 0.12
+	_roast.add_child(m)
+	interact.action_text = "Pull out the marshmallow"
+	SoundBank.play("static", global_position, -16.0, 2.0)
+	EventBus.notify.emit("You hold the marshmallow over the flames. Turn it slowly... [E] to pull it out.")
+
+
+func _update_roast(delta: float) -> void:
+	if _roast_t < 0.0:
+		return
+	_roast_t += delta
+	var c: Color
+	if _roast_t < GOLDEN.x:
+		c = Color(0.98, 0.96, 0.92).lerp(Color(0.95, 0.82, 0.55), _roast_t / GOLDEN.x)
+	elif _roast_t < GOLDEN.y:
+		c = Color(0.92, 0.7, 0.35)
+	elif _roast_t < ALIGHT:
+		c = Color(0.92, 0.7, 0.35).lerp(Color(0.3, 0.17, 0.08), (_roast_t - GOLDEN.y) / (ALIGHT - GOLDEN.y))
+	else:
+		c = Color(0.08, 0.06, 0.05)
+	_roast_mat.albedo_color = c
+	if _cue == 0 and _roast_t >= GOLDEN.x:
+		_cue = 1
+		SoundBank.play("plip", global_position, -12.0, 1.5)  # a soft sizzle: it's golden now
+	if _cue == 1 and _roast_t >= ALIGHT:
+		_cue = 2
+		_roast_mat.emission_enabled = true
+		_roast_mat.emission = Color(1.0, 0.45, 0.1)
+		_roast_mat.emission_energy_multiplier = 2.5
+		SoundBank.play("whoosh", global_position, -10.0, 1.6)
+		EventBus.notify.emit("It's on fire! Quick - [E]!")
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if _roast_t > ALIGHT + 3.0 or not lit or (player and player.global_position.distance_to(global_position) > 5.0):
+		_finish_roast()  # wandered off, the fire went out, or left it far too long
+
+
+func _finish_roast() -> void:
+	var t := _roast_t
+	_roast_t = -1.0
+	if _roast:
+		_roast.queue_free()
+		_roast = null
+	interact.action_text = "Put out" if lit else "Light"
+	var line := ""
+	if t < 1.5:
+		line = "Still cold in the middle. You eat it anyway. It tastes of patience you didn't have."
+	elif t < GOLDEN.x:
+		line = "Warm and squidgy, barely coloured. Nice. Could have gone longer."
+	elif t < GOLDEN.y:
+		line = "Golden brown all over, gooey in the middle. Perfect. You close your eyes for a second."
+		DiscoveryManager.find_secret("golden_brown")
+	elif t < ALIGHT:
+		line = "Dark and caramelly, crisp outside. Some people swear this is the best way."
+	else:
+		line = "A small charcoal briquette on a stick. You blow it out and eat it. Crunchy."
+	Progress.add_xp("cooking", 1)
+	SoundBank.play("munch", global_position, -8.0)
+	EventBus.notify.emit(line)
+
+
 func _process(delta: float) -> void:
+	_update_roast(delta)
 	_t += delta
 	_ouch_cooldown -= delta
 	_boost = maxf(_boost - delta * 1.5, 0.0)

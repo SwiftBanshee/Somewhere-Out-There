@@ -27,6 +27,16 @@ const ITEMS := {
 	"bucket_water": {"scene": "res://scenes/props/bucket.tscn", "name": "Bucket of Water", "show": "Water", "sell": 0},
 	"flat_stone": {"scene": "res://scenes/props/flat_stone.tscn", "sell": 0},
 	"bedroll": {"scene": "res://scenes/props/bedroll.tscn", "sell": 4, "buy": 15, "vendor": "nell"},
+	# Picked from the bramble bushes along the paths in summer and autumn.
+	"berries": {"scene": "res://scenes/props/berries.tscn", "name": "Wild Berries", "sell": 3},
+	"bramble_pie": {"scene": "res://scenes/props/dish.tscn", "name": "Bramble Pie", "tint": Color(0.45, 0.18, 0.4), "sell": 19, "cooked": true},
+	# Found under the trees in autumn.
+	"mushrooms": {"scene": "res://scenes/props/mushrooms.tscn", "name": "Chanterelles", "sell": 4},
+	"mushroom_soup": {"scene": "res://scenes/props/dish.tscn", "name": "Mushroom Soup", "tint": Color(0.72, 0.56, 0.36), "sell": 16, "cooked": true},
+	# For windy days on Lookout Hill: hold it and press F to let it fly.
+	"kite": {"scene": "res://scenes/props/kite.tscn", "name": "Kite", "sell": 4, "buy": 12},
+	# Roast it over a campfire: carry it to the fire, E to hold it in, E again to pull it out.
+	"marshmallow": {"scene": "res://scenes/props/marshmallow.tscn", "name": "Marshmallow on a Stick", "sell": 0, "buy": 1},
 	# A tin of worms: in your bag while you cast, it's used up for quicker bites, no boots, rarer fish.
 	"bait": {"scene": "res://scenes/props/seed_packet.tscn", "name": "Bait Worms", "tint": Color(0.45, 0.3, 0.22), "sell": 0, "buy": 2, "vendor": "nell"},
 	# Farming (Milestone 15): seeds from Mabel, crops from your farm beds.
@@ -48,6 +58,8 @@ const RECIPES := {
 	"apple_crumble": {"apple": 2, "bread": 1},
 	"fish_supper": {"fish": 1, "carrot": 1},
 	"pumpkin_pie": {"pumpkin": 1, "apple": 1},
+	"bramble_pie": {"berries": 2, "bread": 1},
+	"mushroom_soup": {"mushrooms": 2, "carrot": 1},
 }
 
 ## Every fish you can catch. water: lake or sea. value: what it sells for.
@@ -131,6 +143,7 @@ var fish_log: Dictionary = {}   ## species -> {count, best (kg)}
 var best_skips := 0
 var bike: Dictionary = {}       ## {owned, pos: [x,y,z], rot}
 var horse: Dictionary = {}      ## Clover: {pos: [x,y,z], rot, ridden}
+var cozy: Dictionary = {}       ## CozySpots: {picked: {bush: day}, snowmen: {spot: stage}}
 ## Which body the player has: "male"/"female" (Casual A / B, imported models) or "classic".
 var body := "male"
 const BODY_NAMES := {"male": "Casual (A)", "female": "Casual (B)", "classic": "Classic (code-built)"}
@@ -163,6 +176,7 @@ func reset() -> void:
 	best_skips = 0
 	bike = {}
 	horse = {}
+	cozy = {}
 	coins = 20
 	bag.clear()
 	xp.clear()
@@ -279,8 +293,13 @@ func put_in_bag(c: Carryable) -> bool:
 	return true
 
 
-func add_to_bag(item_id: String, item_name := "") -> void:
-	bag.append({"id": item_id, "name": item_name if item_name != "" else item_display_name(item_id)})
+## `bought`: it came from a shop (your stall then sells it on at cost, not at a mark-up:
+## otherwise buying apples from Mabel and stocking the stall would print money).
+func add_to_bag(item_id: String, item_name := "", bought := false) -> void:
+	var e := {"id": item_id, "name": item_name if item_name != "" else item_display_name(item_id)}
+	if bought:
+		e["bought"] = true
+	bag.append(e)
 	changed.emit()
 
 
@@ -529,7 +548,7 @@ func to_dict() -> Dictionary:
 	return {"coins": coins, "bag": bag.duplicate(true), "xp": xp.duplicate(), "homes": homes.duplicate(),
 		"furniture": furniture.duplicate(), "placed": pl, "hat": hat, "hats": hats.duplicate(),
 		"jacket": jacket, "jackets": jackets.duplicate(),
-		"fish_log": fish_log.duplicate(true), "best_skips": best_skips, "bike": bike.duplicate(true), "horse": horse.duplicate(true), "body": body}
+		"fish_log": fish_log.duplicate(true), "best_skips": best_skips, "bike": bike.duplicate(true), "horse": horse.duplicate(true), "cozy": cozy.duplicate(true), "body": body}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -544,8 +563,9 @@ func from_dict(d: Dictionary) -> void:
 		furniture[k] = int(d["furniture"][k])
 	placed = []
 	for p in (d.get("placed", []) as Array):
-		var a: Array = p["pos"]
-		placed.append({"id": p["id"], "home": p["home"], "pos": Vector3(a[0], a[1], a[2]), "rot": float(p["rot"])})
+		if not (p is Dictionary) or not FURNITURE.has(String(p.get("id", ""))):
+			continue  # (a damaged or retired entry: skip it rather than crash)
+		placed.append({"id": String(p["id"]), "home": String(p.get("home", "")), "pos": SaveGame.to_v(p.get("pos")), "rot": float(p.get("rot", 0.0))})
 	hat = String(d.get("hat", "beanie"))
 	hats = (d.get("hats", ["beanie", "none"]) as Array).duplicate()
 	jacket = String(d.get("jacket", "yellow"))
@@ -554,5 +574,6 @@ func from_dict(d: Dictionary) -> void:
 	best_skips = int(d.get("best_skips", 0))
 	bike = (d.get("bike", {}) as Dictionary).duplicate(true)
 	horse = (d.get("horse", {}) as Dictionary).duplicate(true)
+	cozy = (d.get("cozy", {}) as Dictionary).duplicate(true)
 	body = String(d.get("body", "male"))
 	changed.emit()

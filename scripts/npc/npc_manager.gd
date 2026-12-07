@@ -247,6 +247,9 @@ func plan(npc: NPC, to_pos: Vector3, to_building: Building) -> Array:
 
 # --- Places ----------------------------------------------------------------
 
+const MAX_TRIP := 140.0  ## metres: about two game hours on foot
+
+
 func find_poi(kinds: Array, area: String, npc: NPC) -> POI:
 	var candidates: Array[POI] = []
 	var weights: Array[float] = []
@@ -265,6 +268,17 @@ func find_poi(kinds: Array, area: String, npc: NPC) -> POI:
 		weights.append(closeness * closeness * _company_factor(p, npc))
 	if candidates.is_empty():
 		return null
+	# A hard limit too: if anywhere within a sensible walk is free, forget the far side
+	# of the map (Juniper used to spend half the night walking to the cove to stargaze).
+	var near_c: Array[POI] = []
+	var near_w: Array[float] = []
+	for i in candidates.size():
+		if candidates[i].global_position.distance_to(npc.global_position) <= MAX_TRIP:
+			near_c.append(candidates[i])
+			near_w.append(weights[i])
+	if not near_c.is_empty():
+		candidates = near_c
+		weights = near_w
 	var total := 0.0
 	for w in weights:
 		total += w

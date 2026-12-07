@@ -123,6 +123,15 @@ func on_ice(p: Vector3) -> bool:
 		and absf(p.y - (_terrain.water_level + ICE_TOP)) < 0.6
 
 
+## Is this spot on (or at the shore of) the frozen lake? For villagers deciding
+## whether fishing or feeding the ducks there makes any sense today.
+func near(p: Vector3, margin := 8.0) -> bool:
+	# (Asks the season itself, not `frozen`: villagers plan the moment a save sets the
+	# date, before the ice has had its once-a-second look at the calendar.)
+	var iced := frozen if hold else (frozen or _should_freeze())
+	return iced and Vector2(p.x - _lake.x, p.z - _lake.y).length() < _lake.z + margin
+
+
 func covers(p: Vector3) -> bool:
 	return frozen and Vector2(p.x - _lake.x, p.z - _lake.y).length() < _lake.z + 1.5
 

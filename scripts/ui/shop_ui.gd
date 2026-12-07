@@ -85,7 +85,7 @@ func _refresh() -> void:
 
 func _buy_item(item_id: String, price: int) -> void:
 	if not Progress.bag_full() and Progress.spend(price):
-		Progress.add_to_bag(item_id)
+		Progress.add_to_bag(item_id, "", true)
 		_be_nice()
 
 

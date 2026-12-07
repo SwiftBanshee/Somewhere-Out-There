@@ -44,6 +44,7 @@ var _splash_cooldown := 0.0
 var skating := false
 var _ice: FrozenLake
 var _skate_time := 0.0
+var _fling := 0.0  ## seconds left of being thrown (no air braking)
 
 
 func _ready() -> void:
@@ -189,7 +190,11 @@ func _process_movement(delta: float) -> void:
 			DiscoveryManager.find_secret("on_thin_ice")
 	else:
 		_skate_time = 0.0
-	horiz = horiz.lerp(target, 1.0 - exp(-accel * delta))
+	_fling = maxf(_fling - delta, 0.0)
+	if _fling > 0.0 and input.length() < 0.05:
+		pass  # flying: keep the momentum
+	else:
+		horiz = horiz.lerp(target, 1.0 - exp(-accel * delta))
 	if bike and bike.has_method("clear_ahead"):
 		horiz = bike.clear_ahead(horiz)  # long mounts (a horse) keep their nose out of walls
 	velocity.x = horiz.x
@@ -265,6 +270,9 @@ func launch(v: Vector3) -> void:
 	velocity.x += v.x
 	velocity.z += v.z
 	_coyote = 0.0
+	# A real throw (a rope swing, a hot campfire): for a moment the air doesn't brake you,
+	# so you actually go somewhere. Steering still works.
+	_fling = 0.9 if Vector2(v.x, v.z).length() > 3.0 else 0.0
 	visual.on_jump()
 
 

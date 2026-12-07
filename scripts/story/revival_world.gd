@@ -395,6 +395,8 @@ func _use_stall() -> void:
 		if Story.STALL_FOOD.has(String(it["id"])):
 			var e := Progress.remove_from_bag(i)
 			e["price"] = Story.stall_price(String(e["id"]), String(e.get("name", "")))  # today's price, today's demand
+			if e.get("bought", false):
+				e["price"] = maxi(1, Progress.sell_price(String(e["id"]), String(e.get("name", ""))))  # shop goods sell on at cost
 			stock.append(e)
 			moved += 1
 		i -= 1

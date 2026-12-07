@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m_stick"]
+
+[sub_resource type="StandardMaterial3D" id="m_mallow"]
+albedo_color = Color(0.98, 0.96, 0.92, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.06, 0.06, 0.5)
+
+[sub_resource type="CylinderMesh" id="stick"]
+material = ExtResource("m_stick")
+top_radius = 0.008
+bottom_radius = 0.01
+height = 0.5
+radial_segments = 5
+
+[sub_resource type="CylinderMesh" id="mallow"]
+material = SubResource("m_mallow")
+top_radius = 0.028
+bottom_radius = 0.028
+height = 0.05
+radial_segments = 8
+
+[node name="Marshmallow" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.1
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Stick" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0)
+mesh = SubResource("stick")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.22)
+mesh = SubResource("mallow")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Marshmallow on a Stick"
+hold_distance = 0.8
+impact_sound = "plip"
+item_id = "marshmallow"

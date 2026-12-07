@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/kite.gd" id="c_kite"]
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+[ext_resource type="StandardMaterial3D" path="res://assets/materials/wood_dark.tres" id="m_stick"]
+
+[sub_resource type="StandardMaterial3D" id="m_red"]
+albedo_color = Color(0.9, 0.25, 0.2, 1)
+roughness = 0.9
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="m_yellow"]
+albedo_color = Color(0.98, 0.8, 0.25, 1)
+roughness = 0.9
+cull_mode = 2
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.6, 0.8, 0.08)
+
+[sub_resource type="PrismMesh" id="half"]
+material = SubResource("m_red")
+size = Vector3(0.6, 0.35, 0.01)
+
+[sub_resource type="PrismMesh" id="half2"]
+material = SubResource("m_yellow")
+size = Vector3(0.6, 0.45, 0.01)
+
+[sub_resource type="CylinderMesh" id="spar"]
+material = ExtResource("m_stick")
+top_radius = 0.008
+bottom_radius = 0.008
+height = 0.8
+radial_segments = 4
+
+[node name="Kite" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.3
+script = ExtResource("c_kite")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Mesh" type="Node3D" parent="."]
+
+[node name="Top" type="MeshInstance3D" parent="Mesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
+mesh = SubResource("half")
+
+[node name="Bottom" type="MeshInstance3D" parent="Mesh"]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, -0.175, 0)
+mesh = SubResource("half2")
+
+[node name="Spar" type="MeshInstance3D" parent="Mesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.012)
+mesh = SubResource("spar")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Kite"
+hold_distance = 0.9
+impact_sound = "plip"
+item_id = "kite"

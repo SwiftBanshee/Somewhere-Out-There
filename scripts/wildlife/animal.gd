@@ -41,6 +41,8 @@ var pet_following := false
 var home := Vector3.ZERO
 var flock: Array = []                ## Birds of a feather flee together.
 var stolen_count := 0
+var fetches := 0                 ## how many times a dog has brought something back
+var _fetching := false           ## chasing / carrying something you threw (dogs)
 
 var _target := Vector3.ZERO
 var _wait := 0.0
@@ -192,6 +194,10 @@ func _physics_process(delta: float) -> void:
 	if thinking:
 		_think = 0.5 + randf() * 0.5
 
+	# A dog that likes you chases anything you throw.
+	if thinking and species == "dog" and (is_friend or is_pet) and state in [State.WANDER, State.FOLLOW, State.STAY]:
+		_look_for_throw()
+
 	# Scared of the player?
 	if state in [State.WANDER, State.SEEK, State.EAT, State.STAY] and dist < _threat_range():
 		_start_flee(-to_p.normalized() if dist > 0.01 else Vector3.FORWARD)
@@ -276,14 +282,15 @@ func _process_seek(delta: float) -> void:
 			_ignore[_food.get_instance_id()] = Time.get_ticks_msec() + 30000
 			_food.get_body().remove_meta("claimed_by")
 		_food = null
-		state = State.WANDER
+		state = State.FOLLOW if (_fetching and is_pet) else State.WANDER
+		_fetching = false
 		_pick_target()
 		return
 	var fp := _food.get_body().global_position
 	_target = fp
 	if species == "duck":
 		_target = _clamp_to_lake(fp)
-	_speed = float(spec["speed"]) * (2.2 if species == "bird" else 1.6)
+	_speed = float(spec["run"]) * 0.85 if _fetching else float(spec["speed"]) * (2.2 if species == "bird" else 1.6)
 	var flat := Vector2(fp.x - global_position.x, fp.z - global_position.z)
 	if flat.length() < float(spec["radius"]) + 0.45:
 		if likes(_food.item_id):
@@ -340,7 +347,30 @@ func _process_carry(delta: float, dist: float) -> void:
 	if _carried == null or not is_instance_valid(_carried) or _carried.get_parent() != _mouth:
 		# The player snatched it back.
 		_carried = null
+		if _fetching:
+			_fetching = false
+			state = State.FOLLOW if is_pet else State.WANDER
+			return
 		_start_flee(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized())
+		return
+	if _fetching:
+		# Fetch: bring it back and drop it at your feet.
+		_target = _player.global_position
+		_speed = float(spec["run"]) * 0.7
+		if dist < 1.9:
+			var item := Interactable.find_on(_carried) as Carryable
+			var what := item.display_name.to_lower() if item else "it"
+			var front := _player.global_position + (global_position - _player.global_position).normalized() * 0.9
+			_drop_carried(Vector3(front.x, _player.global_position.y + 0.4, front.z))
+			_fetching = false
+			fetches += 1
+			SoundBank.play(_voice(), global_position, -6.0, 1.1)
+			EventBus.notify.emit(["%s drops the %s at your feet and looks up, tail going like a propeller. Again?",
+				"%s brings back the %s, only slightly soggy. Again! Again!",
+				"%s trots back with the %s, very pleased with everyone."][fetches % 3] % [the_name().capitalize(), what])
+			add_trust(0.05)
+			DiscoveryManager.find_secret("fetch")
+			state = State.FOLLOW if is_pet else State.WANDER
 		return
 	if dist < 4.5:
 		var item := Interactable.find_on(_carried) as Carryable
@@ -503,6 +533,29 @@ func _on_impact(pos: Vector3, strength: float, source: Node) -> void:
 		SoundBank.play("quack", global_position, -6.0, randf_range(1.0, 1.2))
 
 
+## Something you threw in the last few seconds, small enough to carry, not too far:
+## off we go. (Food it likes is eaten instead, as before.)
+func _look_for_throw() -> void:
+	var now := Time.get_ticks_msec()
+	for body in get_tree().get_nodes_in_group("items"):
+		var b := body as RigidBody3D
+		if b == null or b.freeze or b.mass > 2.0 or not b.has_meta("thrown_at"):
+			continue
+		if now - int(b.get_meta("thrown_at")) > 5000 or b.global_position.distance_to(global_position) > 28.0:
+			continue
+		var c := Interactable.find_on(b) as Carryable
+		if c == null or c.is_carried() or likes(c.item_id):
+			continue
+		b.remove_meta("thrown_at")  # (once per throw)
+		_food = c
+		_fetching = true
+		state = State.SEEK
+		_timer = 20.0
+		_wait = 0.0
+		SoundBank.play(_voice(), global_position, -8.0, 1.2)
+		return
+
+
 func _look_for_food() -> void:
 	var diet: Array = spec["diet"]
 	if diet.is_empty():
@@ -511,10 +564,13 @@ func _look_for_food() -> void:
 	var best: Carryable = null
 	var best_d := sense
 	var now := Time.get_ticks_msec()
+	var here := global_position
 	for body in get_tree().get_nodes_in_group("items"):
 		var b := body as RigidBody3D
 		if b == null or b.freeze and species != "rabbit":
 			continue
+		if b.global_position.distance_squared_to(here) >= best_d * best_d:
+			continue  # (cheap test first: most of the world's objects are nowhere near)
 		var c := Interactable.find_on(b) as Carryable
 		if c == null or not diet.has(c.item_id) or c.is_carried():
 			continue
@@ -547,9 +603,11 @@ func _try_steal() -> bool:
 		var b := body as RigidBody3D
 		if b == null or b.freeze or b.mass > 2.5:
 			continue
+		if b.global_position.distance_squared_to(global_position) > 256.0:
+			continue  # (cheap test first)
 		var c := Interactable.find_on(b) as Carryable
-		if c == null or c.is_carried() or c.item_id in ["fragment", "key_corner_house", "fishing_rod", "bucket", "bucket_water"]:
-			continue
+		if c == null or c.is_carried() or c.item_id in ["fragment", "key_corner_house", "fishing_rod", "bucket", "bucket_water", "logbook", "parcel"]:
+			continue  # (never anything the story or a job needs)
 		if Vector2(b.global_position.x - den.x, b.global_position.z - den.z).length() < 3.5:
 			continue  # already stashed
 		if b.global_position.distance_to(global_position) > 16.0 or b.global_position.distance_to(_player.global_position) < 7.0:
@@ -575,6 +633,8 @@ func _grab(item: Carryable) -> void:
 	_food = null
 	state = State.CARRY
 	SoundBank.play("pickup", global_position, -12.0, 0.8)
+	if _fetching:
+		return  # (no "it's stealing!" message: it's playing)
 	if _player.global_position.distance_to(global_position) < 25.0:
 		EventBus.notify.emit("A fox trots off with the %s in its mouth!" % item.display_name.to_lower())
 

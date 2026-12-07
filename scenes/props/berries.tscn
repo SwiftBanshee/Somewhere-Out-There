@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interaction/carryable.gd" id="c_carry"]
+
+[sub_resource type="StandardMaterial3D" id="m_punnet"]
+albedo_color = Color(0.72, 0.58, 0.4, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="m_berry"]
+albedo_color = Color(0.36, 0.14, 0.42, 1)
+roughness = 0.45
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(0.16, 0.09, 0.16)
+
+[sub_resource type="BoxMesh" id="punnet"]
+material = SubResource("m_punnet")
+size = Vector3(0.16, 0.06, 0.16)
+
+[sub_resource type="SphereMesh" id="berry"]
+material = SubResource("m_berry")
+radius = 0.028
+height = 0.056
+radial_segments = 6
+rings = 3
+
+[node name="Berries" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 0.2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("s1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.015, 0)
+mesh = SubResource("punnet")
+
+[node name="B1" type="MeshInstance3D" parent="."]
+position = Vector3(-0.035, 0.03, -0.03)
+mesh = SubResource("berry")
+
+[node name="B2" type="MeshInstance3D" parent="."]
+position = Vector3(0.035, 0.03, -0.025)
+mesh = SubResource("berry")
+
+[node name="B3" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.035, 0.03)
+mesh = SubResource("berry")
+
+[node name="B4" type="MeshInstance3D" parent="."]
+position = Vector3(-0.04, 0.028, 0.035)
+mesh = SubResource("berry")
+
+[node name="B5" type="MeshInstance3D" parent="."]
+position = Vector3(0.04, 0.03, 0.04)
+mesh = SubResource("berry")
+
+[node name="Carryable" type="Node" parent="."]
+script = ExtResource("c_carry")
+display_name = "Wild Berries"
+hold_distance = 0.8
+impact_sound = "plip"
+item_id = "berries"

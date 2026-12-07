@@ -212,6 +212,10 @@ godot --path . -- --world --hour=21
 | `--moment=<m>` | Play a story moment: `project:<id>`, `chapter:<quest id>`, `dot` or `fair` |
 | `--ice` | Freeze Whispering Lake whatever the season |
 | `--shadows=0\|1\|2` | Shadow quality for this run only (benchmarking) |
+| `--cozy=roast\|berries\|snowman\|swing\|mushrooms\|kite` | Set up one of the little activities for a screenshot (`--bush=N` picks the bramble or mushroom patch; mushrooms need `--day=17`) |
+| `--clutter=N` | Strew N loose objects round town and the farm (pair with `--bench`) |
+| `--wildcheck` | Tour the map at three times of day and list animals underground, outside the world, far from home or stuck fleeing |
+| `--savesafety` | Save twice, damage the save file on purpose, check the backup takes over and saving again repairs it (use with `--savefile=devtest_safety`) |
 | `--floatcheck` | List every prop with a gap under it (finds floating things), then quit |
 | `--reachtest[=v]` | A bot climbs each giant mushroom with jump velocity v (default the player's) |
 | `--shop[=vendor]` / `--kitchen` | Open the shop (Mabel or Nell) or the stove window, for screenshots |

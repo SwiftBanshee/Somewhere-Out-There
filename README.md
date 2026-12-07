@@ -17,6 +17,8 @@ make friends, and follow the strange lights over Lookout Hill to find out where 
 | ![Rowing the bay](docs/screenshots/rowing.png) | ![The cove lamps lit](docs/screenshots/reveal_lighthouse.png) | ![A chapter ends](docs/screenshots/chapter_signs_of_life.png) |
 | ![Winter on the lake](docs/screenshots/frozen_lake.png) | ![Skating](docs/screenshots/skating.png) | ![The fair results](docs/screenshots/fair_results.png) |
 | ![A red squirrel](docs/screenshots/squirrel.png) | ![A fish jumps](docs/screenshots/fish_leap.png) | ![Some of the villagers](docs/screenshots/villager_hats.png) |
+| ![Toasting a marshmallow](docs/screenshots/roasting.png) | ![Bramble bush](docs/screenshots/brambles.png) | ![A snowman in the square](docs/screenshots/snowman.png) |
+| ![Off the rope swing](docs/screenshots/rope_swing.png) | ![A kite over Lookout Hill](docs/screenshots/kite.png) | ![Autumn chanterelles](docs/screenshots/mushrooms.png) |
 
 ## What's in the game
 
@@ -31,9 +33,12 @@ make friends, and follow the strange lights over Lookout Hill to find out where 
   what you've done. Clover the horse is Hattie's (ask her first).
 - **Out and about.** Ride a bike or a horse, take Route 0 to Brindle Cove, row to Gull Rock, fish in the lake
   and the sea (bait helps), skip stones, swim, and skate when the lake freezes.
+- **Little things to do.** Toast marshmallows at the campfire (golden brown, or charcoal), pick wild berries in summer
+  and autumn and bake a bramble pie, forage mushrooms in autumn, build snowmen in winter, take the rope swing into
+  Whispering Lake, fly a kite from Lookout Hill, and play fetch with Scruff.
 - **Wildlife and seasons.** Ten species in the field guide (deer, foxes, squirrels, an owl...), four seasons
   with snow in winter, day and night, rain and fog.
-- **Secrets.** 79 optional ones to stumble on (hints in the Journal, answers in `docs/SPOILERS.md`).
+- **Secrets.** 82 optional ones to stumble on (hints in the Journal, answers in `docs/SPOILERS.md`).
 - **Saves.** Three slots; it saves when you sleep, from the pause menu and when you quit.
 
 ## Play it
@@ -62,6 +67,9 @@ The full list is in the pause menu's **Controls** tab.
 Things that still need to happen, roughly in order:
 
 - [ ] **Play it start to finish on a real run** (not just the automatic tests) and note anything that feels off.
+      Worth checking by hand after the latest audit: loading an old save still keeps everything; the stall's
+      takings feel fair (shop-bought goods now sell at cost); winter villagers stay off the frozen lake.
+- [ ] **Keep auditing** (ongoing): wildlife edge cases, physics objects, NPC routines over many days, UI flows.
 - [ ] **Listen to the sound properly.** Sound levels were balanced by measurement only.
 - [ ] **Check the lower jump everywhere.** It's about 1.1 m now; the mushrooms got steps, but there may be other
       spots that used to need a big jump.
@@ -75,7 +83,9 @@ Things that still need to happen, roughly in order:
 - [ ] **Mountainside rocks:** check close-up that none still hover on very steep slopes.
 - [ ] **Speed on other PCs:** only tested on this one (190-260 FPS); try a slower machine with Low shadows.
 - [ ] **Choose a licence** (none yet, so all rights are reserved). MIT is a common choice for code.
-- [ ] **Later ideas** (only after the above): villagers skating in winter, fishing lures, breakable crates, villagers
+- [ ] **Gamepad in menus**: the bag, shop, Town Board, stove and Settings don't set a starting button for a controller.
+- [ ] **A gentler first ten minutes** that teaches the loop (earn coins, fund a project, watch the town change).
+- [ ] **Later ideas** (only after the above): a photo mode, thunderstorms and windy days, something special for your closest friendships, villagers skating in winter, fishing lures, breakable crates, villagers
       drinking at the well, a cow for the farm (needs the real cow model, not the costume one).
 
 ## More

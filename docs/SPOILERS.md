@@ -79,6 +79,13 @@ Try playing first! The pause menu's Journal gives vague hints for secrets you ha
 | Neither Rain Nor Sleet | After the post office reopens, take a round from the parcel rack and deliver every parcel |
 | Best in Show | Win first prize at the Harvest Fair (every 7th day; a pumpkin pie is a strong entry). Unlocks the Prize Boater |
 | Static on the Line | Follow the faint path west off the south road near the bus stop, up the hill to the hut with the radio mast, and read the duty roster on the floor |
+| Golden Brown | Buy a marshmallow from Mabel (1 coin), carry it to a lit campfire, E to hold it in, and E again between about 3 and 4.5 seconds - when it gives a soft sizzle |
+| Purple Fingers | Pick berries from one of the bramble bushes along the paths (summer or autumn) |
+| Frosty Company | In winter, finish a snowman at one of the snow piles (the square, the farm, outside the store) |
+| Geronimo | Use the rope swing on the east shore of Whispering Lake |
+| Under the Leaves | In autumn (days 15-21), gather chanterelles from one of the little orange patches in the woods north of town |
+| Good Throw | Make friends with Scruff, then throw something (not food) near him: he fetches it back to your feet |
+| Go Fly a Kite | Buy a kite from Mabel (12 coins), hold it at the top of Lookout Hill by the standing stones, press F and let it fly for a few seconds |
 | On Thin Ice | In winter (days 22-28 of each 28-day year), skate fast across frozen Whispering Lake for about 6 seconds |
 | Something to Be Bad At | Follow the faint path south off the Lookout Hill trail into the western woods; read the plaque on Norman's empty plinth in the walled garden |
 | Where the Kind People Live | Once Silas is home (town spirit Thriving), buy his rowboat, row east from the Brindle Cove jetty to Gull Rock, and read Agnes's notebook in the ruined workshop (Wendell's favour *Where the Gulls Can't Get At It* sends you there too) |

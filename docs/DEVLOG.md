@@ -715,3 +715,53 @@ of profile strings, and villagers still used the code-built bodies.
 
 - README rewritten as a ~95-line summary: pitch, one fresh lead picture (`hero_town.png`) and twelve current ones, what's in the game, how to play, short controls, a **To do** checklist, links, credits.
 - The old 822-line README is kept whole as `docs/HISTORY.md`; its technical half (how it's built, project structure, every dev flag) is `docs/DEVELOPER.md`. New dev flags go in DEVELOPER.md from now on; the README's To do list is kept current instead.
+
+## Audit 1 (2026-12-07): saves, economy, winter villagers, lost items
+
+Audit method: every automated test (story x2 endings, self, save-reload) plus three simulated villager days (one in winter rain), all output scanned for errors and warnings; then a read of the save/load code, the economy, per-frame code in villagers and animals.
+
+Found and fixed:
+- **Saves could be lost in a crash.** `save_game` overwrote the file in place; a crash or power cut mid-write left half a file, which then read as "no save". Now `SaveGame.write_file` writes a `.tmp`, checks it parses, keeps the previous save as `.bak`, then swaps; `_read` falls back to `.bak` if the main file is damaged; erasing a slot removes all three. Test: `--savesafety`.
+- **Game updates deleted new objects from old saves.** Loading removed every world object not listed in the save (assumed eaten/burned), including objects added in a later version. Saves now record every object the world started with (`items.known`); only those can be removed. Older saves behave as before until re-saved.
+- **Money exploit.** Shop goods (apples, carrots, bread from Mabel) could be stocked on your stall at 1.5-3.6x their price. Bag entries now carry `bought`; the stall sells those at cost. Grown, caught, foraged and cooked goods keep the markup.
+- **Villagers fished the frozen lake and fed ducks that had flown south.** `NPCBrain` skips lake fishing / duck feeding when the lake is iced (also when resuming a saved activity); `FrozenLake.near()` asks the season directly so plans made the moment a save sets the date are right.
+- **Conversations with someone who leaves** (e.g. the Visitor at the end of their event) stayed open; the window now closes itself.
+- **Lost items.** Nothing caught objects that fell through the ground; `ItemSafety` (every 2 s) puts anything below y = -25 back by the player. Story test covers it.
+- **Furniture loading** skips damaged or retired entries instead of crashing.
+
+Checked and fine: no runtime script errors in any test or simulation; "leaked instances" at exit are looping sounds still playing when the game quits (harmless); villager avoidance loops over 13 people; animal checks are throttled to 1-2 per second; bench 193-262 fps.
+
+## Audit 2: wildlife, villagers over a week, physics objects
+
+- New `--wildcheck`: tours eight spots at 7:00, 13:00 and 21:00 and flags any animal that's not a number, outside the world, underground, more than 60 m from home, or fleeing for over two minutes. Result: 55 animals, none with problems.
+- Seven simulated days of villagers: no errors. Found **very long trips**: when nearby spots were taken, `NPCManager.find_poi` could pick one across the map (Juniper walked to the cove to stargaze and spent the night on the road; 17 h walking streaks in the sim). Now places further than `MAX_TRIP` (140 m) only count when nothing nearer is free. At real speed (`--timescale=40`, which matches the 40x walking cap) villagers walk 7-20% of the day; Gerald 32% and Juniper 29% roam more (in character); Otis 47% (the post round).
+- **Thrown things went through walls.** A hard-thrown light object moves further than a wall is thick in one physics step. `throw_carried` turns on `continuous_cd`.
+- **Careful placement didn't check for room.** Placing half inside a wall or another object made the physics fling it. `_update_place_target` now tests the shapes at the spot (`_overlaps`) and shows "Can't place it there".
+- Note for testing: `--npcday` with `--timescale` above 40 makes trips look longer than they are (walking speed caps at 40x).
+
+## Audit 3: stacked events, clutter, the thieving fox
+
+- All five town events on one rainy day (`--event=market,lost_dog,power_cut,festival,visitor --weather=rain`): no errors; shopping, the festival, the dog search and the Visitor all run.
+- New `--clutter=N` (N loose objects around town and the farm). With 400 extra objects the town square still ran at 150 fps. Animals looking for food (and the fox looking for loot) now test distance before anything else instead of inspecting every object in the world: town square 150 -> 159 fps, lake 151 -> 170, farm 173 -> 182 with the clutter.
+- The fox no longer steals the logbook (Project Lantern) or parcels (post round).
+
+## The map (removed)
+
+- A map screen (M) was built and then taken out the same day at the owner's request: no map in this game. The key, window, test and picture are gone.
+
+## Things to go and do
+
+- **Toasting marshmallows.** New item `marshmallow` (Mabel, 1 coin): a marshmallow on a stick. Use it on a lit campfire: it goes in on a stick and browns (white, golden from 3.2 s with a soft sizzle, dark, on fire at 7 s); E on the fire pulls it out and you eat it, with a line for each result. Wander off or let the fire go out and it ends itself. Secret `golden_brown`.
+- **Bramble bushes** (`CozySpots`, scripts/activities/cozy_spots.gd): nine along the paths; heavy with berries in summer and autumn, E picks a punnet into your bag; they refill each morning. Item `berries` (sell 3), new recipe **Bramble Pie** (2 berries + bread, sells 19) at the stove; both sell from your stall. Secret `bramble_picker`.
+- **Snowmen** in winter at three snow piles (the square, the farm, outside the store): four presses of E - base, middle, head, face (a carrot from your bag becomes the nose). They stay until spring. Secret `snowman`.
+- **Rope swing** on the east shore of Whispering Lake: E on the rope launches you out over the water, rope swinging behind. Secret `rope_swing`.
+- What's picked and built is saved (`Progress.cozy`). The spots are scatter blockers so no tree grows through them. Story test covers all four.
+- Fixed while testing: `Player.launch` now gives a real throw ~0.9 s without air braking (`_fling`, steering still works) - the rope swing and the hot-campfire bounce used to stop almost at once. The rope's aim handle is on layer 8 (the interaction ray sees it, the player passes through) - on layer 32 you hit it mid-flight. Bramble bushes look for room once physics is up (`_find_room`) so none sits in a bench; berries sit on the outside of the leaves; snowballs are smooth spheres and the face looks south. Scene-file colours need all four numbers (`Color(r, g, b, a)`), or the scene silently fails to load.
+- Dev flag `--cozy=roast|berries|snowman|swing` (`--bush=N` with berries).
+
+## More things to do: mushrooms, kites, fetch
+
+- **Mushroom foraging.** Seven chanterelle patches in the woods (CozySpots `MUSHROOMS`), only in autumn, refilling each morning (`Progress.cozy.foraged`). Item `mushrooms` (sell 3); new recipe **Mushroom Soup** (2 mushrooms + carrot) at the stove; both sell from your stall. Secret `mushroom_hunter`.
+- **Kites.** New item `kite` (Mabel, 12 coins; scenes/props/kite.tscn, scripts/props/kite.gd). Hold it under open sky and press F: it climbs on the wind with a sagging string, bobs with gusts (more in rain), and the wind turns day by day. Higher ground, higher kite (about 6 m on the flat, 16 m from Lookout Hill). F again or letting go reels it in. Six seconds aloft by the standing stones is secret `high_flyer`. The flying kite is unshaded cloth, so it never goes black against the sun.
+- **Fetch.** Once Scruff is your friend (or pet), anything you throw near him that isn't food (up to 2 kg, within 28 m) gets chased down and dropped at your feet, with a little trust each time. Secret `fetch`.
+- Story test covers all three. Dev flags `--cozy=mushrooms` (with `--day=17`, `--bush=N`) and `--cozy=kite`.

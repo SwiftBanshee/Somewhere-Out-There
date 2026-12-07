@@ -87,6 +87,13 @@ const SECRETS := {
 	"signal_hut": {"title": "Static on the Line", "hint": "Somebody was listening to the lights long before Juniper. Look for a mast on a hill."},
 	"agnes_workshop": {"title": "Where the Kind People Live", "hint": "The lighthouse keeper's grandmother rowed somewhere at night. Somewhere the gulls couldn't get at it."},
 	"beryls_garden": {"title": "Something to Be Bad At", "hint": "Gerald's gnome came from somewhere. So did Gerald's love of being bad at things."},
+	"bramble_picker": {"title": "Purple Fingers", "hint": "Some bushes by the paths are worth a closer look in summer and autumn."},
+	"snowman": {"title": "Frosty Company", "hint": "When the snow lies thick, there's someone waiting to be built. Bring a carrot."},
+	"rope_swing": {"title": "Geronimo", "hint": "Somebody tied a rope to a branch over Whispering Lake. It'd be rude not to."},
+	"mushroom_hunter": {"title": "Under the Leaves", "hint": "When the woods turn gold, look down."},
+	"fetch": {"title": "Good Throw", "hint": "Some friends love nothing more than chasing whatever you throw."},
+	"high_flyer": {"title": "Go Fly a Kite", "hint": "Mabel sells kites. The best wind is at the top of Lookout Hill."},
+	"golden_brown": {"title": "Golden Brown", "hint": "Mabel sells marshmallows. Campfires do the rest, if you're patient - but not too patient."},
 	"on_thin_ice": {"title": "On Thin Ice", "hint": "Whispering Lake looks different in winter. Get a good run up."},
 }
 

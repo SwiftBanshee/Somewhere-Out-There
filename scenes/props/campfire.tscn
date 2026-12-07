@@ -106,5 +106,5 @@ action_text = "Put out"
 [node name="Receiver" type="Node" parent="."]
 script = ExtResource("c_recv")
 display_name = "Campfire"
-accepted_items = PackedStringArray("bucket_water", "firewood", "apple", "fish")
+accepted_items = PackedStringArray("bucket_water", "firewood", "apple", "fish", "marshmallow")
 item_prompt = "Put %s on the fire"
