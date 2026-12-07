@@ -273,15 +273,38 @@ func _attach_model(p: NPCProfile) -> void:
 	m.set_part_color("Hair", p.hair_color)
 	var rig := visual.get_node("Rig") as Node3D
 	var head := rig.get_node("Head") as Node3D
+	var s := m.head_radius / 0.22
 	var holder := Node3D.new()
 	holder.name = "HatHolder"
 	m.head_anchor.add_child(holder)
-	holder.scale = Vector3.ONE * (m.head_radius / 0.22)
+	holder.scale = Vector3.ONE * s
 	holder.position.y = m.head_radius * 0.15
+	# Some bodies come with a hat of their own (Gerald's, Dot's, Silas's tricorn...):
+	# wear that one, in their colours, rather than balancing a second hat on top.
+	if p.hair_style == "bun":
+		holder.position.y = m.head_half_height - 0.25 * s  # bun centred on the top of the hair, half sunk in
+	var own_hat := m.own_hat_surfaces()
+	if not own_hat.is_empty() and p.hair_style in ["bun", "hair", "bald"]:
+		# Someone who doesn't wear a hat, on a body that came with one: take it off.
+		m.hide_surfaces(own_hat)
+		own_hat = []
+	if not own_hat.is_empty():
+		holder.visible = false
+		if p.hair_style in ["hat", "cap"]:
+			var k := 0
+			for surf in own_hat:
+				if String(surf).begins_with("Hat"):  # (not the pirate's "Black": that's his boots too)
+					m.set_part_color(String(surf), p.hat_color.lightened(0.22 * k))  # a lighter band
+					k += 1
+	var face := Node3D.new()  # beards stay put whatever the hat does
+	face.name = "FaceHolder"
+	m.head_anchor.add_child(face)
+	face.scale = holder.scale
+	face.position.y = m.head_radius * 0.15
 	for part in ["Hat", "Brim", "Cap", "Visor", "Bun", "Beard"]:
 		var n := head.get_node_or_null(part) as Node3D
 		if n:
-			n.reparent(holder, false)
+			n.reparent(face if part == "Beard" else holder, false)
 	if p.hair_style == "bald":
 		m.set_part_color("Hair", p.skin_color)
 	var right := m.hand_anchor("R")

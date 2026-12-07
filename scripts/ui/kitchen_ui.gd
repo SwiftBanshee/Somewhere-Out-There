@@ -20,13 +20,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
-	_line.text = "Cook with what's in your bag. Dishes sell for far more than their ingredients, people love them as gifts, and the best win prizes at the Harvest Fair."
+	_line.text = "Cook with what's in your bag. Dishes sell for far more than their ingredients, people love them as gifts, and the best win prizes at the town fair (every seventh day)."
 	var list := _clear("Recipes")
 	for dish in Progress.RECIPES:
 		var need: Dictionary = Progress.RECIPES[dish]
 		var parts: Array = []
 		for ing in need:
-			parts.append("%d %s (%d)" % [int(need[ing]), Progress.item_display_name(ing).to_lower(), Progress.bag_count(ing)])
+			parts.append("%s (you have %d)" % [UITheme.count_of(int(need[ing]), Progress.item_display_name(ing).to_lower()), Progress.bag_count(ing)])
 		var id := String(dish)
 		_row(list, "%s  -  sells for %d" % [Progress.item_display_name(id), Progress.sell_price(id)], "Cook", func() -> void:
 			if Progress.cook(id):

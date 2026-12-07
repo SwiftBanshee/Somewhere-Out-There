@@ -16,6 +16,8 @@ const SHED_POS := Vector2(322, 36)
 const BOAT_HOME := Vector2(350.5, 13.0)
 const ISLAND := Vector3(378, 0, -28)  # out in the bay, inside the cove's valley (mountains rise past x=390)
 const BOAT_PRICE := 90
+## Agnes's three low walls: [centre, size] in the workshop's space.
+const WORKSHOP_WALLS := [[Vector3(0, 0.55, -2.0), Vector3(4.2, 1.1, 0.3)], [Vector3(-2.0, 0.45, 0), Vector3(0.3, 0.9, 4.0)], [Vector3(2.0, 0.35, 0.8), Vector3(0.3, 0.7, 2.4)]]
 
 var shed: Building
 var silas: NPC
@@ -175,7 +177,7 @@ func _build_island(root: Node3D) -> void:
 	kit.blob(Vector3(6.5, 0.4, -4.0), Vector3(2.6, 2.4, 2.2), Color(0.55, 0.55, 0.52), rng, 0.25)  # rocks
 	kit.blob(Vector3(-7.0, 0.0, 4.5), Vector3(2.0, 1.6, 1.8), Color(0.5, 0.5, 0.48), rng, 0.25)
 	for p: Vector3 in [Vector3(4.6, 1.2, 3.2), Vector3(5.2, 1.0, -0.8), Vector3(-6.2, 1.0, -2.8), Vector3(2.4, 1.4, 4.6)]:  # a few wind-bent pines, clear of the workshop
-		kit.cylinder(p, 0.18, 0.12, 1.4, 6, Color(0.42, 0.29, 0.19))
+		kit.cylinder(p - Vector3(0, 0.9, 0), 0.18, 0.12, 2.3, 6, Color(0.42, 0.29, 0.19))  # (rooted below the surface)
 		kit.cylinder(p + Vector3(0, 1.0, 0), 1.2, 0.0, 2.2, 7, Color(0.22, 0.42, 0.27), Basis(Vector3.FORWARD, 0.15))
 	var mesh := kit.commit()
 	var mi := MeshInstance3D.new()
@@ -191,19 +193,21 @@ func _build_island(root: Node3D) -> void:
 	shop.position = Vector3(-1.5, 1.55, 0.0)
 	var w := MeshKit.new()
 	var stone := Color(0.62, 0.6, 0.55)
-	for wall in [[Vector3(0, 0.55, -2.0), Vector3(4.2, 1.1, 0.3)], [Vector3(-2.0, 0.45, 0), Vector3(0.3, 0.9, 4.0)], [Vector3(2.0, 0.35, 0.8), Vector3(0.3, 0.7, 2.4)]]:
-		w.box(wall[0], wall[1], stone)
+	# Each wall carries on 1.2 m down into the rock (a footing), so it never hangs over a dip in the island.
+	const SINK := 1.2
+	for wall in WORKSHOP_WALLS:
+		w.box(wall[0] - Vector3(0, SINK * 0.5, 0), wall[1] + Vector3(0, SINK, 0), stone)
 	w.box(Vector3(-0.6, 0.45, -1.3), Vector3(1.8, 0.08, 0.7), Color(0.5, 0.36, 0.24))  # workbench
 	for x in [-1.4, 0.2]:
-		w.box(Vector3(x, 0.22, -1.3), Vector3(0.08, 0.44, 0.6), Color(0.5, 0.36, 0.24))
+		w.box(Vector3(x, 0.22 - SINK * 0.5, -1.3), Vector3(0.08, 0.44 + SINK, 0.6), Color(0.5, 0.36, 0.24))
 	for k in 5:  # brass lamp parts
 		w.cylinder(Vector3(-1.2 + k * 0.28, 0.5, -1.3), 0.07, 0.05, 0.12, 8, Color(0.85, 0.65, 0.25))
-	w.cylinder(Vector3(1.0, 0.0, -0.8), 0.05, 0.05, 1.0, 5, Color(0.3, 0.3, 0.32))  # tripod
+	w.cylinder(Vector3(1.0, -SINK, -0.8), 0.05, 0.05, 1.0 + SINK, 5, Color(0.3, 0.3, 0.32))  # tripod
 	w.cylinder(Vector3(1.0, 1.0, -0.8), 0.1, 0.07, 1.2, 8, Color(0.75, 0.6, 0.3), Basis(Vector3.RIGHT, 0.1))  # telescope, pointing up
 	var wmi := MeshInstance3D.new()
 	wmi.mesh = w.commit()
 	shop.add_child(wmi)
-	for wall in [[Vector3(0, 0.55, -2.0), Vector3(4.2, 1.1, 0.3)], [Vector3(-2.0, 0.45, 0), Vector3(0.3, 0.9, 4.0)], [Vector3(2.0, 0.35, 0.8), Vector3(0.3, 0.7, 2.4)]]:
+	for wall in WORKSHOP_WALLS:
 		var wc := CollisionShape3D.new()
 		var wb := BoxShape3D.new()
 		wb.size = wall[1]

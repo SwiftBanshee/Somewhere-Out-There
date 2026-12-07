@@ -61,6 +61,8 @@ func set_body(id: String) -> void:
 	hat_holder.position.y = m.head_radius * 0.2  # sit a little higher, clear of the eyebrows
 	for n in [_hat, _pompom]:
 		n.reparent(hat_holder, false)
+	if not m.own_hat_surfaces().is_empty():
+		hat_holder.visible = false  # this outfit comes with its own hat
 	var pack_holder := Node3D.new()
 	pack_holder.name = "PackHolder"
 	m.torso_anchor.add_child(pack_holder)

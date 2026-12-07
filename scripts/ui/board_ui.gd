@@ -21,7 +21,7 @@ func open() -> void:
 
 
 func _refresh() -> void:
-	_line.text = "Town spirit: %s (%d)   -   You have %d coins." % [Story.stage_name(), Story.revival, Progress.coins]
+	_line.text = "Town spirit: %s (%d)   -   You have %s." % [Story.stage_name(), Story.revival, UITheme.coins(Progress.coins)]
 	var notes := _clear("Notices")
 	var goal := Story.goal_lines()
 	_heading(notes, String(goal[0]))
@@ -43,7 +43,7 @@ func _refresh() -> void:
 		var id := String(job_id)
 		var taken: bool = Story.jobs["taken"].has(id)
 		var done: bool = (Story.jobs["done"] as Array).has(id)
-		var label := "%s  -  %d coins" % [Story.job_text(id), Story.job_pay(id)]
+		var label := "%s  -  %s" % [Story.job_text(id), UITheme.coins(Story.job_pay(id))]
 		if done:
 			_row(jl, "✓ " + label, "", Callable())
 		else:

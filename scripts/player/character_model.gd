@@ -41,6 +41,7 @@ var _jump := ""        ## "" / "rise" / "hang" / "land": where we are in a jump
 var _land_t := 0.0
 var _swim_phase := 0.0
 var ride_kind := "bike"  ## what `riding` means: "bike" (pedal) or "horse" (astride)
+var body_name := ""      ## which body file this is
 var _trot_t := 0.0
 
 ## The Jump clip's moments (seconds): crouch 0-0.2, off the ground 0.25-0.5, landing 0.58-0.8.
@@ -54,6 +55,7 @@ func setup(body_id: String) -> bool:
 	if not ResourceLoader.exists(String(spec["scene"])):
 		return false
 	var model := (load(String(spec["scene"])) as PackedScene).instantiate() as Node3D
+	body_name = body_id
 	model.name = "Model"
 	add_child(model)
 	var s := TARGET_HEIGHT / MODEL_HEIGHT
@@ -117,6 +119,9 @@ func _head_centre_in_model() -> Vector3:
 	var hi := Vector3(-1e9, -1e9, -1e9)
 	if body_mesh and body_mesh.mesh:
 		for si in body_mesh.mesh.get_surface_count():
+			var smat := body_mesh.mesh.surface_get_material(si)
+			if smat and String(smat.resource_name).begins_with("Hat"):
+				continue  # measure the head itself, not a modelled hat on it
 			var verts: PackedVector3Array = body_mesh.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
 			for v in verts:
 				if v.y > neck_y and absf(v.x) < 1.2:
@@ -126,11 +131,13 @@ func _head_centre_in_model() -> Vector3:
 		return Vector3(0, neck_y + 0.6, 0)
 	head_radius = (hi.x - lo.x) * 0.5
 	head_top = hi.y
+	head_half_height = (hi.y - lo.y) * 0.5
 	return Vector3((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, (lo.z + hi.z) * 0.5)
 
 
 var head_radius := 0.6  ## model units (set from the mesh)
 var head_top := 3.2
+var head_half_height := 0.6  ## half the head's height, hair included (model units)
 
 
 ## Scale for things designed around the old head (radius 0.22 m).
@@ -183,6 +190,34 @@ func set_shirt_color(col: Color) -> void:
 
 func set_part_color(surface_name: String, col: Color) -> void:
 	_recolour(surface_name, col)
+
+
+## Make some of the body's surfaces invisible (e.g. a modelled hat someone shouldn't wear).
+func hide_surfaces(names: Array) -> void:
+	if body_mesh == null:
+		return
+	var clear := StandardMaterial3D.new()
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.albedo_color = Color(0, 0, 0, 0)
+	for i in body_mesh.mesh.get_surface_count():
+		var mat := body_mesh.mesh.surface_get_material(i)
+		if mat and names.has(String(mat.resource_name)):
+			body_mesh.set_surface_override_material(i, clear)
+
+
+## Surfaces that make up a hat the body was modelled with ([] = bare-headed).
+## Our own hats would sit on top of these, so callers skip theirs and recolour these.
+func own_hat_surfaces() -> Array:
+	var out: Array = []
+	if body_mesh == null:
+		return out
+	for i in body_mesh.mesh.get_surface_count():
+		var mat := body_mesh.mesh.surface_get_material(i)
+		if mat and String(mat.resource_name).begins_with("Hat"):
+			out.append(String(mat.resource_name))
+	if out.is_empty() and body_name.begins_with("Pirate"):
+		out.append("Black")  # the tricorn
+	return out
 
 
 func set_skin_color(col: Color) -> void:

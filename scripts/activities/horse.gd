@@ -1,6 +1,7 @@
 class_name RideableHorse
 extends AnimatableBody3D
-## Clover, Hollow Farm's horse. E to climb on, E (aiming at nothing) to slide off.
+## Clover, Hattie's horse, grazing on the Hollow Farm meadow. Pat her, offer her an
+## apple, and once Hattie says yes (favour "Clover"): E to climb on, E to slide off.
 ## Walks, gallops with Shift, jumps with Space, won't go into deep water.
 ## Left alone she grazes where you got off; overnight she wanders home to the meadow.
 ## Uses the same mount slot as the bicycle (player.bike), with her own speeds.
@@ -10,6 +11,7 @@ var ride_kind := "horse"
 var ride_speed := 8.5
 var ride_sprint := 15.0
 var can_jump := true
+var jump_velocity := 5.8  ## a horse clears fences you couldn't
 var wet_depth := 0.9
 var wet_message := "Clover plants her hooves at the water's edge. You slide off."
 var ride_hint := "[E] Get down    [Shift] Gallop    [Space] Jump"
@@ -45,15 +47,68 @@ func _ready() -> void:
 	_interact = CallbackInteract.new()
 	_interact.name = "Interact"
 	_interact.display_name = horse_name
-	_interact.prompt_fn = func() -> String: return "Ride %s" % horse_name
+	_interact.prompt_fn = func() -> String: return _prompt()
 	_interact.use_fn = func(by: Node) -> void:
 		if by is Player:
-			mount(by as Player)
+			_use(by as Player)
 	add_child(_interact)
 	_target = global_position
 	TimeManager.day_changed.connect(func(_d: int) -> void:
 		if rider == null and global_position.distance_to(home) > 12.0:
 			_place(home))
+
+
+## Clover is Hattie's. You can ride her once Hattie says so (her favour "Clover"),
+## or if you'd already ridden her in an older save.
+func may_ride() -> bool:
+	return Story.flags.has("clover_ok") or DiscoveryManager.has_secret("saddle_up")
+
+
+func _holding_treat(p: Player) -> Carryable:
+	if not p.interactor.is_carrying():
+		return null
+	var c := Interactable.find_on(p.interactor.carried_body()) as Carryable
+	return c if c and c.item_id in ["apple", "carrot", "baked_apple"] else null
+
+
+func _prompt() -> String:
+	if may_ride():
+		return "Ride %s" % horse_name
+	var treat := _holding_treat_name()
+	return "Offer %s the %s" % [horse_name, treat] if treat != "" else "Pat %s" % horse_name
+
+
+func _holding_treat_name() -> String:
+	var p := get_tree().get_first_node_in_group("player") as Player
+	var c := _holding_treat(p) if p else null
+	return c.display_name.to_lower() if c else ""
+
+
+func _use(p: Player) -> void:
+	if may_ride():
+		mount(p)
+		return
+	var treat := _holding_treat(p)
+	if treat:
+		var body := p.interactor.carried_body()
+		p.interactor.drop()
+		body.queue_free()
+		SoundBank.play("munch", global_position, -8.0)
+		if model:
+			model.play_for("Eating", 1.5)
+		if treat.item_id == "apple" or treat.item_id == "baked_apple":
+			Story.set_flag("clover_apple")
+			EventBus.notify.emit("%s takes the apple off your flat palm, very politely, and crunches it in your ear." % horse_name)
+		else:
+			EventBus.notify.emit("%s eats the carrot. Then looks at you as if to say: and the apple?" % horse_name)
+		return
+	if not Story.flags.has("clover_met"):
+		Story.set_flag("clover_met")
+		EventBus.notify.emit("%s lets you scratch her nose. A brass tag on her halter: 'CLOVER. If found wandering, return to Hattie, Fernhollow.' She's somebody's." % horse_name)
+	else:
+		EventBus.notify.emit(["%s leans her big warm head on your shoulder." % horse_name, "%s snorts into your hair. Affectionately, probably." % horse_name,
+			"%s sniffs your hands hopefully. Apples, apparently, are the way to her heart." % horse_name][randi() % 3])
+	SoundBank.play("snort", global_position, -10.0)
 
 
 ## Keep Progress up to date with where Clover is (for saving).

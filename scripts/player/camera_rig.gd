@@ -72,9 +72,16 @@ func _physics_process(delta: float) -> void:
 		# Swing round a little so the player is at the left edge and the person you're
 		# talking to stands clear in the middle, above the conversation box.
 		var to := _focus.global_position - _player.global_position
-		yaw = rad_to_deg(lerp_angle(deg_to_rad(yaw), atan2(-to.x, -to.z) + 0.32, 1.0 - exp(-5.0 * delta)))
-		pitch = lerpf(pitch, -4.0, 1.0 - exp(-5.0 * delta))
-	spring.position.x = lerpf(spring.position.x, 1.15 if _focus else 0.0, 1.0 - exp(-6.0 * delta))
+		yaw = rad_to_deg(lerp_angle(deg_to_rad(yaw), atan2(-to.x, -to.z) + 0.5, 1.0 - exp(-5.0 * delta)))
+		# Tilt so their face sits in the upper third of the screen, clear of the conversation box.
+		# (Measured from the pivot the camera swings round, not the camera itself: the
+		# camera rises as it tilts down, which would feed back into the angle.)
+		var head := _focus.global_position + Vector3(0, 1.15, 0)
+		var pivot := pitch_node.global_position
+		var flat := Vector2(head.x - pivot.x, head.z - pivot.z).length() + _target_distance
+		var want := rad_to_deg(atan2(head.y - pivot.y, maxf(flat, 0.5))) - camera.fov * 0.28
+		pitch = lerpf(pitch, clampf(want, min_pitch, max_pitch), 1.0 - exp(-5.0 * delta))
+	spring.position.x = lerpf(spring.position.x, 1.45 if _focus else 0.0, 1.0 - exp(-6.0 * delta))
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if stick.length() > 0.05:
 		yaw -= stick.x * stick_speed * delta
@@ -88,14 +95,15 @@ func _physics_process(delta: float) -> void:
 	pitch_node.rotation.x = deg_to_rad(pitch)
 	spring.spring_length = lerpf(spring.spring_length, _target_distance, 1.0 - exp(-10.0 * delta))
 	# Hide the character when the camera is pushed right up against it.
-	_player.visual.visible = spring.get_hit_length() > 0.75
+	# (In a conversation indoors the walls push the camera in: then step out of the shot entirely.)
+	_player.visual.visible = spring.get_hit_length() > (1.7 if _focus else 0.75)
 
 
 ## Turn the camera towards something (or pass null to go back to normal).
 func focus_on(target: Node3D) -> void:
 	if target and _focus == null:
 		_saved_distance = _target_distance
-		_target_distance = 2.8
+		_target_distance = 3.3
 	elif target == null and _focus:
 		_target_distance = _saved_distance
 	_focus = target

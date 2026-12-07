@@ -20,9 +20,14 @@ var voice_volume := 0.8
 var ui_scale := 1.0        ## Makes all text and menus bigger or smaller.
 var toggle_run := false    ## Tap Shift to start/stop running instead of holding it.
 var custom_keys: Dictionary = {}  ## action -> physical keycode the player chose
+var shadow_quality := 2    ## 0 low, 1 medium, 2 high (shadow map size and softness)
 
 const SAVED := ["mouse_sensitivity", "invert_y", "fov", "fullscreen", "show_fps", "master_volume",
-	"music_volume", "effects_volume", "voice_volume", "ui_scale", "toggle_run", "custom_keys"]
+	"music_volume", "effects_volume", "voice_volume", "ui_scale", "toggle_run", "custom_keys", "shadow_quality"]
+## Per shadow quality: [sun shadow map size, sun softness filter, lamp softness filter].
+const SHADOW_LEVELS := [[2048, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW],
+	[4096, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_LOW],
+	[8192, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM]]
 ## Actions the player can rebind, with friendly names (in the order shown).
 const REBINDABLE := [["move_forward", "Walk forward"], ["move_back", "Walk back"], ["move_left", "Walk left"],
 	["move_right", "Walk right"], ["jump", "Jump"], ["sprint", "Run"], ["interact", "Interact"],
@@ -79,6 +84,10 @@ func apply() -> void:
 			AudioServer.set_bus_mute(i, float(bus[1]) <= 0.001)
 	if is_inside_tree():
 		get_tree().root.content_scale_factor = ui_scale
+	var sh: Array = SHADOW_LEVELS[clampi(shadow_quality, 0, SHADOW_LEVELS.size() - 1)]
+	RenderingServer.directional_shadow_atlas_set_size(int(sh[0]), true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(sh[1])
+	RenderingServer.positional_soft_shadow_filter_set_quality(sh[2])
 	_apply_keys()
 
 

@@ -114,6 +114,15 @@
 			"steps": [{"text": "Bring Hattie three carrots (give them to her one at a time)", "goal": "give:hattie:carrot:3"}],
 			"thanks": "Three lovely carrots! Look at the colour on that. Right, that's the stall looking like a stall again. Here - for your trouble.",
 			"reward": {"coins": 18, "revival": 3, "affinity": 0.12}},
+		"clover": {"giver": "hattie", "title": "Clover", "friend": 0.0, "requires": "flag:clover_met",
+			"ask": "You've met Clover, then? She's mine - well, she's her own, but I pay for her shoes. I put her out on the old Hollow Farm meadow because nobody was using it. Now somebody is, I suppose. She's not been ridden since my knees went. If she'll take an apple from you, she'll take you. Go and see.",
+			"steps": [
+				{"text": "Hold an apple and offer it to Clover in the meadow below Hollow Farm", "goal": "flag:clover_apple"},
+				{"text": "Tell Hattie that Clover took the apple", "goal": "talk:hattie",
+					"line": "She did? Off your hand, not the ground? Well. That's that, then. Take her out whenever you like - she needs the exercise more than I need the worry. Don't let her near the lake. She thinks she can swim. She can't."}
+			],
+			"thanks": "Mind she gets her apple after. She keeps count.",
+			"reward": {"revival": 2, "affinity": 0.15, "flag": "clover_ok"}},
 		"lost_sole": {"giver": "toby", "title": "Lost Sole", "friend": 0.0,
 			"ask": "Weird question. Have you seen a boot? Brown. Left foot. I took it off to dangle my feet off the dock and it just... went. The lake took it. The lake gives stuff back sometimes, if you fish.",
 			"steps": [{"text": "Fish up an old boot and give it to Toby", "goal": "give:toby:boot"}],

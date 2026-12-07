@@ -156,7 +156,13 @@ func _scatter_rocks() -> void:
 			var s := _rng.randf_range(0.4, 1.0) if _rng.randf() < 0.7 else _rng.randf_range(1.2, 2.6)
 			var type := "rock%d" % _rng.randi_range(0, 2)
 			var g := _rng.randf_range(0.88, 1.1)
-			_add(type, Vector3(px, h - 0.15 * s, pz), _rng.randf() * TAU, Vector3(s, s * _rng.randf_range(0.7, 1.2), s), Color(g, g, g))
+			# Seat it on the lowest ground under its footprint, so on steep mountainsides
+			# the downhill edge doesn't hang in the air.
+			var base := h
+			for k in 4:
+				var a := k * PI * 0.5
+				base = minf(base, _terrain.sample_height(px + cos(a) * 0.85 * s, pz + sin(a) * 0.85 * s))
+			_add(type, Vector3(px, base - 0.15 * s, pz), _rng.randf() * TAU, Vector3(s, s * _rng.randf_range(0.7, 1.2), s), Color(g, g, g))
 			if s > 0.8:
 				var sphere := PhysicsServer3D.sphere_shape_create()
 				PhysicsServer3D.shape_set_data(sphere, 0.75 * s)

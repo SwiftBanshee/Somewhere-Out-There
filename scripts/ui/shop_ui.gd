@@ -55,13 +55,13 @@ func _sells(spec: Dictionary) -> bool:
 
 
 func _refresh() -> void:
-	_line.text = "%s\nYou have %d coins." % [_greeting, Progress.coins]
+	_line.text = "%s\nYou have %s." % [_greeting, UITheme.coins(Progress.coins)]
 	var buy := _clear("Buy")
 	_heading(buy, "FOR SALE  (goes in your bag)")
 	for id in Progress.ITEMS:
 		var price := int(Progress.ITEMS[id].get("buy", 0))
 		if price > 0 and _sells(Progress.ITEMS[id]):
-			_row(buy, "%s  -  %d coins" % [Progress.item_display_name(id), price], "Buy", _buy_item.bind(String(id), price), Progress.coins >= price and not Progress.bag_full())
+			_row(buy, "%s  -  %s" % [Progress.item_display_name(id), UITheme.coins(price)], "Buy", _buy_item.bind(String(id), price), Progress.coins >= price and not Progress.bag_full())
 	if vendor == "nell":
 		_note(buy, "Nell pays half as much again for fish as anyone else. See the Sell tab.")
 		_refresh_sell()
@@ -121,7 +121,7 @@ func _refresh_sell() -> void:
 			price = int(ceil(price * NELL_FISH_BONUS))
 		if price > 0:
 			any = true
-			_row(list, "%s  -  %d coins" % [e["name"], price], "Sell", _sell.bind(i, price))
+			_row(list, "%s  -  %s" % [e["name"], UITheme.coins(price)], "Sell", _sell.bind(i, price))
 	if not any and vendor == "nell":
 		_note(list, "No fish in your bag. Nell only buys fish (raw or cooked) - but she pays well. Catch some and bag them with Q.")
 	elif not any:

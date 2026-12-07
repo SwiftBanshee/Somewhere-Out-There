@@ -29,6 +29,7 @@ func _ready() -> void:
 	_slider("Field of view", 55.0, 100.0, 1.0, "fov")
 	_check("Fullscreen  (F11)", "fullscreen")
 	_check("Show FPS  (F3)", "show_fps")
+	_choice("Shadows", ["Low (fastest)", "Medium", "High (smoothest)"], "shadow_quality")
 	_heading("KEYS  (click, then press the new key)")
 	for pair in Settings.REBINDABLE:
 		_key_row(pair[0], pair[1])
@@ -73,6 +74,22 @@ func _slider(label: String, lo: float, hi: float, step: float, key: String) -> v
 			Settings.set_value(key, v))
 	row.add_child(s)
 	row.add_child(value_label)
+	_list.add_child(row)
+
+
+## A labelled drop-down; the setting holds the chosen index.
+func _choice(label: String, options: Array, key: String) -> void:
+	var row := HBoxContainer.new()
+	var l := UITheme.make_label(label, 19)
+	l.custom_minimum_size.x = 240
+	row.add_child(l)
+	var ob := OptionButton.new()
+	for o in options:
+		ob.add_item(String(o))
+	ob.selected = clampi(int(Settings.get(key)), 0, options.size() - 1)
+	ob.custom_minimum_size.x = 240
+	ob.item_selected.connect(func(i: int) -> void: Settings.set_value(key, i))
+	row.add_child(ob)
 	_list.add_child(row)
 
 

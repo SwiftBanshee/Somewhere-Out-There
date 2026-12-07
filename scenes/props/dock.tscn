@@ -9,7 +9,7 @@ size = Vector3(2.0, 0.15, 10.0)
 
 [sub_resource type="BoxMesh" id="post"]
 material = ExtResource("m2")
-size = Vector3(0.2, 3.0, 0.2)
+size = Vector3(0.2, 6.0, 0.2)
 
 [sub_resource type="BoxShape3D" id="s1"]
 size = Vector3(2.0, 0.15, 10.0)
@@ -26,25 +26,25 @@ position = Vector3(0, 0.1, -4.5)
 mesh = SubResource("deck")
 
 [node name="P1" type="MeshInstance3D" parent="."]
-position = Vector3(-0.95, -1.3, -1.0)
+position = Vector3(-0.95, -2.8, -1.0)
 mesh = SubResource("post")
 
 [node name="P2" type="MeshInstance3D" parent="."]
-position = Vector3(0.95, -1.3, -1.0)
+position = Vector3(0.95, -2.8, -1.0)
 mesh = SubResource("post")
 
 [node name="P3" type="MeshInstance3D" parent="."]
-position = Vector3(-0.95, -1.3, -5.0)
+position = Vector3(-0.95, -2.8, -5.0)
 mesh = SubResource("post")
 
 [node name="P4" type="MeshInstance3D" parent="."]
-position = Vector3(0.95, -1.3, -5.0)
+position = Vector3(0.95, -2.8, -5.0)
 mesh = SubResource("post")
 
 [node name="P5" type="MeshInstance3D" parent="."]
-position = Vector3(-0.95, -1.1, -9.3)
+position = Vector3(-0.95, -2.8, -9.3)
 mesh = SubResource("post")
 
 [node name="P6" type="MeshInstance3D" parent="."]
-position = Vector3(0.95, -1.1, -9.3)
+position = Vector3(0.95, -2.8, -9.3)
 mesh = SubResource("post")

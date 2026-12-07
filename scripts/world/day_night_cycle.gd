@@ -53,7 +53,15 @@ func _ready() -> void:
 	_env.glow_hdr_threshold = 0.95
 	_env.adjustment_contrast = 1.12
 	sun.light_angular_distance = 0.6   # soft-edged shadows
-	sun.shadow_blur = 1.0
+	sun.shadow_blur = 1.2
+	# Smooth shadows: cascades blend into each other (no hard seams), a touch of normal
+	# bias stops the faceted terrain shadowing itself in stripes, and the far edge fades out.
+	for l: DirectionalLight3D in [sun, moon]:
+		l.directional_shadow_blend_splits = true
+		l.shadow_normal_bias = 1.4
+		l.shadow_bias = 0.04
+		l.directional_shadow_fade_start = 0.8
+		l.directional_shadow_max_distance = 120.0
 	moon.shadow_enabled = true          # moonlit shadows (only one of sun/moon is ever on)
 	moon.light_color = Color(0.55, 0.66, 1.0)
 	_update()

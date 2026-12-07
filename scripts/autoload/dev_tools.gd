@@ -77,6 +77,66 @@ func on_world_ready(world: Node) -> void:
 	var terrain: Terrain = world.get_node("Terrain")
 	if args.has("day"):  # jump to a day (and its season): --day=17 is autumn
 		TimeManager.day = int(args["day"])
+	if args.has("floatcheck"):
+		_float_check(world)
+	if args.has("shadows"):  # --shadows=0|1|2 for this run only (not saved): bench each quality
+		Settings.shadow_quality = int(args["shadows"])
+		Settings.apply()
+	if args.has("reachtest"):  # --reachtest[=jump velocity]: run at each giant mushroom, jumping; can you get on top?
+		if String(args["reachtest"]).is_valid_float():
+			player.jump_velocity = float(args["reachtest"])
+		await get_tree().create_timer(1.0).timeout
+		(world.get_node("Regions") as RegionStreamer).wake_all()
+		for m in world.find_children("*", "StaticBody3D", true, false):
+			if not (m as Node).has_node("BounceArea"):
+				continue
+			# Hop up the toadstool steps one at a time, then onto the cap: a jump at a
+			# time, steering at the next top the way a player would.
+			var mp := (m as Node3D).global_position
+			var tops: Array = (m.get("step_tops") as Array).duplicate()
+			tops.append(mp + Vector3(0, 2.7, 0))
+			var first: Vector3 = tops[0]
+			var out := Vector3(first.x - mp.x, 0, first.z - mp.z).normalized()
+			var start := first + out * 1.6
+			start.y = terrain.sample_height(start.x, start.z) + 0.2
+			player.global_position = start
+			player.velocity = Vector3.ZERO
+			for k in 15:
+				await get_tree().physics_frame
+			var made := 0
+			var peak := 0.0
+			for target: Vector3 in tops:
+				var to := Vector3(target.x - player.global_position.x, 0, target.z - player.global_position.z)
+				player.camera_rig.yaw = rad_to_deg(atan2(-to.x, -to.z))  # (the camera looks down its -Z)
+				Input.action_press("move_forward")
+				Input.action_press("jump")
+				for k in 70:
+					await get_tree().physics_frame
+					if k == 4:
+						Input.action_release("jump")
+					peak = maxf(peak, player.global_position.y - mp.y)
+					if Vector2(target.x - player.global_position.x, target.z - player.global_position.z).length() < 0.25:
+						Input.action_release("move_forward")
+					if k > 10 and player.is_on_floor():
+						break
+				Input.action_release("move_forward")
+				for k in 10:
+					await get_tree().physics_frame
+				if player.global_position.y < target.y - 0.2 and peak < 5.0:
+					break
+				made += 1
+				if peak > 5.0:
+					break  # bounced!
+			print("REACH %s: %d of %d hops (steps then cap), highest %.1f m above its base%s" % [m.name, made, tops.size(), peak, "  BOING" if peak > 5.0 else ""])
+		get_tree().quit()
+	if args.has("solecheck"):  # how far the body's soles sit below the player's feet (rest pose)
+		await get_tree().create_timer(1.0).timeout
+		var m := player.visual.model
+		if m:
+			var aabb := m.body_mesh.global_transform * m.body_mesh.get_aabb()
+			print("SOLES: mesh bottom %.3f m vs feet %.3f m (diff %.3f), foot bones L %.3f R %.3f" % [aabb.position.y, player.global_position.y,
+				aabb.position.y - player.global_position.y, m.bone_world("Foot.L").y - player.global_position.y, m.bone_world("Foot.R").y - player.global_position.y])
+		get_tree().quit()
 	if args.has("voicesample"):  # --voicesample=file.wav : every villager saying a line, one after another
 		var all := PackedFloat32Array()
 		for n in get_tree().get_nodes_in_group("npc"):
@@ -238,6 +298,33 @@ func on_world_ready(world: Node) -> void:
 		lc.global_position = player.global_position + Vector3(2.0, 2.2, 3.5)
 		lc.look_at(player.global_position + Vector3(2.0, 0.8, -5.0))
 		lc.make_current()
+	if args.has("folk"):  # --folk[=a,b,c]: villagers in a row facing the camera (hats, hair, beards check)
+		var ids := String(args["folk"]).split(",", false) if not String(args["folk"]) in ["", "true"] else PackedStringArray(["gerald", "silas", "dot", "visitor", "otis", "ada", "rowan", "mabel", "nell", "teddy"])
+		var mgr := world.get_node("NPCManager") as NPCManager
+		while not mgr.ready_done:
+			await get_tree().process_frame
+		var base := player.global_position + Vector3(0, 0, -4.0)
+		base.y = terrain.sample_height(base.x, base.z)
+		var k := 0
+		for id in ids:
+			var n := world.get_node_or_null("Villagers/" + String(id).capitalize()) as NPC
+			if n == null:
+				continue
+			n.set_active(true)
+			n.brain.set_process(false)
+			n.brain.finish_activity()
+			var at := base + Vector3((k - (ids.size() - 1) * 0.5) * 1.1, 0, 0)
+			at.y = terrain.sample_height(at.x, at.z)
+			n.place_at(at, null)
+			n.visual.rotation.y = PI  # facing +Z, towards the camera
+			k += 1
+		player.visible = false
+		var fc := Camera3D.new()
+		world.add_child(fc)
+		fc.fov = 40.0
+		fc.global_position = base + Vector3(0, 1.5, 4.0 + ids.size() * 0.75)
+		fc.look_at(base + Vector3(0, 1.2, 0))
+		fc.make_current()
 	if args.has("selfie"):
 		# A camera in front of the player, looking back at them (outfit screenshots).
 		await get_tree().create_timer(0.5).timeout
@@ -256,6 +343,13 @@ func on_world_ready(world: Node) -> void:
 		await get_tree().create_timer(1.0).timeout
 	if args.has("bag"):
 		world.get_node("BagUI").call("open")
+	if args.has("shop"):  # --shop=mabel|nell : the shop window (screenshots)
+		Progress.add_coins(60)
+		world.get_node("ShopUI").call("open_vendor", "mabel" if String(args["shop"]) in ["", "true"] else String(args["shop"]))
+	if args.has("kitchen"):  # the farmhouse stove's cooking window (screenshots)
+		for it in ["carrot", "carrot", "apple", "apple", "bread", "fish"]:
+			Progress.add_to_bag(it)
+		world.get_node("KitchenUI").call("open")
 	if args.has("pause"):
 		var pm := world.get_node("PauseMenu")
 		pm.call("open")
@@ -637,6 +731,20 @@ func _story_test(world: Node, player: Player) -> void:
 		(world.get_node("Regions") as RegionStreamer).update_now()
 		for k in 5:
 			await get_tree().physics_frame
+		# She's Hattie's: no riding until Hattie says so (pat her, offer an apple, tell Hattie).
+		var hattie := world.get_node("Villagers/Hattie") as NPC
+		var locked := not horse.may_ride() and horse._prompt().begins_with("Pat")
+		horse._use(player)
+		var offered := Story.available_favours(hattie).has("clover")
+		Story.accept_favour("clover")
+		var apple := _spawn_item(world, "res://scenes/props/apple.tscn", player.global_position + Vector3(0, 1, 0))
+		player.interactor.pick_up(Interactable.find_on(apple) as Carryable)
+		await get_tree().physics_frame
+		var offer_prompt := horse._prompt()
+		horse._use(player)
+		Story.talk_line("hattie")
+		check.call("Clover is Hattie's: locked %s, favour offered %s, '%s', then allowed %s" % [locked, offered, offer_prompt, horse.may_ride()],
+			locked and offered and offer_prompt.begins_with("Offer") and Story.is_done("clover") and horse.may_ride())
 		horse.mount(player)
 		var ride_from := player.global_position
 		Input.action_press("move_forward")
@@ -1802,6 +1910,53 @@ func _collect(node: Node, out: Array) -> void:
 
 ## Mabel outside her door, Gerald inside, each about to walk to the other's spot
 ## (the doorway test and the --doorway screenshot). Returns [a, b, inside, outside].
+## --floatcheck: after things settle, look under every prop for a gap to whatever's
+## below it, and list the ones hovering (or sunk deep). Wakes every region first.
+func _float_check(world: Node) -> void:
+	var regions := world.get_node("Regions") as RegionStreamer
+	await get_tree().create_timer(4.0).timeout
+	regions.wake_all()
+	regions.set_process(false)
+	await get_tree().create_timer(2.0).timeout
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	var bodies: Array = []
+	for root_name in ["Locations", "Extras", "Bay", "RouteZero", "Revival", "Cove", "Exploration", "Homes", "Pastimes", "WildFinds"]:
+		var r := world.get_node_or_null(root_name)
+		if r:
+			bodies.append_array(r.find_children("*", "PhysicsBody3D", true, false))
+	var found := 0
+	for b: PhysicsBody3D in bodies:
+		if b is CharacterBody3D or not b.is_visible_in_tree():
+			continue
+		var aabb := AABB()
+		var first := true
+		for mi in b.find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).is_visible_in_tree() and (mi as MeshInstance3D).mesh:
+				var box := (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+				aabb = box if first else aabb.merge(box)
+				first = false
+		if first or aabb.size.y < 0.05:
+			continue
+		# Probe a few points under the footprint; the smallest gap is what it rests on.
+		var low := INF
+		for off in [Vector2(0, 0), Vector2(0.3, 0.3), Vector2(-0.3, 0.3), Vector2(0.3, -0.3), Vector2(-0.3, -0.3)]:
+			var p := aabb.get_center() + Vector3(aabb.size.x * off.x, 0, aabb.size.z * off.y)
+			p.y = aabb.position.y + 0.05
+			var q := PhysicsRayQueryParameters3D.create(p, p - Vector3(0, 6, 0), 1 | 4)
+			q.exclude = [b.get_rid()]
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty():
+				low = minf(low, aabb.position.y - (hit["position"] as Vector3).y)
+		if low != INF and low > 0.12:
+			found += 1
+			var kids := []
+			for c in b.get_children():
+				kids.append(String(c.name))
+			print("FLOAT %5.2f m  %s at %s  %s" % [low, String(world.get_path_to(b)), b.global_position.snapped(Vector3.ONE * 0.1), kids.slice(0, 4)])
+	print("FLOATCHECK: %d bodies checked, %d hovering" % [bodies.size(), found])
+	get_tree().quit()
+
+
 func _stage_doorway(world: Node, player: Player) -> Array:
 	var mgr := world.get_node("NPCManager") as NPCManager
 	while not mgr.ready_done:

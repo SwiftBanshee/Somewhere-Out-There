@@ -202,14 +202,17 @@ func _rebuild() -> void:
 			glow.box(pane, pane_size, Color.WHITE)
 
 	if sign_text != "":
-		kit.box(Vector3(0, FLOOR_Y + door_h + 0.5, d * 0.5 + 0.1), Vector3(minf(w - 0.6, sign_text.length() * 0.28 + 0.6), 0.55, 0.08), trim.darkened(0.2))
+		# Above the door, but always clear of the roof's overhang on low buildings.
+		var low := size.y < 3.4
+		var sign_y := FLOOR_Y + door_h + (0.25 if low else 0.5)
+		kit.box(Vector3(0, sign_y, d * 0.5 + 0.1), Vector3(minf(w - 0.6, sign_text.length() * 0.28 + 0.6), 0.42 if low else 0.55, 0.08), trim.darkened(0.2))
 		var label := Label3D.new()
 		label.text = sign_text
-		label.font_size = 64
+		label.font_size = 54 if low else 64
 		label.pixel_size = 0.005
 		label.outline_size = 8
 		label.modulate = Color(0.98, 0.94, 0.82)
-		label.position = Vector3(0, FLOOR_Y + door_h + 0.5, d * 0.5 + 0.16)
+		label.position = Vector3(0, sign_y, d * 0.5 + 0.16)
 		root.add_child(label)
 
 	var mi := MeshInstance3D.new()

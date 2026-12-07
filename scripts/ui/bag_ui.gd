@@ -18,7 +18,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
-	_line.text = "%d coins   ·   %d / %d things in the bag" % [Progress.coins, Progress.bag.size(), Progress.BAG_SIZE]
+	_line.text = "%s   ·   %d / %d things in the bag" % [UITheme.coins(Progress.coins), Progress.bag.size(), Progress.BAG_SIZE]
 	var bag := _clear("Bag")
 	if Progress.bag.is_empty():
 		_note(bag, "Empty. Hold something small and press Q to put it in your bag.")

@@ -109,6 +109,9 @@ func open() -> void:
 	visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var hud := get_tree().current_scene.get_node_or_null("HUD")
+	if hud and hud.has_method("hide_hint"):
+		hud.call("hide_hint")  # (the early controls reminder peeked out under the menu)
 
 
 func close() -> void:
@@ -190,7 +193,7 @@ func _refresh_story() -> void:
 	if (Story.jobs.get("taken", {}) as Dictionary).is_empty():
 		_line("   None taken. The Town Board in the square has three new ones every morning.", 17, dim)
 	for job_id in Story.jobs.get("taken", {}):
-		_line("   ★ %s  (%d coins)" % [Story.job_text(job_id), Story.job_pay(job_id)], 17)
+		_line("   ★ %s  (%s)" % [Story.job_text(job_id), UITheme.coins(Story.job_pay(job_id))], 17)
 	_line(" ", 8)
 	_line("TOWN PROJECTS  %d / %d" % [Story.projects.size(), (Story.defs["projects"] as Dictionary).size()], 20)
 	for pid in Story.defs["projects"]:
@@ -247,7 +250,8 @@ func _add_wildlife() -> void:
 func _refresh_journal() -> void:
 	for c in _journal.get_children():
 		c.queue_free()
-	_journal.add_child(UITheme.make_label("Day %d, %s.  You've been out here a while." % [TimeManager.day, TimeManager.get_clock_text()], 18))
+	var how_long := "Your first day in the valley." if TimeManager.day <= 1 else ("Your second day here." if TimeManager.day == 2 else "You've been out here %d days now." % TimeManager.day)
+	_journal.add_child(UITheme.make_label("Day %d, %s.  %s" % [TimeManager.day, TimeManager.get_clock_text(), how_long], 18))
 	_journal.add_child(UITheme.make_label(" ", 8))
 	_journal.add_child(UITheme.make_label("PLACES DISCOVERED", 20, true))
 	if DiscoveryManager.locations.is_empty():

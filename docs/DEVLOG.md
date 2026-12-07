@@ -669,3 +669,49 @@ of profile strings, and villagers still used the code-built bodies.
 - Fishing rod: on the ice it casts into a hole in front of you; casting from the shore onto ice gets a hint. FishLeaps never jump through ice.
 - Item `bait` (Nell, 2 coins): used per cast if in the bag; bite timer x0.55, no boot, rare fish weight x1.8 (`Progress.pick_fish(..., bait)`).
 - Storytest: stand + glide on the ice (2.9 m after letting go), ice fishing with bait.
+
+## Polish: floating things, hats, shadows, jump, Clover's owner
+
+- Pumpkins (pumpkin.tscn, crop_pumpkin.tscn): collision is now a squat cylinder matching the mesh (the sphere was taller than the squashed mesh, so they hovered ~6 cm).
+- Gull Rock: workshop walls, bench legs and tripod carry 1.2 m footings down into the island (`WORKSHOP_WALLS`), pine trunks rooted 0.9 m deep - the low-poly island surface dips between vertices.
+- Hats: `CharacterModel.own_hat_surfaces()` finds a body's modelled hat (materials named Hat*, or the pirate's tricorn). NPCs on such bodies hide our code-built hat/cap/bun and recolour theirs with `hat_color` (a lighter band for the second surface); the player hides theirs on such outfits. Beards moved to their own FaceHolder.
+- Shadows: directional shadow map 8192, soft filter quality 4 (positional 3), `directional_shadow_blend_splits`, normal bias 1.4, bias 0.04, fade from 80% of 120 m, for sun and moon.
+- Jump: `jump_velocity` 6.3 -> 4.7 (about 1.1 m instead of 2 m). Mounts can set their own (`RideableHorse.jump_velocity = 5.8`).
+- Clover belongs to Hattie: `may_ride()` needs flag `clover_ok` (or the `saddle_up` secret from an older save). Before that E pats her (first time: flag `clover_met`, the brass tag), or with an apple in hand offers it (flag `clover_apple`). New favour "Clover" (Hattie, requires `flag:clover_met`): apple, then tell Hattie -> `clover_ok`.
+- Dev flag `--folk[=ids]`; storytest checks Clover's permission flow.
+
+## Polish 2: a float audit, cove dock posts, Shadows setting, mushroom steps
+
+- `--floatcheck`: wakes every region, waits for physics to settle, then raycasts under every prop body's mesh bounds and lists anything with more than 12 cm of air under it. 303 bodies: real ones fixed (the cove jetty's posts stopped short of the sea bed - dock posts are now 6 m), the rest are things that are meant to be there (ducks and the water lily on water, hopping rabbits, a drawer in its dresser).
+- `Settings.shadow_quality` (0/1/2, saved): sun shadow map 2048/4096/8192 and soft filter low/medium/high; a "Shadows" drop-down in Display settings (`SettingsPanel._choice`).
+- The lower jump made the Mushroom Grove's caps (2.7 m) unreachable, so "Boing" was lost. Each giant mushroom now grows three toadstool steps (0.85 / 1.65 / 2.4 m) curling round the stem on its uphill side, the top one outside the cap's rim. `--reachtest[=jump velocity]` hops a bot up each mushroom: all three reached and bounced with the 4.7 jump.
+- Checked: well rim 0.85 m, fox den 0.8 m (fine); the player's soles sit within 1 cm of the floor (the "sunk in the ice" look was the shoe in its own shadow).
+- Dev flags `--floatcheck`, `--reachtest`, `--solecheck`.
+- Tick boxes in Settings had no visible box on the dark panel (the theme had no check icons): `UITheme._tick_icon` draws a cream outline / gold box with a tick.
+- Re-ran `--floatcheck`: the dock is fixed; the 11 left are all meant to be there (ducks and the lily on water, rabbits mid-hop, a drawer inside its dresser, the island over the sea bed).
+
+## Polish 3: a screenshot tour
+
+- Toured town, farm, cabin, campsite, Lookout Hill, the cove, the lighthouse and the bus stop at 10:30.
+- Building signs on low buildings (under 3.4 m) sit just above the door on a slimmer board with smaller text: "THE SALTY KIPPER" was cut off by the roof overhang.
+- Scattered rocks are seated on the lowest ground under their footprint (4 samples at 0.85 x size), so on steep mountainsides the downhill edge no longer hangs in the air. No extra RNG calls, so the world layout is unchanged.
+- `--shadows=0|1|2` (this run only). Bench: low 209-255 fps, medium 206-249, high 193-244.
+
+## Polish 4: conversations and panels
+
+- Toured interiors (shop: fine; the lighthouse keeper sleeps 6:30-14:00 by design, in the dark) and four places at night (lamps, windows, stars, fireflies all right).
+- Conversation camera: swings further round (0.5 rad) and wider (side offset 1.45, distance 3.3), and tilts so the villager's face sits in the upper third of the screen: the angle is measured from the camera's pivot, not the camera (which rises as it tilts and fed back into a runaway). Indoors, when walls push the camera within 1.7 m, the player steps out of the shot.
+- UI panels nearly opaque (alpha 0.86 -> 0.94): the world behind made the board and bag text hard to read.
+
+## Polish 5: buns, titles, wording
+
+- Bun/hair villagers on a body that comes with a hat (Mabel, Teddy on OldClassy_Female; Hattie on Worker_Female) have the modelled hat hidden (`CharacterModel.hide_surfaces`) and wear their own look. Head size is now measured without hat surfaces, and buns sit on the measured top of the hair.
+- Big titles queue in the HUD: they wait while input is locked (conversations, menus, notes, cutscenes) and play one at a time; a title on screen steps aside while you talk.
+- Wording: "1 coin" / "N coins" everywhere (`UITheme.coins`), stove recipes read "2 carrots (you have 2)" (`UITheme.count_of`), the journal's opening line counts your days, the stove mentions "the town fair" (its name changes with the season).
+- The early controls reminder no longer peeks out from under the pause menu.
+- Dev flags `--shop[=vendor]`, `--kitchen`.
+
+## README cut down
+
+- README rewritten as a ~95-line summary: pitch, one fresh lead picture (`hero_town.png`) and twelve current ones, what's in the game, how to play, short controls, a **To do** checklist, links, credits.
+- The old 822-line README is kept whole as `docs/HISTORY.md`; its technical half (how it's built, project structure, every dev flag) is `docs/DEVELOPER.md`. New dev flags go in DEVELOPER.md from now on; the README's To do list is kept current instead.

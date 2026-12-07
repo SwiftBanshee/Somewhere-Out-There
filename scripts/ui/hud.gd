@@ -243,10 +243,13 @@ func _build_hint() -> void:
 func _process(_delta: float) -> void:
 	_toasts.visible = not EventBus.input_locked  # keep conversations and notes uncluttered
 	_tip.visible = not EventBus.input_locked
+	_title.visible = not EventBus.input_locked  # (a title already showing steps aside for a conversation)
+	_subtitle.visible = _title.visible
+	_next_title()
 	if EventBus.input_locked and _hint.visible:
 		_hint.hide()  # the early controls reminder steps aside for conversations and notes (for good)
 	_clock.text = "%s, day %d   %s   %s" % [TimeManager.season_name(), TimeManager.day, TimeManager.get_period(), TimeManager.get_clock_text()]
-	_coins.text = "%d coins" % Progress.coins
+	_coins.text = UITheme.coins(Progress.coins)
 	_fps.visible = Settings.show_fps
 	if _fps.visible:
 		_fps.text = "%d FPS" % Engine.get_frames_per_second()
@@ -379,9 +382,34 @@ func _next_card() -> void:
 	tw.tween_callback(_next_card)
 
 
+## The early controls reminder goes for good (opening the menu shows the full controls).
+func hide_hint() -> void:
+	if _hint:
+		_hint.hide()
+
+
+## Big titles wait their turn: not over a conversation or a menu, and one at a time.
+var _titles: Array = []
+
+
 func _show_title(title: String, subtitle: String) -> void:
 	if DevTools.args.has("logtoasts"):
 		print("TITLE %.1fs: %s / %s" % [Time.get_ticks_msec() / 1000.0, title, subtitle])
+	for t in _titles:
+		if t[0] == title:
+			return  # (already waiting)
+	_titles.append([title, subtitle])
+	_next_title()
+
+
+func _next_title() -> void:
+	if _titles.is_empty() or EventBus.input_locked or (_title_tween and _title_tween.is_running()):
+		return
+	var t: Array = _titles.pop_front()
+	_play_title(String(t[0]), String(t[1]))
+
+
+func _play_title(title: String, subtitle: String) -> void:
 	_title.text = title
 	_subtitle.text = subtitle
 	if _title_tween:

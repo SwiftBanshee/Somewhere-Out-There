@@ -15,7 +15,7 @@ enum State { NORMAL, SITTING }
 @export var ground_accel := 12.0
 @export var ground_decel := 14.0
 @export var air_accel := 3.0
-@export var jump_velocity := 6.3
+@export var jump_velocity := 4.7  ## about a 1.1 m hop (was 6.3: two metres, higher than your head)
 @export var fall_gravity_multiplier := 1.6
 @export var turn_speed := 12.0
 @export var coyote_time := 0.12
@@ -217,7 +217,7 @@ func _process_movement(delta: float) -> void:
 			var g := _gravity * (fall_gravity_multiplier if velocity.y < 0.0 else 1.0)
 			velocity.y -= g * delta
 		if _jump_buffer > 0.0 and _coyote > 0.0 and (bike == null or bike.get("can_jump") == true):
-			velocity.y = jump_velocity
+			velocity.y = float(bike.get("jump_velocity")) if bike and bike.get("jump_velocity") != null else jump_velocity
 			_jump_buffer = 0.0
 			_coyote = 0.0
 			visual.on_jump()
