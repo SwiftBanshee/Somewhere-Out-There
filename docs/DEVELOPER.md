@@ -191,6 +191,10 @@ godot --path . -- --world --hour=21
 | `--talk=mabel` | Open a conversation with a villager |
 | `--event=festival,lost_dog` | Force today's town events (market, lost_dog, power_cut, festival, visitor) |
 | `--storytest` | Run the story test: chapters, favours, jobs, projects, farm beds, stall, dialogue, villager bodies, saving, the finale (`--ending=go` for the other ending) |
+| `--fairplay[=days]` | Honest playthrough bot (no free coins): farm, stall, odd jobs, post, easy favours, funds what it can afford, then the ending. Prints `FAIRPLAY:` lines and a summary. Add `--fairfull` to fund every project before the ending. Use `--savefile=devtest_fair` |
+| `--burst=dir` (+ `--every=N`) | Save a screenshot every N frames (default 30) into a folder, e.g. to check a cutscene frame by frame (use `--fixed-fps 30`) |
+| `--areamap=x0,z0,x1,z1` | Print an ASCII map: `#` road, `T` tree, `B` building or other solid thing, `.` open ground |
+| `--fpslog=secs` | Print the frame rate and worst frame each second with normal vsync (`--vsyncmode=0..3`, `--maxfps=N` to compare) |
 | `--nohud` | Hide all on-screen UI (clean screenshots) |
 | `--noshafts` | Hide the forest light shafts (for comparisons) |
 | `--voicesample=file.wav` | Save every villager saying a line in their babble voice |

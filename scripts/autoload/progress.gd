@@ -482,9 +482,8 @@ func apply_look(player: Player) -> void:
 	hat_mesh.visible = hat != "none" and not own_hat
 	hat_mesh.material_override = null
 	hat_mesh.position.y = 0.13 if hat == "beanie" else 0.17
-	if hat == "beanie":
-		hat_mesh.mesh = hat_mesh.get_meta("beanie_mesh")
-	elif hat != "none":
+	pompom.position.y = 0.27
+	if hat != "none":
 		hat_mesh.mesh = _hat_mesh(hat)
 	var col: Color = JACKETS[jacket]["color"]
 	var m := StandardMaterial3D.new()
@@ -498,6 +497,13 @@ func _hat_mesh(id: String) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	match id:
+		"beanie":
+			# A rounded knit hat with a folded cuff (the old flat-topped cone read as a lampshade).
+			var r := Color(0.68, 0.16, 0.14)
+			kit.cylinder(Vector3(0, -0.12, 0), 0.262, 0.262, 0.085, 14, r.darkened(0.12))  # the cuff
+			var tiers := [[-0.04, 0.252, 0.236, 0.06], [0.02, 0.236, 0.2, 0.05], [0.07, 0.2, 0.145, 0.04], [0.11, 0.145, 0.0, 0.035]]
+			for t in tiers:
+				kit.cylinder(Vector3(0, t[0], 0), t[1], t[2], t[3], 14, r)
 		"cap":
 			var c := Color(0.42, 0.36, 0.3)
 			kit.cylinder(Vector3(0, -0.06, 0), 0.235, 0.22, 0.12, 10, c)

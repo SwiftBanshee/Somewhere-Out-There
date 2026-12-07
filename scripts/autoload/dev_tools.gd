@@ -70,11 +70,61 @@ func _menu_shot() -> void:
 		get_tree().quit()
 
 
+func _burst(dir: String, every: int) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var n := 0
+	while is_inside_tree():
+		for i in maxi(1, every):
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [dir, n])
+		n += 1
+
+
 func on_world_ready(world: Node) -> void:
 	if args.is_empty():
 		return
 	var player: Player = world.get_node("Player")
 	var terrain: Terrain = world.get_node("Terrain")
+	if args.has("areamap"):  # --areamap=x0,z0,x1,z1: ASCII map, # road, T tree trunk, B building/static, . open
+		var a := String(args["areamap"]).split(",")
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var space: PhysicsDirectSpaceState3D = (world as Node3D).get_world_3d().direct_space_state
+		for z in range(int(a[1]), int(a[3]) + 1, 2):
+			var row := "%4d " % z
+			for x in range(int(a[0]), int(a[2]) + 1, 2):
+				var q := PhysicsShapeQueryParameters3D.new()
+				var ball := SphereShape3D.new()
+				ball.radius = 1.0
+				q.shape = ball
+				q.transform = Transform3D(Basis.IDENTITY, Vector3(x, terrain.sample_height(x, z) + 2.0, z))
+				q.collision_mask = 1
+				var hit: Array[Dictionary] = space.intersect_shape(q, 1)
+				if not hit.is_empty():
+					row += "T" if hit[0]["collider"] is Nature else "B"
+				elif terrain.road_distance_fast(x, z) < terrain.road_width:
+					row += "#"
+				else:
+					row += "."
+			print("AREAMAP ", row)
+	if args.has("vsyncmode"):  # --vsyncmode=0..3 (disabled, enabled, adaptive, mailbox) for frame-rate checks
+		DisplayServer.window_set_vsync_mode(int(args["vsyncmode"]) as DisplayServer.VSyncMode)
+	if args.has("maxfps"):
+		Engine.max_fps = int(args["maxfps"])
+	if args.has("fpslog"):  # --fpslog=secs: print the frame rate and worst frame each second (normal vsync)
+		for s in int(args["fpslog"]):
+			var worst := 0.0
+			var t0 := Time.get_ticks_usec()
+			var last := t0
+			while Time.get_ticks_usec() - t0 < 1000000:
+				await get_tree().process_frame
+				var now := Time.get_ticks_usec()
+				worst = maxf(worst, (now - last) / 1000.0)
+				last = now
+			print("FPSLOG %2ds: %d fps, worst frame %.1f ms, vsync %d, focused %s" % [s, Engine.get_frames_per_second(), worst, DisplayServer.window_get_vsync_mode(), get_window().has_focus()])
+	if args.has("burst"):  # --burst=dir [--every=N]: save a screenshot every N frames (default 30) into dir
+		_burst(String(args["burst"]), int(args.get("every", "30")))
 	if args.has("day"):  # jump to a day (and its season): --day=17 is autumn
 		TimeManager.day = int(args["day"])
 	if args.has("floatcheck"):
@@ -456,6 +506,9 @@ func on_world_ready(world: Node) -> void:
 		await _selftest(world, player)
 	if args.has("storytest"):
 		await _story_test(world, player)
+	if args.has("fairplay"):  # --fairplay[=days]: an honest playthrough bot (no free coins)
+		var days := int(args["fairplay"]) if String(args["fairplay"]).is_valid_int() else 60
+		await load("res://scripts/autoload/dev_fairplay.gd").new().run(get_tree(), world, player, days)
 	if args.has("savecheck"):
 		while not (world.get_node("NPCManager") as NPCManager).ready_done:
 			await get_tree().process_frame

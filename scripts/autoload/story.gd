@@ -162,7 +162,10 @@ func goal_lines() -> Array:
 			if is_done(id):
 				main_done += 1
 	var town := "Fernhollow is %s" % stage_name()
-	town += "  (the ending needs Thriving)" if stage() < 3 else "  ✓"
+	if stage() >= 3 and projects.size() >= 5:
+		town += "  ✓"
+	else:
+		town += "  (the ending needs Thriving and 5 projects, %d done)" % projects.size()
 	if flags.has("the_end"):
 		return ["THE STORY IS TOLD  ✓   Fernhollow carries on - and so can you.", "%s   ·   Main story %d / %d" % [town, main_done, main]]
 	return ["GOAL: bring Fernhollow back to life, and find out where R. went.",
@@ -431,7 +434,8 @@ func on_give(npc_id: String, item_id: String) -> String:
 			pay += 2
 		Progress.add_coins(pay)
 		EventBus.notify.emit("Odd job done: %s. +%d coins" % [j["text"], pay])
-		add_revival(1)
+		if (jobs["done"] as Array).size() == 1:
+			add_revival(1)  # only the day's first job lifts the town (no grinding spirit out of errands)
 		return ["Perfect, that's just what I needed. Here's your pay.", "You're a lifesaver. Here you go.", "Spot on. Pleasure doing business."][randi() % 3]
 	var st: Dictionary = state[target]
 	var need2 := _count_of(String(current_step(target)["goal"]))

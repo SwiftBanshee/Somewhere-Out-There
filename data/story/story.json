@@ -6,9 +6,9 @@
 	"stages": [
 		{"at": 0, "name": "Fading", "blurb": "Shutters down, weeds up. Fernhollow is quietly giving up."},
 		{"at": 10, "name": "Stirring", "blurb": "People are talking again. Somebody swept the square."},
-		{"at": 24, "name": "Waking", "blurb": "Lights in windows, coins changing hands, a bit of noise."},
-		{"at": 42, "name": "Thriving", "blurb": "Fernhollow is busy. Busy! Mabel had to sit down."},
-		{"at": 64, "name": "Home", "blurb": "Nobody calls it managed decline any more."}
+		{"at": 28, "name": "Waking", "blurb": "Lights in windows, coins changing hands, a bit of noise."},
+		{"at": 60, "name": "Thriving", "blurb": "Fernhollow is busy. Busy! Mabel had to sit down."},
+		{"at": 90, "name": "Home", "blurb": "Nobody calls it managed decline any more."}
 	],
 	"projects": {
 		"farm_repair": {"name": "Patch up Hollow Farm", "cost": 40, "revival": 5, "requires": "quest:arrival",
@@ -83,7 +83,7 @@
 			],
 			"reward": {"coins": 30, "revival": 3},
 			"done": "R. went with them. R. says they'll be back 'when the radio starts to sing'."},
-		"radio_sings": {"kind": "main", "chapter": 6, "title": "When the Radio Sings", "requires": "quest:lights,quest:signs_of_life,stage:3", "auto": true,
+		"radio_sings": {"kind": "main", "chapter": 6, "title": "When the Radio Sings", "requires": "quest:lights,quest:signs_of_life,stage:3,projects:5", "auto": true,
 			"summary": "The town is thriving, and the cabin radio has started humming on its own.",
 			"steps": [
 				{"text": "Listen to the cabin radio between midnight and 4 AM", "goal": "flag:radio_sang"},

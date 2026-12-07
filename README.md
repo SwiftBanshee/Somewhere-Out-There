@@ -66,9 +66,15 @@ The full list is in the pause menu's **Controls** tab.
 
 Things that still need to happen, roughly in order:
 
-- [ ] **Play it start to finish on a real run** (not just the automatic tests) and note anything that feels off.
-      Worth checking by hand after the latest audit: loading an old save still keeps everything; the stall's
-      takings feel fair (shop-bought goods now sell at cost); winter villagers stay off the frozen lake.
+**Fixed after the 7 Dec playtest:** the story could be finished on day 4 (now the ending needs *Thriving* and 5
+funded projects, about day 11 at the earliest; *Home* comes when everything is funded, about day 17); only the
+day's first odd job adds town spirit; the intro bus no longer drives through the trees; the beanie is a proper
+round hat; the game ran at 30 FPS with vsync on Windows (now uses Vulkan: a steady 60).
+
+- [ ] **Play it start to finish by hand** and note anything that feels off. Check how the new pace feels; that loading
+      an old save keeps everything (saves past the old targets may drop a town stage); winter villagers stay off
+      the frozen lake. Mabel's apple job can still be done with apples bought from Mabel (it pays; it just no longer
+      grinds town spirit).
 - [ ] **Keep auditing** (ongoing): wildlife edge cases, physics objects, NPC routines over many days, UI flows.
 - [ ] **Listen to the sound properly.** Sound levels were balanced by measurement only.
 - [ ] **Check the lower jump everywhere.** It's about 1.1 m now; the mushrooms got steps, but there may be other

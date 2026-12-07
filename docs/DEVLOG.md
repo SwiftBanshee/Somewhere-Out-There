@@ -765,3 +765,16 @@ Checked and fine: no runtime script errors in any test or simulation; "leaked in
 - **Kites.** New item `kite` (Mabel, 12 coins; scenes/props/kite.tscn, scripts/props/kite.gd). Hold it under open sky and press F: it climbs on the wind with a sagging string, bobs with gusts (more in rain), and the wind turns day by day. Higher ground, higher kite (about 6 m on the flat, 16 m from Lookout Hill). F again or letting go reels it in. Six seconds aloft by the standing stones is secret `high_flyer`. The flying kite is unshaded cloth, so it never goes black against the sun.
 - **Fetch.** Once Scruff is your friend (or pet), anything you throw near him that isn't food (up to 2 kg, within 28 m) gets chased down and dropped at your feet, with a little trust each time. Secret `fetch`.
 - Story test covers all three. Dev flags `--cozy=mushrooms` (with `--day=17`, `--bush=N`) and `--cozy=kite`.
+
+## Playtest, 7 Dec
+
+- All automatic runs pass: story test (both endings), self-test, save round-trip, save safety, wildlife tour (55 animals, no problems), a simulated villager day.
+- New `--fairplay` bot (scripts/autoload/dev_fairplay.gd) plays with no free coins. Result: Thriving on day 3, the ending possible on day 4 with 3 of 7 projects funded. With `--fairfull` every project is funded by day 17 (stall 264, Mabel 124, post 84, jobs 68, favours 67 coins), town spirit ends at 102. Pacing bugs logged in the README To do.
+
+## Playtest fixes, 7 Dec
+
+- **Pacing.** Stage targets raised: Waking 28, Thriving 60, Home 90 (were 24/42/64). The last chapter also needs 5 funded projects (`projects:5` in its `requires`); the goal line says how many you have. Only the first odd job each day adds town spirit. Fair-play bot: earliest ending day 11 with 5 projects (was day 4 with 3); funding everything reaches Home on day 17. Saves past the old targets may load a stage lower.
+- **Intro bus.** It used to U-turn through the pines west of the stop. `LEAVE_ROAD` now pulls north, turns round in the open field east of the road (checked with the new `--areamap`) and heads back down the valley; the shot is longer (25 s) and the camera watches from south of the stop.
+- **Beanie.** The flat-topped cone is replaced by a rounded knit hat with a folded cuff (`Progress._hat_mesh("beanie")`), so it covers the hair and leaves no gap at the back.
+- **Frame rate.** With D3D12 and vsync the game was locked at 30 FPS on a 60 Hz screen (every other refresh), though it renders at ~200. Vulkan with vsync is a steady 60 and benchmarks the same or faster (200-234 fps), so `driver.windows` is now `vulkan` (Godot falls back to D3D12 where Vulkan is missing).
+- New dev flags: `--burst`, `--areamap`, `--fpslog`, `--vsyncmode`, `--maxfps`. A key-pressing play bot was tried and removed (its straight-line walking got stuck).
