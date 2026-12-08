@@ -136,6 +136,7 @@ var homes: Dictionary = {}      ## home id -> true
 var furniture: Dictionary = {}  ## furniture id -> how many in storage
 var placed: Array = []          ## [{id, home, pos: Vector3, rot: float}]
 var hat := "beanie"
+var rested_day := -1  ## the day you woke up from a proper night in a bed (walk a little faster till evening)
 var hats: Array = ["beanie", "none"]
 var jacket := "yellow"
 var jackets: Array = ["yellow"]
@@ -170,7 +171,12 @@ func available_bodies() -> Dictionary:
 	return out
 
 
+func is_well_rested() -> bool:
+	return rested_day == TimeManager.day and TimeManager.get_hours() < 18.0
+
+
 func reset() -> void:
+	rested_day = -1
 	body = "male"
 	fish_log.clear()
 	best_skips = 0
@@ -552,7 +558,7 @@ func to_dict() -> Dictionary:
 	for p in placed:
 		pl.append({"id": p["id"], "home": p["home"], "pos": [p["pos"].x, p["pos"].y, p["pos"].z], "rot": p["rot"]})
 	return {"coins": coins, "bag": bag.duplicate(true), "xp": xp.duplicate(), "homes": homes.duplicate(),
-		"furniture": furniture.duplicate(), "placed": pl, "hat": hat, "hats": hats.duplicate(),
+		"furniture": furniture.duplicate(), "placed": pl, "hat": hat, "hats": hats.duplicate(), "rested_day": rested_day,
 		"jacket": jacket, "jackets": jackets.duplicate(),
 		"fish_log": fish_log.duplicate(true), "best_skips": best_skips, "bike": bike.duplicate(true), "horse": horse.duplicate(true), "cozy": cozy.duplicate(true), "body": body}
 
@@ -573,6 +579,7 @@ func from_dict(d: Dictionary) -> void:
 			continue  # (a damaged or retired entry: skip it rather than crash)
 		placed.append({"id": String(p["id"]), "home": String(p.get("home", "")), "pos": SaveGame.to_v(p.get("pos")), "rot": float(p.get("rot", 0.0))})
 	hat = String(d.get("hat", "beanie"))
+	rested_day = int(d.get("rested_day", -1))
 	hats = (d.get("hats", ["beanie", "none"]) as Array).duplicate()
 	jacket = String(d.get("jacket", "yellow"))
 	jackets = (d.get("jackets", ["yellow"]) as Array).duplicate()

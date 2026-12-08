@@ -11,7 +11,7 @@ var _terrain: Terrain
 
 
 func _ready() -> void:
-	_wind = _loop("wind", -15.0)
+	_wind = _loop("wind", -26.0)
 	_crickets = _loop("crickets", -80.0)
 	_waves = _loop("waves", -80.0)
 
@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 	var wet := Weather.rain
 	var target := -21.0 if night and wet < 0.4 else -80.0
 	_crickets.volume_db = move_toward(_crickets.volume_db, target, delta * 20.0)
-	_wind.volume_db = move_toward(_wind.volume_db, -15.0 + Weather.cloud * 4.0 + wet * 3.0, delta * 5.0)
+	_wind.volume_db = move_toward(_wind.volume_db, -26.0 + Weather.cloud * 3.0 + wet * 3.0, delta * 5.0)  # (a soft background, never a roar)
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return

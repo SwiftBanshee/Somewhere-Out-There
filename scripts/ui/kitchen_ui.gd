@@ -32,7 +32,7 @@ func _refresh() -> void:
 		var id := String(dish)
 		_row(list, "%s  -  sells for %d" % [Progress.item_display_name(id), Progress.sell_price(id)], "Cook", func() -> void:
 			if Progress.cook(id):
-				SoundBank.play("static", null, -14.0, 1.6)
+				SoundBank.play("sizzle", null, -10.0)
 				EventBus.notify.emit("%s, ready. It's in your bag." % Progress.item_display_name(id))
 			_refresh(), Progress.can_cook(id))
 		_note(list, "      Needs %s. %s" % [", ".join(parts), BLURBS.get(id, "")])

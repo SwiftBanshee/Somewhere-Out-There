@@ -19,11 +19,12 @@ make friends, and follow the strange lights over Lookout Hill to find out where 
 | ![A red squirrel](docs/screenshots/squirrel.png) | ![A fish jumps](docs/screenshots/fish_leap.png) | ![Some of the villagers](docs/screenshots/villager_hats.png) |
 | ![Toasting a marshmallow](docs/screenshots/roasting.png) | ![Bramble bush](docs/screenshots/brambles.png) | ![A snowman in the square](docs/screenshots/snowman.png) |
 | ![Off the rope swing](docs/screenshots/rope_swing.png) | ![A kite over Lookout Hill](docs/screenshots/kite.png) | ![Autumn chanterelles](docs/screenshots/mushrooms.png) |
+| ![First person, carrying the suitcase](docs/screenshots/first_person.png) | ![Your journal](docs/screenshots/journal.png) | ![The Town Board](docs/screenshots/town_board.png) |
 
 ## What's in the game
 
 - **A story with an ending.** Six chapters, a choice at the finale (stay or go), an epilogue that reflects what you
-  built and who you befriended, then *The End*. The current step is always in the top-right corner.
+  built and who you befriended, then *The End*. The one thing to do next is always in the top-right corner.
 - **Bring a town back to life.** Fund projects on the Town Board (farm repairs, the square, a market stall, the post
   office, a museum, the cove lamps) and watch each one change the world, with a short cutscene. Town spirit grows
   from *Fading* to *Home*, and new people move in.
@@ -38,7 +39,7 @@ make friends, and follow the strange lights over Lookout Hill to find out where 
   Whispering Lake, fly a kite from Lookout Hill, and play fetch with Scruff.
 - **Wildlife and seasons.** Ten species in the field guide (deer, foxes, squirrels, an owl...), four seasons
   with snow in winter, day and night, rain and fog.
-- **Secrets.** 82 optional ones to stumble on (hints in the Journal, answers in `docs/SPOILERS.md`).
+- **Secrets.** 82 optional ones to stumble on (clues on the Journal's *Hidden (???)* page, answers in `docs/SPOILERS.md`).
 - **Saves.** Three slots; it saves when you sleep, from the pause menu and when you quit.
 
 ## Play it
@@ -52,6 +53,7 @@ make friends, and follow the strange lights over Lookout Hill to find out where 
 | Do | Keyboard / mouse | Gamepad |
 |---|---|---|
 | Move / look / jump / run | WASD / mouse / Space / hold Shift | Sticks / A / L3 |
+| First person / third person (first person is the default) | V or scroll wheel | R3 |
 | Interact: talk, use, pick up, sit, ride | E | X |
 | Throw / place carefully | Hold left mouse / hold right mouse | RB / LB |
 | Use what you're holding (cast a rod, pour) | F | Y |
@@ -66,18 +68,22 @@ The full list is in the pause menu's **Controls** tab.
 
 Things that still need to happen, roughly in order:
 
-**Fixed after the 7 Dec playtest:** the story could be finished on day 4 (now the ending needs *Thriving* and 5
-funded projects, about day 11 at the earliest; *Home* comes when everything is funded, about day 17); only the
-day's first odd job adds town spirit; the intro bus no longer drives through the trees; the beanie is a proper
-round hat; the game ran at 30 FPS with vsync on Windows (now uses Vulkan: a steady 60). Between chapters the
-top-right box now says what the last chapter is waiting for (town spirit and projects funded).
+**Fixed after the 7-8 Dec playtests:** slower story pace (ending about day 11 at the earliest); the intro bus drives
+straight off up the road; 60 FPS on Windows (Vulkan); no rain or fog until day 5; first person view (the default);
+held things sit in your hands; paper notes lie flat instead of floating; an old bed in the farmhouse before it's
+repaired, plus a nudge to sleep at 10 PM (sleeping makes you "well rested": a little faster until evening); a short
+quest card (chapter + one next step); the journal is a notebook with an Achievements page and a *Hidden (???)* page
+for achievement hunters; the Town Board is a cork board with pinned notices; the bag is a grid of pockets.
 
 - [ ] **Play it start to finish by hand** and note anything that feels off. Check how the new pace feels; that loading
       an old save keeps everything (saves past the old targets may drop a town stage); winter villagers stay off
       the frozen lake. Mabel's apple job can still be done with apples bought from Mabel (it pays; it just no longer
       grinds town spirit).
+- [ ] **Try first person everywhere:** on the horse, the bike, in the rowboat, fishing, skating and in cutscene
+      hand-offs. In third person, walking backwards while carrying plays the forward walk.
 - [ ] **Keep auditing** (ongoing): wildlife edge cases, physics objects, NPC routines over many days, UI flows.
-- [ ] **Listen to the sound properly.** Sound levels were balanced by measurement only.
+- [ ] **Listen to the sound properly.** Sound levels were balanced by measurement only. Wind and rain were turned
+      down and doors got new open/close sounds (8 Dec): check they sound right in game.
 - [ ] **Check the lower jump everywhere.** It's about 1.1 m now; the mushrooms got steps, but there may be other
       spots that used to need a big jump.
 - [ ] **Settings:** move the new *Shadows* option up so you don't have to scroll to find it.

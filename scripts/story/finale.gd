@@ -72,7 +72,7 @@ func begin() -> void:
 		_orb.global_position = stones.global_position + Vector3(0, 60, 0)
 		if player:
 			player.camera_rig.focus_on(_orb)
-		SoundBank.play("hum", null, -2.0, 0.6)
+		SoundBank.play("swell", null, -2.0, 0.6)
 		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_orb, "global_position", stones.global_position + Vector3(0, 7, 0), 5.0)
 		await tw.finished

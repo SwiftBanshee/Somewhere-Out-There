@@ -21,9 +21,11 @@ var ui_scale := 1.0        ## Makes all text and menus bigger or smaller.
 var toggle_run := false    ## Tap Shift to start/stop running instead of holding it.
 var custom_keys: Dictionary = {}  ## action -> physical keycode the player chose
 var shadow_quality := 2    ## 0 low, 1 medium, 2 high (shadow map size and softness)
+var first_person := true   ## Look through your own eyes (V or scroll to switch).
 
 const SAVED := ["mouse_sensitivity", "invert_y", "fov", "fullscreen", "show_fps", "master_volume",
-	"music_volume", "effects_volume", "voice_volume", "ui_scale", "toggle_run", "custom_keys", "shadow_quality"]
+	"music_volume", "effects_volume", "voice_volume", "ui_scale", "toggle_run", "custom_keys", "shadow_quality",
+	"first_person"]
 ## Per shadow quality: [sun shadow map size, sun softness filter, lamp softness filter].
 const SHADOW_LEVELS := [[2048, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW],
 	[4096, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_LOW],
@@ -32,7 +34,8 @@ const SHADOW_LEVELS := [[2048, RenderingServer.SHADOW_QUALITY_SOFT_LOW, Renderin
 const REBINDABLE := [["move_forward", "Walk forward"], ["move_back", "Walk back"], ["move_left", "Walk left"],
 	["move_right", "Walk right"], ["jump", "Jump"], ["sprint", "Run"], ["interact", "Interact"],
 	["use_item", "Use held item"], ["pocket", "Put in bag"], ["bag", "Open bag"], ["rotate_item", "Turn held item"],
-	["tilt_item", "Tip held item"], ["pack_up", "Pack up furniture"], ["time_warp", "Fast-forward time"]]
+	["tilt_item", "Tip held item"], ["pack_up", "Pack up furniture"], ["time_warp", "Fast-forward time"],
+	["toggle_view", "First / third person"]]
 
 var _default_keys: Dictionary = {}  ## action -> [physical keycodes] as registered
 
@@ -172,6 +175,7 @@ func _register_inputs() -> void:
 	_action("pack_up", [KEY_X], [JOY_BUTTON_DPAD_LEFT])
 	_action("toggle_fullscreen", [KEY_F11])
 	_action("toggle_fps", [KEY_F3])
+	_action("toggle_view", [KEY_V], [JOY_BUTTON_RIGHT_STICK])
 
 
 func _action(action_name: StringName, keys: Array = [], joy_buttons: Array = [], joy_axes: Array = [], mouse_buttons: Array = []) -> void:

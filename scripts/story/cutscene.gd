@@ -399,11 +399,10 @@ func _look(from: Vector3, at: Vector3) -> void:
 
 const STOP := Vector3(8.0, 0, 90.5)          ## where the bus pulls up (door side faces the shelter)
 const ARRIVE_ROAD := [Vector2(1, 152), Vector2(3, 120), Vector2(7.5, 100), Vector2(8.0, 90.5)]
-## Pulls away north, turns round in the open field east of the road (the pines are west
-## of it), and heads back down the valley past the stop. Checked with --areamap.
-const LEAVE_ROAD := [Vector2(8.0, 90.5), Vector2(8.0, 84), Vector2(9.0, 77), Vector2(11.5, 71.5), Vector2(16, 68),
-	Vector2(20.5, 69.5), Vector2(22, 73.5), Vector2(18.5, 77.5), Vector2(12.5, 78), Vector2(8.0, 80.5),
-	Vector2(6.8, 86), Vector2(6.8, 98), Vector2(3, 120), Vector2(1, 152)]
+## Pulls out from the stop and drives straight on up the road towards town - no turning
+## round (every U-turn on this narrow road looked wrong). Road centres from --areamap.
+const LEAVE_ROAD := [Vector2(8.0, 90.5), Vector2(7.6, 86), Vector2(6.8, 80), Vector2(5.2, 70), Vector2(3.2, 60),
+	Vector2(2, 50), Vector2(1, 40), Vector2(0.5, 25)]
 
 
 ## A new game: R.'s letter, the bus up the valley road, stepping off at the stop.
@@ -456,7 +455,7 @@ func play_arrival() -> void:
 			bus.rotation.y = atan2(-dir.x, -dir.z)
 	var off := {}  # (a dictionary: lambdas can't reassign the locals they capture)
 	_fade(0.0, 1.5)
-	await run(25.0, func(t: float) -> void:
+	await run(22.0, func(t: float) -> void:
 		var bus_at := bus.global_position + Vector3(0, 1.8, 0)
 		if t < 9.0:
 			place_bus.call(arrive, 1.0 - pow(1.0 - t / 9.0, 2.0))  # slowing for the stop
@@ -473,14 +472,13 @@ func play_arrival() -> void:
 				SoundBank.play("whoosh", bus.global_position, -10.0, 0.5)  # the doors
 				SoundBank.play("step_gravel", home, -12.0)
 		else:
-			var k := (t - 13.5) / 11.5
-			place_bus.call(leave, k * (0.35 + 0.65 * k))  # pulling away, round the turn, picking up speed
+			var k := (t - 13.5) / 8.5
+			place_bus.call(leave, k * k * 0.75)  # pulling away up the road, picking up speed
 			var foot := home + Vector3(0, 1.4, 0)
-			var cam := foot + Vector3(5.5, 1.3 + k * 0.8, 9.0)
-			if bus_at.z < cam.z - 7.0:
-				off["aim"] = foot.lerp(bus_at, 0.55)  # you, and the bus turning round beyond you
-			_look(cam, off.get("aim", foot))
-			say("The bus is gone. The road goes on. Hollow Farm is somewhere ahead.")
+			# Behind you and a little to the side: you in the foreground, the bus going on ahead.
+			var cam := foot + Vector3(1.8, 0.5 + k * 0.4, 5.5)
+			_look(cam, foot.lerp(bus_at, 0.45 + k * 0.2) + Vector3(0, 0.3, 0))
+			say("The bus rattles off up the valley. Hollow Farm is somewhere ahead.")
 		)
 	player.visible = true
 	await _fade(1.0, 0.6)

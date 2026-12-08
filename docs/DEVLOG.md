@@ -780,3 +780,40 @@ Checked and fine: no runtime script errors in any test or simulation; "leaked in
 - New dev flags: `--burst`, `--areamap`, `--fpslog`, `--vsyncmode`, `--maxfps`. A key-pressing play bot was tried and removed (its straight-line walking got stuck).
 - **Between chapters.** After "Signs of Life" no chapter was active until the town was Thriving, so the top-right tracker went blank (now about a week of play). `Story.between_chapters_text()` fills it: "Bring Fernhollow back to life", town spirit x / 60, projects funded x / 5. `add_revival` emits `changed` so the count updates.
 - README pictures retaken with the new beanie and bus: intro_last_stop, riding_horse, rowing, skating, roasting, rope_swing.
+
+## 2026-12-08 - Playtest 2: first person, notebook journal, cork board, bag grid
+
+- **Intro bus** drives straight on up the road (no turn at all). **Weather:** no rain or fog until day 5.
+- **Beds:** an Old Bed in the farmhouse until it's repaired (every home now has one); at 10 PM a nudge to sleep;
+  the late-night tip says where; sleeping makes you *well rested* (10% faster until 6 PM).
+- **Floating notes:** paper notes (`settle` on PropConfig) drop onto whatever is under them when you come near;
+  Ines's postcard and Agnes's notebook (the Gull Rock bench got a collision box) fixed by hand; `--floatcheck`
+  now includes thin things.
+- **First person** (CameraRig.first_person, Settings.first_person, default on): eyes at the head bone, eased
+  height, body drawn as a shadow only (hands' things still show), conversations look the person in the eye.
+  V / R3 or the scroll wheel switch views.
+- **Holding things:** first person holds them low in view (small things to the right); third person at the chest,
+  sized from the collision shapes, no longer floating with the camera pitch. You keep facing your load.
+- **Quest card:** top right, chapter name small, *one* next step big, side business and a tip underneath.
+- **Journal:** a leather notebook with lined pages; tabs Story / Notes / Achievements / Hidden (???) / Settings /
+  Controls. Everything still ??? (secrets, collections, fish, wildlife) lives on the Hidden page.
+- **Town Board:** cork board in a wooden frame; notices, jobs, projects and upgrades are pinned paper sheets.
+- **Bag:** a satchel with a 6x3 grid of pockets (picture, name, worth); click to take out.
+
+## 2026-12-08 - Quieter weather, new door sounds
+
+- Wind loop 11 dB quieter (-26 dB base, a little more in cloud and rain); rain 11 dB quieter at full strength.
+- Doors: the buzzy saw-wave creak is gone. New `door_open` (latch click, soft swing) and `door_close` (swing,
+  muffled wooden bump, latch) sounds; lids and drawers use the open one. `--soundexport=a,b` saves sounds as
+  .wav in user://sounds and prints their levels.
+
+## 2026-12-08 - Sound audit
+
+- Measured every sound (`--soundexport=all`: level, brightness, start/end jumps). Levels were already even.
+- **Bug:** the looping `hum` was played as a one-off by the sky lights, radio, telescope and finale, so it never
+  stopped (and after five plays the hum stopped working). New one-off `swell`; `play()` now refuses loops.
+- No more pops: every one-off sound gets a 2 ms fade in and 6 ms fade out.
+- Rain: a softer mid-toned patter with little droplet taps instead of bright hiss and single-sample ticks.
+- Frog ribbit no longer buzzes (rounded pulses); festival tune notes are released instead of cut off.
+- Right sound for the job: cooking `sizzle` (campfire and stove, was radio static), a fire `crackle` for the
+  marshmallow, a key `unlock` clunk, and Biscuit barks instead of going "boing".

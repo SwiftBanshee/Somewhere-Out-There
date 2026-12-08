@@ -22,13 +22,14 @@ func interact(by: Node) -> void:
 	EventBus.fade_transition.emit(func() -> void:
 		if night:
 			TimeManager.skip_to_hour(7.0)
+			Progress.rested_day = TimeManager.day
 		else:
 			TimeManager.advance(120.0)
 		if SaveGame.save_game():
 			EventBus.notify.emit("Game saved.")
 	)
 	if night:
-		EventBus.notify.emit("You wake up to birdsong, feeling rested. Day %d." % (TimeManager.day + 1))
+		EventBus.notify.emit("You wake up to birdsong. Day %d. Well rested: a spring in your step until evening." % (TimeManager.day + 1))
 		DiscoveryManager.find_secret("sleepy")
 	else:
 		EventBus.notify.emit("You stare at the ceiling for two hours. Very restful, in its way.")

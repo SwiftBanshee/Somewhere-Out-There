@@ -71,6 +71,111 @@ static func get_theme() -> Theme:
 	return t
 
 
+## --- Paper look (the journal and the town board) -----------------------------
+
+const PAPER := Color(0.97, 0.94, 0.85)
+const PAPER_INK := Color(0.2, 0.15, 0.11)
+const PAPER_DONE := Color(0.62, 0.36, 0.06)   ## ticked-off things, in brown-gold ink
+const PAPER_HEAD := Color(0.5, 0.16, 0.1)     ## headings, in red-brown ink
+const LEATHER := Color(0.34, 0.2, 0.12)
+
+static var _paper_theme: Theme
+static var _hand_font: Font
+
+
+## A handwriting font for headings (falls back to the serif title font).
+static func hand_font() -> Font:
+	if _hand_font == null:
+		var f := SystemFont.new()
+		f.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Georgia", "Serif"])
+		_hand_font = f
+	return _hand_font
+
+
+## Dark ink on cream paper: for windows that are meant to look like a notebook or notices.
+static func paper_theme() -> Theme:
+	if _paper_theme:
+		return _paper_theme
+	var t := get_theme().duplicate() as Theme
+	t.set_color("font_color", "Label", PAPER_INK)
+	t.set_constant("outline_size", "Label", 0)
+	for cls in ["CheckBox", "CheckButton"]:
+		for c in ["font_color", "font_pressed_color", "font_focus_color"]:
+			t.set_color(c, cls, PAPER_INK)
+		t.set_color("font_hover_color", cls, PAPER_HEAD)
+		t.set_color("font_hover_pressed_color", cls, PAPER_HEAD)
+	t.set_icon("unchecked", "CheckBox", _tick_icon(false, PAPER_INK))
+	t.set_icon("checked", "CheckBox", _tick_icon(true, PAPER_INK))
+	var btn := _box(Color(0.86, 0.77, 0.6), 8, 14)
+	btn.set_border_width_all(2)
+	btn.border_color = LEATHER.lightened(0.2)
+	t.set_stylebox("normal", "Button", btn)
+	t.set_stylebox("disabled", "Button", _box(Color(0.5, 0.45, 0.4, 0.25), 8, 14))
+	t.set_color("font_disabled_color", "Button", Color(0.3, 0.25, 0.2, 0.6))
+	# Tabs are bookmark ribbons sticking out of the top of the page.
+	t.set_color("font_selected_color", "TabContainer", PAPER)
+	t.set_color("font_unselected_color", "TabContainer", PAPER_INK)
+	t.set_color("font_hovered_color", "TabContainer", PAPER_HEAD)
+	var sel := _box(Color(0.66, 0.2, 0.15), 6, 14)
+	sel.corner_radius_bottom_left = 0
+	sel.corner_radius_bottom_right = 0
+	t.set_stylebox("tab_selected", "TabContainer", sel)
+	var unsel := _box(Color(0.36, 0.22, 0.12, 0.14), 6, 14)
+	unsel.corner_radius_bottom_left = 0
+	unsel.corner_radius_bottom_right = 0
+	t.set_stylebox("tab_unselected", "TabContainer", unsel)
+	t.set_stylebox("tab_hovered", "TabContainer", _box(Color(0.36, 0.22, 0.12, 0.25), 6, 14))
+	var under := _box(Color(0, 0, 0, 0), 0, 12)
+	under.border_width_top = 2
+	under.border_color = Color(0.66, 0.2, 0.15, 0.6)
+	t.set_stylebox("panel", "TabContainer", under)
+	t.set_stylebox("background", "ProgressBar", _box(Color(0.36, 0.22, 0.12, 0.2), 4, 0))
+	t.set_stylebox("fill", "ProgressBar", _box(Color(0.5, 0.62, 0.3), 4, 0))
+	_paper_theme = t
+	return t
+
+
+## A leather notebook cover (put a page() inside it).
+static func cover_box() -> StyleBoxFlat:
+	var s := _box(LEATHER, 14, 14)
+	s.content_margin_top = 14
+	s.content_margin_bottom = 14
+	s.set_border_width_all(3)
+	s.border_color = LEATHER.darkened(0.35)
+	s.shadow_color = Color(0, 0, 0, 0.45)
+	s.shadow_size = 18
+	return s
+
+
+## Lined notebook paper with a red margin line.
+static func page_box(margin := 30.0) -> StyleBoxTexture:
+	var img := Image.create(256, 30, false, Image.FORMAT_RGBA8)
+	img.fill(PAPER)
+	for x in 256:
+		img.set_pixel(x, 29, Color(0.62, 0.74, 0.86, 0.9))
+	var tex := ImageTexture.create_from_image(img)
+	var s := StyleBoxTexture.new()
+	s.texture = tex
+	s.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	s.content_margin_left = margin + 14
+	s.content_margin_right = margin
+	s.content_margin_top = margin * 0.6
+	s.content_margin_bottom = margin * 0.6
+	return s
+
+
+## A plain sheet of paper (a notice pinned to the board).
+static func sheet_box(tint := PAPER) -> StyleBoxFlat:
+	var s := _box(tint, 2, 16)
+	s.content_margin_top = 18
+	s.content_margin_bottom = 12
+	s.shadow_color = Color(0, 0, 0, 0.35)
+	s.shadow_size = 6
+	s.shadow_offset = Vector2(3, 4)
+	return s
+
+
 ## "1 coin", "5 coins".
 static func coins(n: int) -> String:
 	return "%d coin%s" % [n, "" if n == 1 else "s"]
@@ -82,7 +187,7 @@ static func count_of(n: int, item_name: String) -> String:
 	return "%d %s" % [n, plural]
 
 
-static func _tick_icon(on: bool) -> ImageTexture:
+static func _tick_icon(on: bool, edge_col := CREAM) -> ImageTexture:
 	const N := 26
 	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
@@ -95,7 +200,7 @@ static func _tick_icon(on: bool) -> ImageTexture:
 			if on:
 				img.set_pixel(x, y, ACCENT if not edge else ACCENT.darkened(0.25))
 			elif edge:
-				img.set_pixel(x, y, CREAM)
+				img.set_pixel(x, y, edge_col)
 			else:
 				img.set_pixel(x, y, Color(1, 1, 1, 0.08))
 	if on:

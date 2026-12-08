@@ -157,13 +157,13 @@ func stage_progress() -> float:
 func between_chapters_text() -> String:
 	if not is_done("signs_of_life") or flags.has("the_end") or is_active("radio_sings") or is_done("radio_sings"):
 		return ""
+	# One clear next step (projects first: they raise the town spirit too).
 	var target := int(defs["stages"][3]["at"])
-	var lines: Array = ["★ Bring Fernhollow back to life"]
-	if stage() < 3:
-		lines.append("Town spirit %d / %d (favours, jobs, projects)" % [revival, target])
 	if projects.size() < 5:
-		lines.append("Fund town projects at the Town Board: %d / 5" % projects.size())
-	return "\n".join(lines) if lines.size() > 1 else ""
+		return "★ Bring Fernhollow back to life\nFund a town project at the Town Board (%d/5 done)" % projects.size()
+	if stage() < 3:
+		return "★ Bring Fernhollow back to life\nCheer the town up: favours and odd jobs (spirit %d/%d)" % [revival, target]
+	return ""
 
 
 func goal_lines() -> Array:
@@ -485,6 +485,8 @@ func _ordered_active() -> Array:
 func suggestion() -> String:
 	if not is_done("arrival"):
 		return ""
+	if TimeManager.is_between(21.0, 5.0):
+		return "It's late. Sleep in your bed at Hollow Farm to wake up fresh tomorrow (sleeping saves the game)."
 	if int(stall.get("takings", 0)) > 0:
 		return "Your stall in the square has %d coins waiting." % int(stall["takings"])
 	if has_project("museum") and int(museum.get("takings", 0)) >= 10:

@@ -11,6 +11,7 @@ extends Node
 signal changed(kind: String)
 
 const KINDS := ["clear", "cloudy", "rain", "fog"]
+const DRY_DAYS := 4  ## no rain or fog until day 5 (the first days of a new game)
 ## How likely each kind is to follow the current one.
 const NEXT := {
 	"clear": {"clear": 5.0, "cloudy": 3.0, "rain": 1.0, "fog": 0.6},
@@ -80,6 +81,9 @@ func _on_hour(h: int) -> void:
 		if TimeManager.day == 1:
 			return  # the first day is always fine: a proper welcome
 		var options: Dictionary = (NEXT[kind] as Dictionary).duplicate()
+		if TimeManager.day <= DRY_DAYS:
+			options.erase("rain")  # settling-in days: clouds at most, no rain or fog yet
+			options.erase("fog")
 		var bias: Dictionary = SEASON_BIAS[TimeManager.season()]
 		for k in options:
 			options[k] = float(options[k]) * float(bias.get(k, 1.0))

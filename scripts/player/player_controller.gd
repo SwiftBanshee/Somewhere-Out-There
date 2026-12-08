@@ -155,6 +155,8 @@ func _process_movement(delta: float) -> void:
 	var swimming := depth > 1.15
 
 	var speed := sprint_speed if is_sprinting() else walk_speed
+	if Progress.is_well_rested():
+		speed *= 1.1  # a good night's sleep: a spring in your step until evening
 	if bike:
 		# Whatever you're riding (bicycle, horse) can set its own speeds and water limit.
 		var wet_at: float = bike.get("wet_depth") if bike.get("wet_depth") != null else 0.5
@@ -238,10 +240,12 @@ func _process_movement(delta: float) -> void:
 
 	_push_rigid_bodies(delta)
 
-	if horiz.length() > 0.3:
+	# Carrying something: keep facing where you look (walk sideways/backwards rather than
+	# turning your back on what's in your hands).
+	if interactor.is_carrying():
+		visual.face_direction(camera_rig.get_flat_basis() * Vector3.FORWARD, turn_speed * (1.0 if horiz.length() > 0.3 else 0.5), delta)
+	elif horiz.length() > 0.3:
 		visual.face_direction(horiz, turn_speed, delta)
-	elif interactor.is_carrying():
-		visual.face_direction(camera_rig.get_flat_basis() * Vector3.FORWARD, turn_speed * 0.5, delta)
 
 
 ## Characters don't push physics objects by default; do it by hand so the

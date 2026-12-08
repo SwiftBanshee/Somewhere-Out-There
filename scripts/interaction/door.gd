@@ -79,7 +79,7 @@ func set_open(open: bool, by: Node = null) -> void:
 		_tween.kill()
 	_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tween.tween_property(body, "rotation:y", target, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	SoundBank.play("door", body.global_position, -3.0, randf_range(0.9, 1.1))
+	SoundBank.play("door_open" if is_open else "door_close", body.global_position, -5.0 if is_open else -9.0, randf_range(0.92, 1.06))
 
 
 ## Controlled by a Switch: on = unlock and swing open, off = close.
@@ -101,7 +101,7 @@ func get_item_prompt(item: Carryable) -> String:
 
 func use_item(by: Node, _item: Carryable) -> void:
 	locked = false
-	SoundBank.play("click", get_body().global_position, 2.0, 0.7)
+	SoundBank.play("unlock", get_body().global_position, -2.0)
 	EventBus.notify.emit("The key turns with a satisfying clunk.")
 	if unlock_secret != "":
 		DiscoveryManager.find_secret(unlock_secret)

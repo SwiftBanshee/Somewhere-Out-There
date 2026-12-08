@@ -214,6 +214,12 @@ func _build_island(root: Node3D) -> void:
 		wc.shape = wb
 		wc.position = wall[0]
 		shop.add_child(wc)
+	var bench_top := CollisionShape3D.new()  # the workbench is solid, so the notebook rests on it
+	var bt := BoxShape3D.new()
+	bt.size = Vector3(1.8, 0.08, 0.7)
+	bench_top.shape = bt
+	bench_top.position = Vector3(-0.6, 0.45, -1.3)
+	shop.add_child(bench_top)
 	var note := NOTE.instantiate() as Node3D
 	shop.add_child(note)
 	note.position = Vector3(-0.2, 0.5, -1.2)

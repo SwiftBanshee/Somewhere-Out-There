@@ -195,6 +195,11 @@ godot --path . -- --world --hour=21
 | `--burst=dir` (+ `--every=N`) | Save a screenshot every N frames (default 30) into a folder, e.g. to check a cutscene frame by frame (use `--fixed-fps 30`) |
 | `--areamap=x0,z0,x1,z1` | Print an ASCII map: `#` road, `T` tree, `B` building or other solid thing, `.` open ground |
 | `--fpslog=secs` | Print the frame rate and worst frame each second with normal vsync (`--vsyncmode=0..3`, `--maxfps=N` to compare) |
+| `--soundexport=door_open,rain` | Save those sounds as .wav files in user://sounds and print how loud they are |
+| `--grab` | Pick up the nearest liftable thing before the screenshot (see how it's held) |
+| `--thirdperson` | Third-person camera for this run only (first person is the saved default) |
+| `--bagfill` | Put a few of everything in the bag (with `--bag` for screenshots) |
+| `--pause=Hidden` | Open the journal on a page; matches the start of the tab name |
 | `--nohud` | Hide all on-screen UI (clean screenshots) |
 | `--noshafts` | Hide the forest light shafts (for comparisons) |
 | `--voicesample=file.wav` | Save every villager saying a line in their babble voice |

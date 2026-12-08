@@ -40,7 +40,7 @@ const POSTCARDS := [
 		"text": "Not really a postcard. An official form, folded small.\n\n\"INSPECTOR'S REPORT: Route 0 bus located in Hollow Farm barn. No driver. Engine still warm. Odometer reads zero. Destination board reads SOMEWHERE OUT THERE.\nAction taken: closed the barn door and went home.\""},
 	{"id": "pc_sam", "at": Vector3(-22.6, 0, -108.0), "pic": Color(0.35, 0.6, 0.35),
 		"text": "\"Greetings from Ember Campsite!\" (A cheerful tent and a marshmallow.)\n\n\"Mum - camping is great. Saw a shooting star that went UP. Toby says that's normal round here. Toby says a lot of things.\n- Sam\""},
-	{"id": "pc_ines", "at": Vector3(-38.0, 1.33, -52.9), "fixed_y": true, "pic": Color(0.2, 0.3, 0.55),
+	{"id": "pc_ines", "at": Vector3(-38.0, 1.175, -52.9), "fixed_y": true, "pic": Color(0.2, 0.3, 0.55),
 		"text": "A watercolour of the lake at night. There are two moons in the sky, one painted very faintly.\n\n\"They told me I'd added a second moon by mistake. I didn't.\n- Ines, 1979\""},
 ]
 
@@ -410,7 +410,7 @@ func _sky_view(target: Vector3, reveal: bool, beacon: bool) -> void:
 		orb.mesh = s
 		add_child(orb)
 		orb.global_position = target
-	SoundBank.play("hum", null, -10.0, 1.2)
+	SoundBank.play("swell", null, -10.0, 1.2)
 	await get_tree().create_timer(2.5).timeout
 	if reveal:
 		revealed = true  # the beam appears

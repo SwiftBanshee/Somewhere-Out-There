@@ -30,6 +30,8 @@ var _prompt := ""
 var _saved_damp := 0.0
 var _yaw_offset := 0.0   ## Held object's turn relative to the camera (R).
 var _tilt := 0.0         ## Held object tipped on its side (G).
+var _hold_radius := 0.2  ## Half the held thing's width (set on pick-up).
+var _hold_centre_y := 0.0  ## Height of its middle above its origin.
 var _placing := false
 var _place_ok := false
 var _place_pos := Vector3.ZERO
@@ -228,6 +230,7 @@ func pick_up(c: Carryable) -> void:
 	_yaw_offset = b.global_rotation.y - deg_to_rad(player.camera_rig.yaw)
 	_yaw_offset = snappedf(_yaw_offset, PI / 4.0)
 	_tilt = 0.0
+	_measure_held(b)
 	c.picked_up.emit(player)
 	SoundBank.play("pickup", null, -6.0)
 
@@ -254,9 +257,43 @@ func _update_carry(_delta: float) -> void:
 
 
 func _hold_point() -> Vector3:
-	var aim := player.camera_rig.get_aim_direction()
+	var rig := player.camera_rig
+	var aim := rig.get_aim_direction()
 	var flat := Vector3(aim.x, 0, aim.z).normalized()
-	return player.global_position + Vector3(0, 1.15 + clampf(aim.y, -0.5, 0.8), 0) + flat * carried.hold_distance
+	var b := carried_body()
+	if rig.first_person:
+		# Held out in front of you, low in the view (small things a little to the right, like
+		# in your right hand; big things lower so you can still see past them).
+		var cam := rig.camera.global_transform
+		var small := _hold_radius < 0.25
+		var down := 0.22 + _hold_radius * 1.1
+		var p := cam.origin + aim * (0.5 + _hold_radius * 1.2) - cam.basis.y * down
+		if small:
+			p += cam.basis.x * 0.2
+		return p - (b.global_basis * Vector3(0, _hold_centre_y, 0) if b else Vector3.ZERO)
+	# Third person: in your hands, at the chest, just in front of the body. Looking up or
+	# down only lifts or lowers it a little (it doesn't float off with the camera).
+	var hands := player.global_position + Vector3(0, 1.0 + clampf(aim.y, -0.6, 0.6) * 0.25, 0) \
+		+ flat * (0.32 + _hold_radius)
+	return hands - (b.global_basis * Vector3(0, _hold_centre_y, 0) if b else Vector3.ZERO)
+
+
+## How big the picked-up thing is (from its collision shapes): sets how far out it's held.
+func _measure_held(b: RigidBody3D) -> void:
+	var box := AABB()
+	var any := false
+	for c in b.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape:
+			var cs := c as CollisionShape3D
+			var aabb := cs.transform * cs.shape.get_debug_mesh().get_aabb()
+			box = aabb if not any else box.merge(aabb)
+			any = true
+	if not any:
+		_hold_radius = 0.2
+		_hold_centre_y = 0.0
+		return
+	_hold_radius = clampf(maxf(box.size.x, box.size.z) * 0.5, 0.05, 0.9)
+	_hold_centre_y = box.get_center().y
 
 
 ## Turns a physics body smoothly towards a target orientation.

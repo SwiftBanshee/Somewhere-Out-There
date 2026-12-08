@@ -26,7 +26,9 @@ func _ready() -> void:
 	_streams["knock"] = _wav(_concat([_thud(170.0, 120.0, 0.14), _silence(0.08), _thud(170.0, 120.0, 0.14)]))
 	_streams["whoosh"] = _wav(_noise_burst(0.32, 0.12, true))
 	_streams["splash"] = _wav(_splash())
-	_streams["door"] = _wav(_creak())
+	_streams["door_open"] = _wav(_door(false))
+	_streams["door_close"] = _wav(_door(true))
+	_streams["door"] = _streams["door_open"]  # (lids, drawers, gates)
 	_streams["click"] = _wav(_noise_burst(0.025, 0.9, false, 0.5))
 	_streams["boing"] = _wav(_boing())
 	_streams["quack"] = _wav(_concat([_quack(), _silence(0.07), _quack()]))
@@ -51,6 +53,11 @@ func _ready() -> void:
 	_streams["munch"] = _wav(_concat([_noise_burst(0.06, 0.5, true, 0.25), _silence(0.06), _noise_burst(0.06, 0.45, true, 0.22), _silence(0.07), _noise_burst(0.05, 0.5, true, 0.2)]))
 	_streams["festival_tune"] = _wav(_festival_tune(), true)
 	_streams["hum"] = _wav(_hum_loop(), true)
+	# One-off versions for moments (the loops above are for players that loop on purpose).
+	_streams["swell"] = _wav(_swell())
+	_streams["sizzle"] = _wav(_sizzle())
+	_streams["crackle"] = _wav(_crackle())
+	_streams["unlock"] = _wav(_unlock())
 	_streams["wind"] = _wav(_wind_loop(), true)
 	_streams["crickets"] = _wav(_cricket_loop(), true)
 	_streams["rain"] = _wav(_rain_loop(), true)
@@ -268,6 +275,10 @@ func play(sound_name: String, at: Variant = null, volume_db := 0.0, pitch := 1.0
 		return
 	if int(_playing.get(sound_name, 0)) >= MAX_SAME:
 		return
+	if s is AudioStreamWAV and (s as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_DISABLED:
+		# A loop played as a one-off would never finish (and would hum on forever).
+		push_warning("SoundBank: '%s' is a loop; playing it as a one-off swell instead" % sound_name)
+		s = _streams["swell"]
 	_last_played[sound_name] = [now, at]
 	_playing[sound_name] = int(_playing.get(sound_name, 0)) + 1
 	volume_db += float(s.get_meta("gain_db", 0.0))
@@ -306,6 +317,15 @@ func get_stream(sound_name: String) -> AudioStream:
 # --- Synthesis helpers -----------------------------------------------------
 
 func _wav(samples: PackedFloat32Array, loop := false) -> AudioStreamWAV:
+	if not loop:
+		# A couple of milliseconds of fade at each end: a sound that starts or stops
+		# mid-wave makes a little pop.
+		var fin := mini(int(0.002 * RATE), samples.size() / 4)
+		var fout := mini(int(0.006 * RATE), samples.size() / 4)
+		for i in fin:
+			samples[i] *= float(i) / fin
+		for i in fout:
+			samples[samples.size() - 1 - i] *= float(i) / fout
 	var gain_db := _loudness_gain(samples, loop)
 	if loop and gain_db < 0.0:
 		# Loops are played by their own players (ambience, rain, hums): bake the level in.
@@ -459,18 +479,44 @@ func _splash() -> PackedFloat32Array:
 	return out
 
 
-func _creak() -> PackedFloat32Array:
-	var dur := 0.55
+## A wooden door. Opening: the latch clicks, then a soft rush of air as it swings.
+## Closing: the swing, a muffled wooden bump against the frame, and the latch catching.
+func _door(closing: bool) -> PackedFloat32Array:
+	var dur := 0.6 if closing else 0.5
 	var n := int(dur * RATE)
 	var out := PackedFloat32Array()
 	out.resize(n)
-	var phase := 0.0
+	var hit := 0.36 if closing else 0.0       ## when the door meets the frame
+	var latch := 0.4 if closing else 0.02     ## when the latch clicks
+	var lp := 0.0
+	var lp2 := 0.0
+	var hp_prev := 0.0
+	var click_lp := 0.0
 	for i in n:
 		var t := float(i) / RATE
-		var f := 170.0 + 50.0 * sin(t * 9.0) + 30.0 * t
-		phase += TAU * f / RATE
-		var saw := fmod(phase / TAU, 1.0) * 2.0 - 1.0
-		out[i] = saw * sin(PI * t / dur) * 0.12
+		var noise := _rng.randf_range(-1.0, 1.0)
+		# Swing: gently filtered air, rising then fading (before the bump when closing).
+		lp += 0.06 * (noise - lp)
+		lp2 += 0.06 * (lp - lp2)
+		var swing_end := hit if closing else dur
+		var swing_start := 0.0 if closing else 0.05
+		var swing := 0.0
+		if t > swing_start and t < swing_end:
+			swing = sin(PI * (t - swing_start) / (swing_end - swing_start)) * lp2 * 0.5
+		# Bump: a low, damped wooden knock (two body modes) with a short noisy attack.
+		var bump := 0.0
+		if closing and t >= hit:
+			var u := t - hit
+			bump = (sin(TAU * 95.0 * u) * 0.55 + sin(TAU * 210.0 * u) * 0.25) * exp(-u * 28.0) + lp * 0.5 * exp(-u * 60.0)
+		# Latch: a tiny bright metal click (high-passed noise plus a ping).
+		var clk := 0.0
+		if t >= latch and t < latch + 0.03:
+			var u2 := t - latch
+			var hp := noise - hp_prev
+			click_lp += 0.5 * (hp - click_lp)
+			clk = (click_lp * 0.35 + sin(TAU * 2400.0 * u2) * 0.12) * exp(-u2 * 160.0)
+		hp_prev = noise
+		out[i] = (swing + bump + clk) * 0.7
 	return out
 
 
@@ -542,8 +588,9 @@ func _ribbit() -> PackedFloat32Array:
 	out.resize(n)
 	for i in n:
 		var t := float(i) / RATE
-		var pulses := 0.5 + 0.5 * signf(sin(TAU * 70.0 * t))
-		out[i] = sin(TAU * 260.0 * t) * pulses * sin(PI * t / dur) * 0.35
+		# Throaty pulses, rounded off (hard on/off pulses buzzed and clicked).
+		var pulses := 0.5 + 0.5 * tanh(3.0 * sin(TAU * 70.0 * t))
+		out[i] = (sin(TAU * 260.0 * t) + 0.3 * sin(TAU * 130.0 * t)) * pulses * sin(PI * t / dur) * 0.3
 	return out
 
 
@@ -588,7 +635,7 @@ func _festival_tune() -> PackedFloat32Array:
 				if start + i >= n:
 					break
 				var t := float(i) / RATE
-				var env := minf(t / 0.005, 1.0) * exp(-t * 5.0)
+				var env := minf(t / 0.005, 1.0) * exp(-t * 5.0) * minf((length - t) / 0.02, 1.0)  # (released, not cut off)
 				out[start + i] += (sin(TAU * f * t) + 0.3 * sin(TAU * f * 2.0 * t)) * env * 0.16
 		t0 += length
 	for bi in bass.size():
@@ -600,7 +647,7 @@ func _festival_tune() -> PackedFloat32Array:
 				if start2 + i >= n:
 					break
 				var t := float(i) / RATE
-				out[start2 + i] += sin(TAU * freq * t) * exp(-t * 7.0) * 0.14
+				out[start2 + i] += sin(TAU * freq * t) * exp(-t * 7.0) * 0.14 * minf((beat * 0.9 - t) / 0.02, 1.0)
 	return out
 
 
@@ -623,6 +670,83 @@ func _smash() -> PackedFloat32Array:
 			if t > st:
 				s += sin(TAU * float(tk[1]) * (t - st)) * exp(-(t - st) * 40.0) * 0.12
 		out[i] = s
+	return out
+
+
+## The strange hum as a single swell (fades in and away): for the lights, the radio, the finale.
+func _swell() -> PackedFloat32Array:
+	var dur := 2.6
+	var loop := _hum_loop()
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var env := pow(sin(PI * t / dur), 1.5)
+		out[i] = loop[i % loop.size()] * env * (1.0 + 0.15 * sin(TAU * 3.0 * t))
+	return out
+
+
+## Food in a hot pan: a soft hiss with little fat pops, fading out.
+func _sizzle() -> PackedFloat32Array:
+	var dur := 1.1
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var y := 0.0
+	var y2 := 0.0
+	var pop := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var x := _rng.randf_range(-1.0, 1.0)
+		y += 0.45 * (x - y)
+		y2 += 0.45 * (y - y2)
+		var hiss := (y - y2) * 0.9  # (band-passed: no low rumble, no harsh top)
+		if _rng.randf() < 0.0025:
+			pop = _rng.randf_range(0.25, 0.5)
+		pop *= 0.93
+		var env := minf(t / 0.05, 1.0) * (1.0 - t / dur)
+		out[i] = (hiss * (0.8 + 0.4 * sin(TAU * 7.0 * t)) + pop * x) * env * 0.35
+	return out
+
+
+## A wood fire: a few soft pops and snaps over a low breathy rush.
+func _crackle() -> PackedFloat32Array:
+	var dur := 1.0
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	var snap := 0.0
+	var snap_lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var x := _rng.randf_range(-1.0, 1.0)
+		low += 0.03 * (x - low)
+		if _rng.randf() < 0.0012:
+			snap = _rng.randf_range(0.4, 0.9)
+		snap *= 0.9
+		snap_lp += 0.6 * (x * snap - snap_lp)
+		var env := sin(PI * t / dur)
+		out[i] = (low * 1.5 * env + snap_lp) * 0.35
+	return out
+
+
+## A key turning in an old lock: a metal tick, then a solid clunk.
+func _unlock() -> PackedFloat32Array:
+	var out := _silence(0.3)
+	var tick := _tone(3200.0, 0.03, 120.0, [[1.0, 1.0], [1.5, 0.4]], 0.18)
+	for i in tick.size():
+		out[i] += tick[i]
+	var clunk := _thud(150.0, 95.0, 0.18)
+	var start := int(0.09 * RATE)
+	for i in clunk.size():
+		if start + i < out.size():
+			out[start + i] += clunk[i] * 0.8
+	var tick2 := _tone(2400.0, 0.04, 90.0, [[1.0, 1.0], [2.2, 0.3]], 0.12)
+	for i in tick2.size():
+		if start + i < out.size():
+			out[start + i] += tick2[i]
 	return out
 
 
@@ -664,7 +788,7 @@ func _wind_loop() -> PackedFloat32Array:
 	return out
 
 
-## Steady rain: bright filtered noise with soft random drips on top. Loops seamlessly.
+## Steady rain: a soft, mid-toned patter (not hiss) with little droplet taps on top. Loops seamlessly.
 func _rain_loop() -> PackedFloat32Array:
 	var dur := 3.0
 	var n := int(dur * RATE)
@@ -672,12 +796,21 @@ func _rain_loop() -> PackedFloat32Array:
 	var raw := PackedFloat32Array()
 	raw.resize(n + fade)
 	var y := 0.0
+	var y2 := 0.0
+	var drops: Array = []  # [start sample, freq, amp]
 	for i in n + fade:
-		y += 0.55 * (_rng.randf_range(-1.0, 1.0) - y)
+		y += 0.3 * (_rng.randf_range(-1.0, 1.0) - y)
+		y2 += 0.5 * (y - y2)
+		if _rng.randf() < 0.0012:
+			drops.append([i, _rng.randf_range(1200.0, 2600.0), _rng.randf_range(0.04, 0.1)])
 		var drip := 0.0
-		if _rng.randf() < 0.0009:
-			drip = _rng.randf_range(0.2, 0.5)
-		raw[i] = y * 0.28 + drip
+		for d in drops:
+			var u := float(i - int(d[0])) / RATE
+			if u < 0.03:
+				drip += sin(TAU * float(d[1]) * u * (1.0 - u * 8.0)) * float(d[2]) * exp(-u * 160.0)
+		if drops.size() > 0 and float(i - int(drops[0][0])) / RATE > 0.03:
+			drops.pop_front()
+		raw[i] = y2 * 0.4 + drip
 	var out := PackedFloat32Array()
 	out.resize(n)
 	for i in n:

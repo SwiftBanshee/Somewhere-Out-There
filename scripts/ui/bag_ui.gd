@@ -3,8 +3,96 @@ extends MenuWindow
 ## your outfit and your skills.
 
 
+## A little picture for each kind of thing (matched on its id, first match wins).
+const ICONS := [["key", "🔑"], ["rod", "🎣"], ["soup", "🍲"], ["pie", "🥧"], ["crumble", "🥧"], ["supper", "🍽"],
+	["baked_apple", "🍎"], ["apple", "🍎"], ["seeds", "🌱"], ["carrot", "🥕"], ["bread", "🍞"], ["fish", "🐟"],
+	["boot", "🥾"], ["firewood", "🌲"], ["fragment", "💠"], ["bucket", "🧺"], ["stone", "⚫"], ["bedroll", "🛏"],
+	["berr", "🍇"], ["mushroom", "🍄"], ["kite", "🪁"], ["marshmallow", "🍡"], ["bait", "🐛"], ["pumpkin", "🎃"],
+	["parcel", "📦"], ["logbook", "📓"], ["letter", "✉"], ["shell", "🐚"], ["feather", "🍃"], ["flower", "🌼"]]
+
+
 func _ready() -> void:
 	_build("Your Bag", ["Bag", "Home", "Outfit", "Skills"])
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Stitched leather, like a satchel.
+	var leather := StyleBoxFlat.new()
+	leather.bg_color = Color(0.36, 0.22, 0.13, 0.98)
+	leather.set_corner_radius_all(18)
+	leather.set_border_width_all(3)
+	leather.border_color = Color(0.85, 0.68, 0.42, 0.7)
+	leather.set_expand_margin_all(4)
+	leather.set_content_margin_all(26)
+	leather.shadow_color = Color(0, 0, 0, 0.5)
+	leather.shadow_size = 18
+	_panel.add_theme_stylebox_override("panel", leather)
+	_panel.offset_left = -440  # room for six pockets across
+	_panel.offset_right = 440
+	_panel.offset_top = -350
+	_panel.offset_bottom = 350
+
+
+static func icon_for(item_id: String) -> String:
+	for pair in ICONS:
+		if item_id.contains(String(pair[0])):
+			return String(pair[1])
+	return "✦"
+
+
+## One square pocket in the bag: a picture, the name and what it's worth. Click to take it out.
+func _slot(grid: GridContainer, e: Dictionary, index: int) -> void:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(124, 106)
+	b.tooltip_text = "Take out " + String(e["name"])
+	var id := String(e.get("id", ""))
+	var spec: Dictionary = Progress.ITEMS.get(id, {})
+	var tint: Color = spec.get("tint", Color(0.85, 0.7, 0.45))
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.24, 0.15, 0.09) if state == "normal" else Color(0.42, 0.28, 0.16)
+		s.set_corner_radius_all(12)
+		s.set_border_width_all(2 if state == "normal" else 3)
+		s.border_color = tint.lerp(Color(0.9, 0.75, 0.5), 0.5) if state == "normal" else Color(1, 0.85, 0.5)
+		if state == "focus":
+			s.draw_center = false
+		b.add_theme_stylebox_override(state, s)
+	b.pressed.connect(_take_out.bind(index))
+	grid.add_child(b)
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	b.add_child(v)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	var icon := UITheme.make_label(icon_for(id), 40)
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(icon)
+	var name_l := UITheme.make_label(String(e["name"]), 14)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.custom_minimum_size.x = 110
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(name_l)
+	var worth := int(spec.get("sell", 0))
+	if worth > 0:
+		var w := UITheme.make_label(UITheme.coins(worth), 12)
+		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		w.modulate = Color(1, 0.85, 0.5, 0.85)
+		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(w)
+
+
+func _empty_slot(grid: GridContainer) -> void:
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(124, 106)
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.2, 0.12, 0.07, 0.6)
+	s.set_corner_radius_all(12)
+	s.set_border_width_all(2)
+	s.border_color = Color(0.6, 0.45, 0.3, 0.35)
+	p.add_theme_stylebox_override("panel", s)
+	grid.add_child(p)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -18,13 +106,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
-	_line.text = "%s   ·   %d / %d things in the bag" % [UITheme.coins(Progress.coins), Progress.bag.size(), Progress.BAG_SIZE]
+	_line.text = "💰 %s      ·      %d / %d pockets used" % [UITheme.coins(Progress.coins), Progress.bag.size(), Progress.BAG_SIZE]
 	var bag := _clear("Bag")
-	if Progress.bag.is_empty():
-		_note(bag, "Empty. Hold something small and press Q to put it in your bag.")
-	for i in Progress.bag.size():
-		var e: Dictionary = Progress.bag[i]
-		_row(bag, String(e["name"]), "Take out", _take_out.bind(i))
+	_note(bag, "Empty. Hold something small and press Q to put it in your bag." if Progress.bag.is_empty() else "Click something to take it out.")
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bag.add_child(grid)
+	for i in Progress.BAG_SIZE:
+		if i < Progress.bag.size():
+			_slot(grid, Progress.bag[i], i)
+		else:
+			_empty_slot(grid)
 	_refresh_home()
 	_refresh_outfit()
 	_refresh_skills()
@@ -103,8 +198,8 @@ func _refresh_skills() -> void:
 	for f in Progress.FISH:
 		if Progress.fish_log.has(f):
 			var e: Dictionary = Progress.fish_log[f]
-			_note(list, "   %s  -  caught %d, best %.2f kg  (%s)" % [f, int(e["count"]), float(e["best"]), Progress.FISH[f]["water"]])
-		else:
-			_note(list, "   ???  (%s%s)" % [Progress.FISH[f]["water"], ", at night" if Progress.FISH[f].get("night", false) else ""])
+			_note(list, "   🐟 %s  -  caught %d, best %.2f kg  (%s)" % [f, int(e["count"]), float(e["best"]), Progress.FISH[f]["water"]])
+	if Progress.fish_log.size() < Progress.FISH.size():
+		_note(list, "   %d still to catch (clues: Esc > Hidden (???))" % (Progress.FISH.size() - Progress.fish_log.size()))
 	_heading(list, "STONE SKIPPING")
 	_note(list, "   Best: %d skips" % Progress.best_skips if Progress.best_skips > 0 else "   No skips yet. Flat stones wash up by the lake and on the beach.")

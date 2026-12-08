@@ -2,7 +2,7 @@ extends CanvasLayer
 ## In-game HUD: crosshair, interaction prompt, clock, toast messages,
 ## location titles, the reading panel for notes, and screen fades.
 
-const CONTROLS_HINT := "WASD  move     Mouse  look     Space  jump     Shift  run\nE  interact / pick up / drop     Hold Left Mouse  throw     Q  bag it     I  open bag\nHold T  fast-forward time     Esc  menu, journal & save"
+const CONTROLS_HINT := "WASD  move     Mouse  look     Space  jump     Shift  run     V  first / third person\nE  interact / pick up / drop     Hold Left Mouse  throw     Q  bag it     I  open bag\nHold T  fast-forward time     Esc  menu, journal & save"
 
 var _root: Control
 var _prompt: Label
@@ -65,34 +65,72 @@ func _ready() -> void:
 	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	# What you're up to: the current story step, plus favours and jobs on the go.
-	var tracker := _anchored_label(17, 1.0, 1.0, 0.0, 112.0, 230.0)
-	tracker.offset_left = -470
-	tracker.offset_right = -28
-	tracker.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tracker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tracker.modulate = Color(1, 0.95, 0.82, 0.92)
-	var update_tracker := func() -> void:
-		var new_text := _tracker_text()
-		if new_text != tracker.text and tracker.text != "":  # a new step: a little glow instead of a message
-			var tw := tracker.create_tween()
-			tw.tween_property(tracker, "modulate", Color(1.4, 1.25, 0.8), 0.25)
-			tw.tween_property(tracker, "modulate", Color(1, 0.95, 0.82, 0.92), 1.2)
-		tracker.text = new_text
-	Story.changed.connect(update_tracker)
-	update_tracker.call()
-	# Under it: one useful thing you could do right now (money waiting, crops ready...).
-	_tip = _anchored_label(15, 1.0, 1.0, 0.0, 232.0, 290.0)
-	_tip.offset_left = -470
-	_tip.offset_right = -28
-	_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# A small card, top right: which story chapter you're in, and in big letters the ONE
+	# thing to do next. Side business (favours, jobs, parcels) and a tip sit quietly under it.
+	var card := PanelContainer.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = Color(0.08, 0.07, 0.06, 0.55)
+	card_style.border_color = Color(1.0, 0.8, 0.4, 0.9)
+	card_style.border_width_left = 4
+	card_style.set_corner_radius_all(8)
+	card_style.content_margin_left = 16
+	card_style.content_margin_right = 14
+	card_style.content_margin_top = 8
+	card_style.content_margin_bottom = 9
+	card.add_theme_stylebox_override("panel", card_style)
+	_root.add_child(card)
+	card.anchor_left = 1.0
+	card.anchor_right = 1.0
+	card.offset_left = -420
+	card.offset_right = -24
+	card.offset_top = 112
+	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(col)
+	var q_title := UITheme.make_label("", 14)
+	q_title.modulate = Color(1.0, 0.82, 0.45)
+	var q_step := UITheme.make_label("", 19)
+	q_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	q_step.custom_minimum_size.x = 360
+	var q_extra := UITheme.make_label("", 13)
+	q_extra.modulate = Color(0.85, 0.82, 0.75, 0.85)
+	_tip = UITheme.make_label("", 13)
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tip.modulate = Color(0.8, 0.95, 1.0, 0.85)
+	_tip.custom_minimum_size.x = 360
+	_tip.modulate = Color(0.75, 0.92, 1.0, 0.85)
+	for l in [q_title, q_step, q_extra, _tip]:
+		(l as Label).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(l)
+	var update_tracker := func() -> void:
+		var parts := _tracker_parts()
+		var new_step: String = parts[1]
+		if new_step != q_step.text and q_step.text != "":  # a new step: a little glow instead of a message
+			var tw := card.create_tween()
+			tw.tween_property(card, "modulate", Color(1.5, 1.3, 0.8), 0.25)
+			tw.tween_property(card, "modulate", Color(1, 1, 1), 1.2)
+		q_title.text = parts[0]
+		q_step.text = ("→ " + new_step) if new_step != "" else ""
+		q_extra.text = parts[2]
+		q_title.visible = q_title.text != ""
+		q_step.visible = q_step.text != ""
+		q_extra.visible = q_extra.text != ""
+		card.visible = q_step.visible or q_extra.visible or _tip.text != ""
+		(func() -> void: card.size.y = 0.0).call_deferred()  # shrink to fit when lines go away	Story.changed.connect(update_tracker)
+	update_tracker.call()
 	var update_tip := func() -> void:
 		var s := Story.suggestion()
 		_tip.text = ("Tip: " + s) if s != "" else ""
+		_tip.visible = s != ""
+		update_tracker.call()
 	Story.changed.connect(update_tip)
 	Progress.changed.connect(update_tip)
-	TimeManager.hour_changed.connect(func(_h: int) -> void: update_tip.call())
+	TimeManager.hour_changed.connect(func(h: int) -> void:
+		update_tip.call()
+		if h == 22 and Story.is_done("arrival") and not get_tree().get_first_node_in_group("player").get("bike"):
+			_toast("Your eyes are getting heavy. A bed would be lovely about now."))
 	update_tip.call()
 
 	# Everyday messages: bottom-left, newest at the bottom, at most three.
@@ -136,6 +174,38 @@ func _ready() -> void:
 	if player:
 		player.interactor.prompt_changed.connect(func(t: String) -> void: _prompt.text = t)
 		player.interactor.charge_changed.connect(_on_charge)
+
+
+## [chapter title, next step, side business] for the quest card.
+func _tracker_parts() -> Array:
+	var title := ""
+	var step := ""
+	var best_ch := 99
+	var favours := 0
+	for id in Story.state:
+		if not Story.is_active(id):
+			continue
+		var q := Story.spec(id)
+		if Story.is_favour(id):
+			favours += 1
+		elif int(q.get("chapter", 99)) < best_ch and not q.get("optional", false):
+			best_ch = int(q["chapter"])
+			title = "★ Chapter %d: %s" % [best_ch, q["title"]]
+			step = String(Story.current_step(id).get("text", ""))
+	if step == "":
+		var between := Story.between_chapters_text().split("\n")
+		if between.size() == 2:
+			title = between[0]
+			step = between[1]
+	var extra: Array = []
+	if favours > 0:
+		extra.append("%d favour%s" % [favours, "" if favours == 1 else "s"])
+	var jobs: int = (Story.jobs.get("taken", {}) as Dictionary).size()
+	if jobs > 0:
+		extra.append("%d odd job%s" % [jobs, "" if jobs == 1 else "s"])
+	if not Story.deliveries.is_empty():
+		extra.append("%d parcel%s" % [Story.deliveries.size(), "" if Story.deliveries.size() == 1 else "s"])
+	return [title, step, ("Also: " + ", ".join(extra)) if not extra.is_empty() else ""]
 
 
 func _tracker_text() -> String:

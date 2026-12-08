@@ -74,7 +74,7 @@ func on_item_used(_by: Node, item: Carryable, _receiver: ItemReceiver) -> void:
 func _cooked(message: String) -> void:
 	Progress.add_xp("cooking", 3)
 	_boost = 1.5
-	SoundBank.play("static", global_position, -14.0, 1.6)
+	SoundBank.play("sizzle", global_position, -10.0)
 	EventBus.notify.emit(message)
 	DiscoveryManager.find_secret("chef")
 
@@ -139,7 +139,7 @@ func _start_roast() -> void:
 	m.position.z = 0.12
 	_roast.add_child(m)
 	interact.action_text = "Pull out the marshmallow"
-	SoundBank.play("static", global_position, -16.0, 2.0)
+	SoundBank.play("crackle", global_position, -8.0)
 	EventBus.notify.emit("You hold the marshmallow over the flames. Turn it slowly... [E] to pull it out.")
 
 

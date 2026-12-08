@@ -59,7 +59,7 @@ func _on_pet(by: Node) -> void:
 		State.LOST:
 			state = State.FOLLOW
 			EventBus.notify.emit("Biscuit's tail goes wild. He's decided you're his new best friend. Take him home to Otis and Hattie!")
-			SoundBank.play("boing", global_position, -10.0, 2.2)
+			SoundBank.play("bark", global_position, -6.0, 1.15)
 		State.FOLLOW:
 			EventBus.notify.emit("Biscuit gives your hand a lick. Keep going, he's right behind you.")
 		State.HOME:

@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 		if _stare >= stare_seconds:
 			_fleeing = true
 			EventBus.notify.emit("For a moment the light seems to look back at you. Then it's gone.")
-			SoundBank.play("hum", null, -6.0, 1.5)
+			SoundBank.play("swell", null, -6.0, 1.5)
 			DiscoveryManager.find_secret("lights")
 	else:
 		_stare = maxf(_stare - delta, 0.0)

@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 	if snowing:
 		r = 0.0  # snow is quiet, and doesn't make the ground wet
 	_rain.amount_ratio = clampf(r, 0.05, 1.0)
-	_rain_sound.volume_db = linear_to_db(clampf(r, 0.0001, 1.0)) - 8.0
+	_rain_sound.volume_db = linear_to_db(clampf(r, 0.0001, 1.0)) - 19.0  # (a gentle patter, not a wall of noise)
 	# The ground gets wet in the rain and slowly dries afterwards.
 	_wet = move_toward(_wet, r, delta * (0.05 if r > _wet else 0.01) * maxf(TimeManager.effective_speed(), 1.0))
 	if _ground_mat:

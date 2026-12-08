@@ -10,6 +10,40 @@ extends Node
 var args: Dictionary = {}
 
 
+func _sound_export(names: PackedStringArray) -> void:
+	DirAccess.make_dir_recursive_absolute("user://sounds")
+	if names.size() == 1 and names[0] == "all":
+		names = PackedStringArray(SoundBank._streams.keys())
+	for n in names:
+		var w := SoundBank.get_stream(n) as AudioStreamWAV
+		if w == null:
+			print("SOUND %s: unknown" % n)
+			continue
+		var gain := float(w.get_meta("gain_db", 0.0))
+		var sum := 0.0
+		var peak := 0.0
+		var count := w.data.size() / 2
+		for i in count:
+			var v := absf(w.data.decode_s16(i * 2) / 32000.0)
+			sum += v * v
+			peak = maxf(peak, v)
+		var rms := sqrt(sum / maxf(count, 1.0))
+		# Brightness: zero crossings per second (hiss/buzz is high). Clicks: a jump at the very start or end.
+		var zc := 0
+		var prev := 0.0
+		for i in count:
+			var v2 := w.data.decode_s16(i * 2) / 32000.0
+			if (v2 >= 0.0) != (prev >= 0.0):
+				zc += 1
+			prev = v2
+		var first := absf(w.data.decode_s16(0) / 32000.0) if count > 0 else 0.0
+		var last := absf(w.data.decode_s16((count - 1) * 2) / 32000.0) if count > 0 else 0.0
+		w.save_to_wav("user://sounds/%s.wav" % n)
+		print("SOUND %-14s %.2f s  rms %6.1f dB  peak %6.1f dB  gain %5.1f  -> %6.1f dB   zc/s %5d  edges %.3f/%.3f" % [n, count / float(w.mix_rate), linear_to_db(maxf(rms, 1e-6)), linear_to_db(maxf(peak, 1e-6)), gain, linear_to_db(maxf(rms, 1e-6)) + gain, int(zc / maxf(count / float(w.mix_rate), 0.01)), first, last])
+	print("SOUND files in ", ProjectSettings.globalize_path("user://sounds"))
+	get_tree().quit()
+
+
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--"):
@@ -17,6 +51,9 @@ func _ready() -> void:
 			args[kv[0]] = kv[1] if kv.size() > 1 else "true"
 	if args.has("inspect_model"):
 		_inspect_model.call_deferred(String(args["inspect_model"]))
+		return
+	if args.has("soundexport"):  # --soundexport=door_open,door_close,rain : save as .wav in user://sounds and print levels
+		_sound_export.call_deferred(String(args["soundexport"]).split(","))
 		return
 	if args.has("world") and not args.has("savefile"):
 		args["savefile"] = "devtest"  # test runs never touch the real save
@@ -112,6 +149,17 @@ func on_world_ready(world: Node) -> void:
 		DisplayServer.window_set_vsync_mode(int(args["vsyncmode"]) as DisplayServer.VSyncMode)
 	if args.has("maxfps"):
 		Engine.max_fps = int(args["maxfps"])
+	if args.has("bedcheck"):  # every building: does it have a bed? who lives there?
+		await get_tree().create_timer(2.0).timeout
+		var homes_of := {}
+		for n in get_tree().get_nodes_in_group("npc"):
+			homes_of[String((n as NPC).profile.home_building)] = homes_of.get(String((n as NPC).profile.home_building), []) + [(n as NPC).profile.id]
+		for b in world.find_children("*", "Building", true, false):
+			var beds := 0
+			for c in b.find_children("*", "", true, false):
+				if c is Bed:
+					beds += 1
+			print("BEDCHECK %-40s beds %d  lives: %s  abandoned %s" % [String(world.get_path_to(b)), beds, homes_of.get(String(b.name), []), b.get("abandoned")])
 	if args.has("fpslog"):  # --fpslog=secs: print the frame rate and worst frame each second (normal vsync)
 		for s in int(args["fpslog"]):
 			var worst := 0.0
@@ -412,6 +460,9 @@ func on_world_ready(world: Node) -> void:
 			if target:
 				target.interact(player)
 		await get_tree().create_timer(1.0).timeout
+	if args.has("bagfill"):  # a bag with a few of everything (screenshots)
+		for id in ["carrot", "apple", "fish", "bread", "berries", "mushrooms", "flat_stone", "kite", "pumpkin_pie", "seeds_carrot", "bait"]:
+			Progress.bag.append({"id": id, "name": Progress.item_display_name(id)})
 	if args.has("bag"):
 		world.get_node("BagUI").call("open")
 	if args.has("cozy"):  # --cozy=roast|berries|snowman|swing : set one of the little activities up for a screenshot
@@ -477,7 +528,7 @@ func on_world_ready(world: Node) -> void:
 		if not tabs.is_empty():
 			var tc := tabs[0] as TabContainer
 			for i in tc.get_tab_count():
-				if tc.get_tab_title(i) == String(args["pause"]):
+				if tc.get_tab_title(i).begins_with(String(args["pause"])):  # (--pause=Hidden for "Hidden (???)")
 					tc.current_tab = i
 	if args.has("ride"):
 		var pt := world.get_node("Pastimes") as Pastimes
@@ -543,6 +594,21 @@ func on_world_ready(world: Node) -> void:
 		player.camera_rig.set_distance(3.0)
 		await get_tree().create_timer(0.3).timeout
 		world.get_node("DialogueUI").open(npc)
+	if args.has("thirdperson"):  # this shot only: doesn't change the saved setting
+		player.camera_rig.first_person = false
+		player.camera_rig._hide_body(false)
+	if args.has("grab"):  # pick up the nearest liftable thing (see how it's held)
+		var best: Carryable = null
+		for n in world.find_children("*", "Carryable", true, false):
+			var c := n as Carryable
+			var rb := c.get_rigid_body()
+			if rb and rb.mass <= c.max_lift_mass and (best == null or rb.global_position.distance_to(player.global_position) < best.get_rigid_body().global_position.distance_to(player.global_position)):
+				best = c
+		if best:
+			var rb := best.get_rigid_body()
+			print("DevTools: grabbing %s %.1f m away" % [rb.name, rb.global_position.distance_to(player.global_position)])
+			rb.global_position = player.global_position + Vector3(0, 1.0, 0) + player.camera_rig.get_flat_basis() * Vector3.FORWARD * 0.8
+			player.interactor.pick_up(best)
 	if args.has("hold"):  # keep keys held, e.g. --hold=move_forward,sprint (see a swim stroke, a run...)
 		for act in String(args["hold"]).split(","):
 			Input.action_press(act)
@@ -2209,6 +2275,13 @@ func _float_check(world: Node) -> void:
 	regions.set_process(false)
 	await get_tree().create_timer(2.0).timeout
 	var space := (world as Node3D).get_world_3d().direct_space_state
+	var settled := 0
+	for n in world.find_children("*", "StaticBody3D", true, false):
+		if n.get("settle") == true:
+			n.call("settle_now")  # notes drop onto what's under them when you come near; do them all now
+			settled += 1
+	await get_tree().physics_frame
+	print("FLOATCHECK: settled %d paper notes first" % settled)
 	var bodies: Array = []
 	for root_name in ["Locations", "Extras", "Bay", "RouteZero", "Revival", "Cove", "Exploration", "Homes", "Pastimes", "WildFinds"]:
 		var r := world.get_node_or_null(root_name)
@@ -2225,8 +2298,9 @@ func _float_check(world: Node) -> void:
 				var box := (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
 				aabb = box if first else aabb.merge(box)
 				first = false
-		if first or aabb.size.y < 0.05:
+		if first:
 			continue
+		var thin := aabb.size.y < 0.05  # paper, flat things: they must lie right on something
 		# Probe a few points under the footprint; the smallest gap is what it rests on.
 		var low := INF
 		for off in [Vector2(0, 0), Vector2(0.3, 0.3), Vector2(-0.3, 0.3), Vector2(0.3, -0.3), Vector2(-0.3, -0.3)]:
@@ -2236,13 +2310,16 @@ func _float_check(world: Node) -> void:
 			q.exclude = [b.get_rid()]
 			var hit := space.intersect_ray(q)
 			if not hit.is_empty():
-				low = minf(low, aabb.position.y - (hit["position"] as Vector3).y)
-		if low != INF and low > 0.12:
+				var gap := aabb.position.y - (hit["position"] as Vector3).y
+				if gap < low:
+					low = gap
+					b.set_meta("_under", "%s y=%.2f" % [String((hit["collider"] as Node).name), (hit["position"] as Vector3).y])
+		if low != INF and low > (0.03 if thin else 0.12):
 			found += 1
 			var kids := []
 			for c in b.get_children():
 				kids.append(String(c.name))
-			print("FLOAT %5.2f m  %s at %s  %s" % [low, String(world.get_path_to(b)), b.global_position.snapped(Vector3.ONE * 0.1), kids.slice(0, 4)])
+			print("FLOAT %5.2f m  %s at %s  %s  over %s, bottom y=%.2f" % [low, String(world.get_path_to(b)), b.global_position.snapped(Vector3.ONE * 0.1), kids.slice(0, 4), b.get_meta("_under", "?"), aabb.position.y])
 	print("FLOATCHECK: %d bodies checked, %d hovering" % [bodies.size(), found])
 	get_tree().quit()
 

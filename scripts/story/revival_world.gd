@@ -98,6 +98,17 @@ func _build_ledger() -> void:
 	r.title = "Hollow Farm - Ledger"
 	r.text = "The last pages are in two hands.\n\nH. HARROW: 'Rates unpaid three years. Council letter: \"managed decline\". Daughter wants me in the city. Leaving the key under the scarecrow's hat.'\n\nThen, in careful capitals: 'RATES PAID. - R.' Every year since. The last entry is a month old:\n\n'Kept it ready for you. The soil is good. The town is better than it thinks it is. Help it remember. - R.'"
 	r.interacted.connect(func(_by: Node) -> void: Story.set_flag("farm_ledger"))
+	# Your home has somewhere to sleep from the first night: Harrow's old bed (the repair
+	# project swaps it for a proper one).
+	if not Story.has_project("farm_repair"):
+		var old := BED.instantiate() as Node3D
+		old.name = "OldBed"
+		house.add_child(old)
+		old.position = Vector3(-2.8, 0.2, 1.2)
+		old.rotation.y = PI * 0.5
+		var b := Interactable.find_on(old)
+		if b:
+			b.display_name = "Old Bed"
 
 
 # --- Projects -----------------------------------------------------------------------
@@ -127,6 +138,9 @@ func _repair_farm() -> void:
 		return
 	house.abandoned = false
 	house.chimney = true
+	var old := house.get_node_or_null("OldBed")
+	if old:
+		old.free()
 	var bed := BED.instantiate() as Node3D
 	bed.name = "YourBed"
 	house.add_child(bed)

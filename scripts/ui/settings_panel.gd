@@ -24,6 +24,7 @@ func _ready() -> void:
 	_slider("Mouse sensitivity", 0.05, 0.8, 0.01, "mouse_sensitivity")
 	_check("Invert camera up/down", "invert_y")
 	_check("Tap to run (instead of holding)", "toggle_run")
+	_check("First person view (V to switch)", "first_person")
 	_heading("DISPLAY & ACCESSIBILITY")
 	_slider("Text and menu size", 0.8, 1.6, 0.05, "ui_scale")
 	_slider("Field of view", 55.0, 100.0, 1.0, "fov")
@@ -99,7 +100,7 @@ func _check(label: String, key: String) -> void:
 	c.flat = true  # readable light text on the dark panel (no button background)
 	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		c.add_theme_color_override(state, Color(0.96, 0.93, 0.85))
+		c.add_theme_color_override(state, get_theme_color("font_color", "Label"))  # (cream on dark menus, ink in the journal)
 	c.add_theme_font_size_override("font_size", 19)
 	c.button_pressed = Settings.get(key)
 	c.toggled.connect(func(on: bool) -> void: Settings.set_value(key, on))
