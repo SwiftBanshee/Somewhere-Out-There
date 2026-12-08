@@ -69,7 +69,8 @@ Things that still need to happen, roughly in order:
 **Fixed after the 7 Dec playtest:** the story could be finished on day 4 (now the ending needs *Thriving* and 5
 funded projects, about day 11 at the earliest; *Home* comes when everything is funded, about day 17); only the
 day's first odd job adds town spirit; the intro bus no longer drives through the trees; the beanie is a proper
-round hat; the game ran at 30 FPS with vsync on Windows (now uses Vulkan: a steady 60).
+round hat; the game ran at 30 FPS with vsync on Windows (now uses Vulkan: a steady 60). Between chapters the
+top-right box now says what the last chapter is waiting for (town spirit and projects funded).
 
 - [ ] **Play it start to finish by hand** and note anything that feels off. Check how the new pace feels; that loading
       an old save keeps everything (saves past the old targets may drop a town stage); winter villagers stay off

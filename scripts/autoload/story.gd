@@ -152,6 +152,20 @@ func stage_progress() -> float:
 
 
 ## The game's goal and how far along you are, for the Town Board and the pause menu.
+## For the top-right tracker while no chapter is under way (after "Signs of Life",
+## the last chapter waits for a Thriving town with 5 projects funded).
+func between_chapters_text() -> String:
+	if not is_done("signs_of_life") or flags.has("the_end") or is_active("radio_sings") or is_done("radio_sings"):
+		return ""
+	var target := int(defs["stages"][3]["at"])
+	var lines: Array = ["★ Bring Fernhollow back to life"]
+	if stage() < 3:
+		lines.append("Town spirit %d / %d (favours, jobs, projects)" % [revival, target])
+	if projects.size() < 5:
+		lines.append("Fund town projects at the Town Board: %d / 5" % projects.size())
+	return "\n".join(lines) if lines.size() > 1 else ""
+
+
 func goal_lines() -> Array:
 	var main := 0
 	var main_done := 0
@@ -341,6 +355,7 @@ func add_revival(n: int) -> void:
 		SoundBank.play("chime", null, -2.0, 0.8)
 		stage_changed.emit(stage())
 	check()
+	changed.emit()  # the tracker shows the spirit count between chapters
 
 
 # --- Conversation hooks ------------------------------------------------------------

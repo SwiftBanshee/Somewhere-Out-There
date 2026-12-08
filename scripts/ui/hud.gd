@@ -151,6 +151,8 @@ func _tracker_text() -> String:
 		elif int(q.get("chapter", 99)) < best_ch and not q.get("optional", false):
 			best_ch = int(q["chapter"])
 			best = "★ %s\n%s" % [q["title"], Story.current_step(id).get("text", "")]
+	if best == "":
+		best = Story.between_chapters_text()  # no chapter on the go: say what the next one is waiting for
 	var extra: Array = []
 	if favours > 0:
 		extra.append("%d favour%s" % [favours, "" if favours == 1 else "s"])

@@ -79,6 +79,7 @@ func run(t: SceneTree, w: Node, p: Player, max_days: int) -> void:
 		await tree.process_frame
 		if d % 3 == 2:
 			say("coins %d, spirit %d (%s), projects %s, upgrades %s" % [Progress.coins, Story.revival, Story.stage_name(), Story.projects.keys(), Story.upgrades.keys()])
+			say("tracker: %s" % Story.between_chapters_text().replace("\n", " / "))
 	say("SUMMARY: ended %s on day %d; spirit %d (%s); income jobs %d, stall %d, post %d, favours %d, sold to Mabel %d; shop spend %d; coins left %d" % [ended, TimeManager.day, Story.revival, Story.stage_name(), job_income, stall_income, post_income, favour_income, sold_mabel, spent_shop, Progress.coins])
 	var missing: Array = []
 	for id in Story.defs["favours"]:
