@@ -17,11 +17,11 @@ const TWILIGHT_AM := {"e": -0.07, "top": Color(0.13, 0.15, 0.36), "horizon": Col
 const TWILIGHT_PM := {"e": -0.07, "top": Color(0.15, 0.13, 0.33), "horizon": Color(0.98, 0.45, 0.3), "sun": Color(1.0, 0.4, 0.25),
 	"ambient": Color(0.66, 0.5, 0.62), "amb_e": 0.42, "fog": Color(0.66, 0.4, 0.4), "sat": 1.12, "glow": 0.7}
 const GOLDEN_AM := {"e": 0.1, "top": Color(0.32, 0.46, 0.8), "horizon": Color(1.0, 0.78, 0.6), "sun": Color(1.0, 0.7, 0.45),
-	"ambient": Color(0.7, 0.66, 0.72), "amb_e": 0.28, "fog": Color(0.95, 0.8, 0.7), "sat": 1.18, "glow": 0.4}
+	"ambient": Color(0.76, 0.72, 0.74), "amb_e": 0.4, "fog": Color(0.95, 0.8, 0.7), "sat": 1.18, "glow": 0.4}
 const GOLDEN_PM := {"e": 0.1, "top": Color(0.3, 0.42, 0.75), "horizon": Color(1.0, 0.7, 0.45), "sun": Color(1.0, 0.6, 0.32),
-	"ambient": Color(0.74, 0.62, 0.6), "amb_e": 0.28, "fog": Color(0.98, 0.76, 0.58), "sat": 1.2, "glow": 0.4}
+	"ambient": Color(0.78, 0.7, 0.66), "amb_e": 0.4, "fog": Color(0.98, 0.76, 0.58), "sat": 1.2, "glow": 0.4}
 const DAY := {"e": 0.45, "top": Color(0.2, 0.45, 0.86), "horizon": Color(0.7, 0.84, 0.96), "sun": Color(1.0, 0.94, 0.84),
-	"ambient": Color(0.58, 0.68, 0.86), "amb_e": 0.2, "fog": Color(0.72, 0.83, 0.94), "sat": 1.25, "glow": 0.22}
+	"ambient": Color(0.7, 0.76, 0.86), "amb_e": 0.4, "fog": Color(0.72, 0.83, 0.94), "sat": 1.25, "glow": 0.22}
 
 @export var sun: DirectionalLight3D
 @export var moon: DirectionalLight3D
@@ -46,8 +46,8 @@ func _ready() -> void:
 	_env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	_env.tonemap_exposure = 0.88
 	_env.tonemap_white = 6.0
-	_env.ssao_intensity = 2.2
-	_env.ssao_power = 1.6
+	_env.ssao_intensity = 1.5
+	_env.ssao_power = 1.2
 	_env.ssao_detail = 0.6
 	_env.ssao_light_affect = 0.15
 	_env.glow_hdr_threshold = 0.95

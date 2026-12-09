@@ -37,8 +37,9 @@ func _ready() -> void:
 	_root.add_child(cross)
 	cross.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 
-	_prompt = _anchored_label(22, 0.0, 1.0, 0.5, 40.0, 80.0)
-	var side := _anchored_label(18, 0.0, 1.0, 0.5, 74.0, 104.0)
+	# What E / F / the mouse do right now: low and out of the way, above the bottom edge.
+	_prompt = _anchored_label(20, 0.0, 1.0, 1.0, -194.0, -162.0)
+	var side := _anchored_label(16, 0.0, 1.0, 1.0, -160.0, -136.0)
 	side.modulate = Color(1, 0.9, 0.65)
 	EventBus.side_hint.connect(func(t: String) -> void: side.text = t)
 	_coins = _anchored_label(20, 1.0, 1.0, 0.0, 50.0, 80.0)

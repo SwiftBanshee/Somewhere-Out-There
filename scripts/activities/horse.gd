@@ -72,10 +72,10 @@ func _holding_treat(p: Player) -> Carryable:
 
 
 func _prompt() -> String:
-	if may_ride():
-		return "Ride %s" % horse_name
 	var treat := _holding_treat_name()
-	return "Offer %s the %s" % [horse_name, treat] if treat != "" else "Pat %s" % horse_name
+	if treat != "":
+		return "Offer %s the %s" % [horse_name, treat]  # (a treat first, even once you may ride her)
+	return "Ride %s" % horse_name if may_ride() else "Pat %s" % horse_name
 
 
 func _holding_treat_name() -> String:
@@ -85,10 +85,10 @@ func _holding_treat_name() -> String:
 
 
 func _use(p: Player) -> void:
-	if may_ride():
+	var treat := _holding_treat(p)
+	if treat == null and may_ride():
 		mount(p)
 		return
-	var treat := _holding_treat(p)
 	if treat:
 		var body := p.interactor.carried_body()
 		p.interactor.drop()

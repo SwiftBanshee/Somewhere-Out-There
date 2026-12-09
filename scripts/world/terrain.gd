@@ -46,6 +46,8 @@ const WATER_SCRIPT := preload("res://scripts/world/water_volume.gd")
 	Vector4(16, 90, 7, 2.0),      # Bus stop (start)
 	Vector4(60, -68, 11, 2.5),    # Forest cabin
 	Vector4(92, 32, 19, 2.0),     # Hollow Farm
+	Vector4(112, 43.5, 10, 2.0),  # Hollow Farm's bed field (south of the farm road)
+	Vector4(114, 18, 7, 2.1),     # Hollow Farm's orchard (north of the farm road)
 	Vector4(-18, -104, 10, 2.0),  # Campsite
 	Vector4(-88, 40, 8, 18.0),    # Lookout Hill summit
 	Vector4(-34, -48, 6, 1.0),    # Lake dock
@@ -59,6 +61,7 @@ const WATER_SCRIPT := preload("res://scripts/world/water_volume.gd")
 	Vector4(-40, 95, 6, 7.5),     # The Signal Hut, on the south-west hill
 	Vector4(-48, 3, 7, 3.6),      # Beryl's Garden, in the western woods
 	Vector4(322, 36, 6, 2.3),     # The boatshed on Brindle Cove's beach
+	Vector4(27, 80, 5, 2.9),      # Route 0 depot (it sat on a slope: the ground came up through the floor)
 ]
 @export var hills: Array[Vector4] = [
 	Vector4(-88, 40, 34, 16),

@@ -99,7 +99,19 @@ func _options() -> Array:
 	var ev := _events()
 	if ev:
 		opts.append_array(ev.extra_options(npc))
+	if _may_visit_garden():
+		opts.append({"name": "garden_visit", "area": "", "weight": 0.8})
 	return opts
+
+
+## Good friends sometimes drop by your garden for a sit (if you've put out a bench or a
+## picnic table): daytime, dry weather, one visitor a day.
+func _may_visit_garden() -> bool:
+	if current_activity_name() == "garden_visit":
+		return true  # (already there: still allowed)
+	if npc.player_affinity < 0.4 or Weather.is_raining() or not TimeManager.is_between(10.0, 18.0):
+		return false
+	return npc.manager != null and npc.manager.garden_visit_day != TimeManager.day
 
 
 # --- Main loop -------------------------------------------------------------
@@ -146,7 +158,7 @@ func _allowed_now(act: String) -> bool:
 
 ## Activities that can be picked up again after loading a save (the others are
 ## either indoors at home, which replanning gets right anyway, or involve someone else).
-const RESUMABLE := ["work", "sit", "wander", "shop", "fish", "garden", "feed_ducks", "stargaze", "festival", "idle"]
+const RESUMABLE := ["relax", "garden_visit", "work", "sit", "wander", "shop", "fish", "garden", "feed_ducks", "stargaze", "festival", "idle"]
 
 
 ## What we're up to, for the save file.
@@ -156,7 +168,14 @@ func snapshot() -> Dictionary:
 		return {"act": act, "poi": -1, "pos": SaveGame.v(npc.global_position),
 			"left": float(activity.get("end", 0.0)) - TimeManager.total_minutes()}
 	if act == "socialize" and npc.current_building == null:
-		act = "idle"  # (a chat needs two: reload them standing where they were talking)
+		var partner: NPC = activity.get("partner")
+		if activity.get("arrived", false) and partner and is_instance_valid(partner):
+			# Mid-conversation: both sides are saved and pick it up again together.
+			return {"act": "socialize", "with": partner.profile.id, "pos": SaveGame.v(npc.global_position),
+				"rounds": int(activity.get("rounds", 0)), "left": float(activity.get("end", 0.0)) - TimeManager.total_minutes()}
+		act = "idle"  # (still walking over: reload them standing where they were)
+	elif act == "" and npc.talk_partner is NPC and npc.current_building == null:
+		return {"act": "held", "with": (npc.talk_partner as NPC).profile.id, "pos": SaveGame.v(npc.global_position)}
 	elif not RESUMABLE.has(act):
 		return {}
 	var poi: POI = activity.get("poi")
@@ -174,6 +193,8 @@ func resume(s: Dictionary) -> bool:
 	if blocks.is_empty() or not npc.active or npc.manager == null:
 		return false
 	_block = _block_at(TimeManager.get_hours())  # (still -1 if the brain hasn't ticked yet)
+	if act in ["socialize", "held"]:
+		return _resume_chat(act, s)
 	if act in ["deliver", "fetch_water"] and _allowed_now(act):
 		# Out on the round (or off to the well): set off again from where we were.
 		finish_activity()
@@ -190,6 +211,15 @@ func resume(s: Dictionary) -> bool:
 		return true
 	if not RESUMABLE.has(act) or not _allowed_now(act):
 		return false
+	if act == "relax":
+		# Back in the armchair at home (whichever seat is free), for the rest of the sit.
+		finish_activity()
+		_last_minutes = TimeManager.total_minutes()
+		if not _start("relax", "", true):
+			activity = {}
+			return false
+		activity["end"] = TimeManager.total_minutes() + maxf(float(s.get("left", 30.0)), 5.0)
+		return true
 	var m := npc.manager
 	var poi: POI = null
 	var idx := int(s.get("poi", -1))
@@ -223,6 +253,38 @@ func resume(s: Dictionary) -> bool:
 	else:
 		npc.place_at(pos, null)  # mid-walk outdoors: set off again from here
 		npc.start_steps(m.plan(npc, poi.get_approach_point(), poi.get_building()))
+	return true
+
+
+## A conversation two villagers were in the middle of when you saved. Only if both
+## halves were saved (the talker and the one listening), so neither is left talking to air.
+func _resume_chat(act: String, s: Dictionary) -> bool:
+	var other: NPC = null
+	for n in npc.manager.npcs:
+		if n.profile.id == String(s.get("with", "")):
+			other = n
+	if other == null or not other.active:
+		return false
+	var other_act := String(other.brain.pending_resume.get("act", ""))
+	var paired := String(other.brain.pending_resume.get("with", "")) == profile.id \
+		and other_act == ("held" if act == "socialize" else "socialize")
+	if not paired:  # (the other side was resumed already: check what it's doing)
+		paired = (act == "held" and other.brain.current_activity_name() == "socialize" and other.brain.activity.get("partner") == npc) \
+			or (act == "socialize" and other.talk_partner == npc)
+	if not paired:
+		return false
+	finish_activity()
+	var now := TimeManager.total_minutes()
+	_last_minutes = now
+	npc.place_at(SaveGame.to_v(s.get("pos"), npc.global_position), null)
+	if act == "held":
+		hold_for(other)
+		return true
+	activity = {"name": "socialize", "area": "", "poi": null, "partner": other, "arrived": true, "next_line": 0.0,
+		"rounds": int(s.get("rounds", 0)), "end": now + maxf(float(s.get("left", 20.0)), 10.0)}
+	other.brain.hold_for(npc)
+	npc.talk_partner = other
+	npc.visual.set_facing(other.global_position - npc.global_position)
 	return true
 
 
@@ -314,6 +376,11 @@ func _start(act: String, area: String, teleport: bool) -> bool:
 		"work":
 			a["poi"] = m.find_poi([profile.work_kind], "", npc)
 			a["end"] = _block_end_minutes()
+		"garden_visit":
+			a["poi"] = m.find_poi(["garden_visit"], "", npc)
+			a["end"] = now + 600.0  # (the visit itself is timed from arrival: it's a long walk)
+			if a["poi"] != null:
+				m.garden_visit_day = TimeManager.day
 		"sit":
 			a["poi"] = m.find_poi(["bench"], area, npc)
 			a["end"] = now + randf_range(30.0, 90.0)
@@ -360,7 +427,7 @@ func _start(act: String, area: String, teleport: bool) -> bool:
 		_:
 			return false
 
-	var needs_poi := ["work", "sit", "wander", "shop", "fish", "garden", "feed_ducks", "stargaze", "festival", "search_dog", "ring_bell"]
+	var needs_poi := ["garden_visit", "work", "sit", "wander", "shop", "fish", "garden", "feed_ducks", "stargaze", "festival", "search_dog", "ring_bell"]
 	if needs_poi.has(act) and a["poi"] == null:
 		return false
 	if act in ["fish", "feed_ducks"] and _lake_frozen_at((a["poi"] as POI).global_position):
@@ -484,10 +551,16 @@ func _on_arrived() -> void:
 			return
 	if poi:
 		var seat := poi.get_seat()
-		if seat and act == "sit":
+		if seat and act in ["sit", "garden_visit"]:
 			npc.sit_on(seat)
 		else:
 			npc.visual.set_facing(poi.get_facing())
+		if act == "garden_visit":
+			activity["end"] = TimeManager.total_minutes() + randf_range(50.0, 90.0)
+			npc.memory["garden_visits"] = int(npc.memory.get("garden_visits", 0)) + 1
+		if act == "garden_visit" and not Story.flags.has("garden_visited"):
+			Story.flags["garden_visited"] = true  # the first time anyone comes round
+			EventBus.notify.emit("%s has come round to sit in your garden at Hollow Farm." % DialogueBank.first_name(npc))
 		if not poi.arrive_lines.is_empty() and randf() < 0.7:
 			npc.say(poi.arrive_lines[randi() % poi.arrive_lines.size()])
 	match act:

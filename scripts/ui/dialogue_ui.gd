@@ -181,6 +181,8 @@ func _build_options(custom: Array = []) -> void:
 			opts.append(["Need a hand with anything?", _favour_offer.bind(String(offers[0]))])
 		elif not active.is_empty():
 			opts.append(["About \"%s\"" % Story.spec(active[0])["title"], _favour_progress.bind(String(active[0]))])
+		if not bag_gifts().is_empty():
+			opts.append(["Give from bag", _give_menu])
 		opts.append(["Goodbye", _say_goodbye])
 	_fit_panel.call_deferred()
 	for i in opts.size():
@@ -190,8 +192,71 @@ func _build_options(custom: Array = []) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 19)
 		b.pressed.connect(opts[i][1])
+		if opts[i].size() > 2 and opts[i][2] is Texture2D:
+			b.icon = opts[i][2]
 		b.focus_mode = Control.FOCUS_NONE
 		_options.add_child(b)
+
+
+# --- Gifts from the bag ------------------------------------------------------
+
+## Bag entries they'd take: [{id, name, count}], one per kind (parcels by name).
+func bag_gifts() -> Array:
+	var out: Array = []
+	var seen := {}
+	for e in Progress.bag:
+		var key := String(e["id"]) + "|" + String(e["name"])
+		if seen.has(key):
+			out[int(seen[key])]["count"] += 1
+		elif _npc.accepts_item(String(e["id"]), String(e["name"])):
+			seen[key] = out.size()
+			out.append({"id": String(e["id"]), "name": String(e["name"]), "count": 1})
+	return out
+
+
+func _give_menu() -> void:
+	var opts: Array = []
+	for g in bag_gifts().slice(0, 7):
+		var label := String(g["name"]) + ("  x%d" % int(g["count"]) if int(g["count"]) > 1 else "")
+		opts.append([label, give_from_bag.bind(String(g["id"]), String(g["name"])), _big_icon(String(g["id"]))])
+	opts.append(["Never mind", func() -> void: _show("Anything else?")])
+	_text.text = "What would you like to give %s?" % DialogueBank.first_name(_npc)
+	_text.visible_ratio = 1.0
+	_build_options(opts)
+
+
+## Hand one over straight from the bag (if they don't take it, it goes back in).
+func give_from_bag(item_id: String, item_name: String) -> void:
+	var i := -1
+	for k in Progress.bag.size():
+		if Progress.bag[k]["id"] == item_id and Progress.bag[k]["name"] == item_name:
+			i = k
+			break
+	if i < 0:
+		_show("Hm?")
+		return
+	Progress.remove_from_bag(i)
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var b := Progress.spawn_item(item_id, item_name, get_tree().current_scene, player.global_position + Vector3(0, 1.0, 0))
+	var c := Interactable.find_on(b) as Carryable
+	b.freeze = true
+	var reply := _npc.receive_gift(c, true)
+	if is_instance_valid(b) and not b.is_queued_for_deletion():
+		Progress.add_to_bag(item_id, item_name)  # not taken: back in the bag
+		b.queue_free()
+	else:
+		SoundBank.play("pickup", null, -12.0, 1.1)
+	_update_header()
+	_show(reply)
+
+
+func _big_icon(item_id: String) -> Texture2D:
+	var tex := PixelIcons.icon(item_id)
+	if tex == null:
+		return null
+	var img := tex.get_image().duplicate() as Image
+	img.resize(32, 32, Image.INTERPOLATE_NEAREST)
+	return ImageTexture.create_from_image(img)
 
 
 # --- Lines -------------------------------------------------------------------
@@ -221,6 +286,12 @@ func _greeting() -> String:
 	var story := Story.talk_line(p.id)  # the main story or a favour needs this conversation
 	if story != "":
 		return story
+	var moment := Bonds.take_moment(_npc)  # you've just become friends
+	if moment != "":
+		return moment
+	if Bonds.is_birthday(p.id) and int(mem.get("bday_said", -1)) != TimeManager.day:
+		mem["bday_said"] = TimeManager.day
+		return "It's my birthday today, you know! " + ["Don't make a fuss. ...A small fuss is fine.", "Another year older. Not wiser, mind.", "Not that I'm hinting. I'm hinting a little."][randi() % 3]
 	var heard := _gossip_line()
 	if heard != "":
 		return heard
@@ -402,6 +473,11 @@ func _gossip_line() -> String:
 		return ""
 	var tone: float = item["tone"]
 	var text := String(item["text"]).replace("the newcomer", "you")
+	if String(item.get("reply", "")) != "":
+		var me := DialogueBank.first_name(_npc)  # (when the news is partly about them)
+		if text.contains(me):
+			return "You " + text.substr(4).replace(me + "'s been", "I've been").replace(me, "me") + " Well done. I mean it."
+		return "Oh, I heard " + text + " " + String(item["reply"])
 	if tone > 0.0:
 		return "Oh, I heard " + text.replace("!", ".") + " That was really nice of you."
 	return "I heard " + text + " " + ["What was that about?", "I hope it was an accident.", "We don't do that sort of thing round here."][randi() % 3]

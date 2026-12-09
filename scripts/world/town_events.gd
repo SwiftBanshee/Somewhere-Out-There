@@ -98,11 +98,15 @@ func plan_day(day: int) -> void:
 		if Story.flags.has("festival_next"):  # the town celebrates the night you stayed
 			Story.flags.erase("festival_next")
 			active["festival"] = true
+		if Story.is_active("good_boy"):
+			active["lost_dog"] = true  # Otis asked you to find him: Biscuit stays lost until you do
 		if DiscoveryManager.has_secret("beacon") and (randf() < 0.5 or not DiscoveryManager.has_secret("visitor")):
 			active["visitor"] = true
 	var dog := get_node_or_null(dog_path) as Dog
 	if dog:
-		if active.has("lost_dog"):
+		if active.has("lost_dog") and dog.state == Dog.State.LOST:
+			pass  # still out there from yesterday: same spot, so the search can carry on
+		elif active.has("lost_dog"):
 			var spot: Vector3 = lost_dog_spots[randi() % lost_dog_spots.size()]
 			var terrain := get_tree().get_first_node_in_group("terrain") as Terrain
 			spot.y = terrain.sample_height(spot.x, spot.z) if terrain else spot.y

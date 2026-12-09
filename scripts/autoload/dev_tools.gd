@@ -180,6 +180,521 @@ func on_world_ready(world: Node) -> void:
 	if args.has("wildcheck"):  # tour the map, then report animals that are underground, outside the world, stuck or lost
 		await _wild_check(world, player, terrain)
 		get_tree().quit()
+	if args.has("gardentest") or args.has("garden"):  # garden pieces go out in the farm's garden; furniture doesn't
+		var homes := get_tree().get_first_node_in_group("homes") as Node
+		await get_tree().create_timer(1.0).timeout
+		Progress.homes["farm"] = true
+		var house := (world.get_node("Locations/HollowFarm/Farmhouse") as Node3D).global_position
+		var spot := Vector3(house.x + 9.0, 0, house.z - 3.0)  # the open ground east of the farmhouse
+		spot.y = terrain.sample_height(spot.x, spot.z)
+		if args.has("garden"):  # a furnished garden (screenshots)
+			var items := [["picnic_table", Vector3(0, 0, 0), 0.3], ["lamp_post", Vector3(3, 0, -2), 0.0], ["lamp_post", Vector3(-3, 0, -2), 0.0],
+				["flower_box", Vector3(2, 0, 3), 0.0], ["flower_box", Vector3(-2, 0, 3), 0.0], ["bench", Vector3(5, 0, 2), -1.2],
+				["scarecrow", Vector3(-6, 0, 0), 0.8], ["tent", Vector3(-4, 0, -7), 0.5],
+				["fence", Vector3(-1.5, 0, 6), 0.0], ["fence", Vector3(1.5, 0, 6), 0.0], ["fence", Vector3(4.5, 0, 6), 0.0]]
+			for it in items:
+				var p: Vector3 = spot + it[1]
+				p.y = terrain.sample_height(p.x, p.z)
+				var e := {"id": it[0], "home": "farm", "pos": p, "rot": it[2]}
+				Progress.placed.append(e)
+				homes.call("_spawn_placed", e)
+		else:
+			var ok := true
+			var in_garden: String = homes.home_at(spot, true)
+			var as_inside: String = homes.home_at(spot)
+			print("GARDENTEST: spot east of the farmhouse: garden '%s', indoor-furniture '%s'" % [in_garden, as_inside])
+			ok = ok and in_garden == "farm" and as_inside == ""
+			player.global_position = spot + Vector3(0, 0.2, 3.0)
+			player.camera_rig.yaw = 0.0
+			player.camera_rig.pitch = -55.0
+			await get_tree().create_timer(0.5).timeout
+			for furn in ["armchair", "picnic_table"]:
+				Progress.add_furniture(furn)
+				homes.start_placing(furn)
+				await get_tree().create_timer(0.3).timeout
+				var placed_ok: bool = homes.get("_ghost_ok")
+				print("GARDENTEST: %s out in the garden: allowed %s" % [furn, placed_ok])
+				ok = ok and placed_ok == (furn == "picnic_table")
+				if placed_ok:
+					homes.place_ghost()
+				else:
+					homes.cancel_placing()
+			var found := false
+			for e in Progress.placed:
+				found = found or (e["id"] == "picnic_table" and e["home"] == "farm")
+			print("GARDENTEST: placed list has the picnic table: ", found)
+			ok = ok and found
+			# A good friend comes round and sits at it; packing it away sends them off.
+			var nm := world.get_node("NPCManager") as NPCManager
+			var mabel := world.get_node("Villagers/Mabel") as NPC
+			mabel.player_affinity = 0.5
+			TimeManager.minutes = 12.0 * 60.0
+			nm.garden_visit_day = -1
+			var allowed: bool = mabel.brain._may_visit_garden()
+			mabel.brain.finish_activity()
+			var started: bool = mabel.brain._start("garden_visit", "", true)
+			await get_tree().create_timer(0.5).timeout
+			var sitting := mabel.seat != null
+			var table: Node3D = null
+			for n in get_tree().get_nodes_in_group("placed_furniture"):
+				if n.get_meta("furniture_id") == "picnic_table":
+					table = n
+			homes.pack_up(table)
+			await get_tree().process_frame
+			var left := mabel.brain.current_activity_name() != "garden_visit" and mabel.seat == null
+			print("GARDENTEST: Mabel may visit %s, started %s, sitting %s, leaves when packed up %s, again today %s" % [allowed, started, sitting, left, mabel.brain._may_visit_garden()])
+			ok = ok and allowed and started and sitting and left and not mabel.brain._may_visit_garden()
+			Progress.placed.append({"id": "lamp_post", "home": "farm", "pos": spot, "rot": 0.0})
+			var talk := DialogueBank.holds(mabel, "visited_garden,garden:1,furnished:1") and not DialogueBank.holds(mabel, "garden:9")
+			print("GARDENTEST: Mabel remembers the visit / sees the garden in conversation: ", talk)
+			ok = ok and talk
+			Progress.placed.pop_back()
+			if args.has("gardenwalk"):  # ...and walking there from the square for real (physics sped up)
+				var e2 := {"id": "picnic_table", "home": "farm", "pos": spot, "rot": 0.0}
+				Progress.placed.append(e2)
+				homes.call("_spawn_placed", e2)
+				var hattie := world.get_node("Villagers/Hattie") as NPC
+				hattie.player_affinity = 0.5
+				nm.garden_visit_day = -1
+				hattie.brain.finish_activity()
+				hattie.place_at((world.get_node("Locations/Fernhollow/Fountain") as Node3D).global_position + Vector3(3, 0, 0), null)
+				print("GARDENTEST: Hattie sets off from the square: ", hattie.brain._start("garden_visit", "", false), " poi at ", (hattie.brain.activity.get("poi") as POI).global_position if hattie.brain.activity.get("poi") else null, " table at ", spot, " steps ", hattie._steps.size(), " from ", hattie.global_position)
+				Engine.time_scale = 8.0
+				var t0 := Time.get_ticks_msec()
+				while Time.get_ticks_msec() - t0 < 150000 and not (hattie.brain.activity.get("arrived", false)):
+					await get_tree().create_timer(4.0).timeout
+					if int(Time.get_ticks_msec() - t0) % 20000 < 4000: print("GARDENTEST:   Hattie %s at %s, %d steps left" % [hattie.brain.current_activity_name(), hattie.global_position.snapped(Vector3.ONE), hattie._steps.size() - hattie._step_i])
+				Engine.time_scale = 1.0
+				print("GARDENTEST: Hattie arrived %s, sitting %s, %.1f m from the table, hops %d" % [hattie.brain.activity.get("arrived", false), hattie.seat != null, hattie.global_position.distance_to(spot), NPC.hops])
+				ok = ok and hattie.seat != null
+			print("GARDENTEST: ", "PASS" if ok else "FAIL")
+			get_tree().quit()
+	if args.has("icons"):  # every item's pixel icon: sprite problems + a contact sheet (--icons=path.png)
+		var probs := PixelIcons.problems()
+		for p in probs:
+			print("ICONS: ", p)
+		var ids: Array = Progress.ITEMS.keys()
+		ids.append_array(["letter", "shell", "feather", "flower", "postcard_1", "mystery_thing"])
+		var cols := 8
+		var sheet := Image.create(cols * 72 + 8, int(ceil(ids.size() / float(cols))) * 72 + 8, false, Image.FORMAT_RGBA8)
+		sheet.fill(Color(0.3, 0.19, 0.11))
+		for i in ids.size():
+			var img := (PixelIcons.icon(String(ids[i])) as ImageTexture).get_image()
+			img.resize(64, 64, Image.INTERPOLATE_NEAREST)
+			sheet.blend_rect(img, Rect2i(0, 0, 64, 64), Vector2i(8 + (i % cols) * 72, 8 + (i / cols) * 72))
+		if String(args["icons"]) != "":
+			sheet.save_png(String(args["icons"]))
+		print("ICONS: %d items drawn, %d sprite problems -> %s" % [ids.size(), probs.size(), "PASS" if probs.is_empty() else "FAIL"])
+	if args.has("depotcheck"):
+		var terr2 := world.get_node("Terrain") as Terrain
+		var dp := world.get_node("Locations/RouteZero/Depot") as Building
+		print("DEPOT floor y %.2f" % dp.get_floor_y())
+		for c in dp.get_children():
+			if c is Node3D and (c as Node3D).scene_file_path != "":
+				var g3 := (c as Node3D).global_position
+				print("DEPOT %s at %s, ground there %.2f" % [c.name, g3.snapped(Vector3.ONE * 0.01), terr2.sample_height(g3.x, g3.z)])
+		for dx in [-3.0, 0.0, 3.0]:
+			for dz in [-2.5, 0.0, 2.5]:
+				var w := dp.global_transform * Vector3(dx, 0, dz)
+				print("DEPOT ground at local (%.0f, %.1f): %.2f" % [dx, dz, terr2.sample_height(w.x, w.z)])
+	if args.has("roadcheck"):  # farm beds and orchard trees must sit clear of roads and trails
+		var terr := world.get_node("Terrain") as Terrain
+		var rv := world.get_node("Revival")
+		rv.call("_build_plots")
+		var bad := 0
+		var pts: Array = []
+		for i in Story.PLOTS_MAX:
+			pts.append(["bed %d" % i, rv.call("_plot_position", i), 1.6])
+		for v: Vector2 in rv.get("ORCHARD_ROW"):
+			pts.append(["tree", Vector3(v.x, 0, v.y), 1.2])
+		for p in pts:
+			var q: Vector3 = p[1]
+			var rd: float = terr.road_distance_fast(q.x, q.z) - terr.road_width
+			var td: float = terr.trail_distance_fast(q.x, q.z) - terr.trail_width
+			var sq := PhysicsShapeQueryParameters3D.new()
+			var sph := SphereShape3D.new()
+			sph.radius = float(p[2]) + 0.4
+			sq.shape = sph
+			sq.transform = Transform3D(Basis(), Vector3(q.x, terr.height_at(q.x, q.z) + 1.0, q.z))
+			sq.collision_mask = 1
+			var wild := 0
+			for hh in (world as Node3D).get_world_3d().direct_space_state.intersect_shape(sq, 16):
+				var cn := hh["collider"] as Node
+				if cn and cn.name == "Nature":
+					wild += 1
+			var clear: bool = rd > p[2] and td > p[2] and wild == 0
+			if wild > 0:
+				print("ROADCHECK: %s has %d wild trees/rocks on it" % [p[0], wild])
+			if not clear:
+				bad += 1
+			if args.has("roadgrid"):
+				print("ROADCHECK: ground at %s: %.2f" % [p[0], terr.height_at(q.x, q.z)])
+			print("ROADCHECK: %s at (%.0f, %.0f): road edge %.1f m, trail edge %.1f m %s" % [p[0], q.x, q.z, rd, td, "" if clear else "<-- ON THE PATH"])
+		print("ROADCHECK: ", "PASS" if bad == 0 else "FAIL (%d)" % bad)
+		if args.has("roadgrid"):  # x 70..130, z 0..60 in 2 m cells: # road, B something built, ~ steep, . free
+			var space: PhysicsDirectSpaceState3D = (world as Node3D).get_world_3d().direct_space_state
+			for z in range(0, 62, 2):
+				var row := "%3d " % z
+				for x in range(70, 132, 2):
+					var ch := "."
+					var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 60, z), Vector3(x, -20, z), 1))
+					if terr.road_distance_fast(x, z) < terr.road_width + 0.5:
+						ch = "#"
+					elif not hit.is_empty() and (hit["collider"] as Node).name != "TerrainBody" and not String((hit["collider"] as Node).name).begins_with("FarmBed"):
+						ch = "B"
+					elif absf(terr.height_at(x + 1, z) - terr.height_at(x - 1, z)) > 1.0 or absf(terr.height_at(x, z + 1) - terr.height_at(x, z - 1)) > 1.0:
+						ch = "~"
+					row += ch
+				print("GRID ", row)
+	if args.has("eyecheck"):  # first person from the very first frames: is your own head ever in view?
+		var pl3 := get_tree().get_first_node_in_group("player") as Player
+		var bad := 0
+		var frames := 0
+		for i in 240:
+			await get_tree().process_frame
+			frames += 1
+			if pl3.camera_rig.first_person and pl3.camera_rig.camera.current:
+				for n in pl3.visual.find_children("*", "MeshInstance3D", true, false):
+					var mi := n as MeshInstance3D
+					var model := pl3.visual.model
+					var is_body: bool = model != null and ((mi.skin != null or mi.get_parent() == model.skeleton) or (model.head_anchor != null and model.head_anchor.is_ancestor_of(mi)))
+					if is_body and mi.is_visible_in_tree() and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+						bad += 1
+						if bad < 4:
+							print("EYECHECK: frame %d visible body part %s" % [i, mi.get_path()])
+						break
+		print("EYECHECK: first person %s (setting %s), frames with your body in view %d / %d" % [pl3.camera_rig.first_person, Settings.first_person, bad, frames])
+		print("EYECHECK: ", "PASS" if bad == 0 and pl3.camera_rig.first_person else "FAIL")
+	if args.has("givetest"):  # "Give from bag" in a conversation: hands it over, keeps what they won't take
+		var nm2 := world.get_node("NPCManager") as NPCManager
+		while not nm2.ready_done:
+			await get_tree().process_frame
+		await get_tree().create_timer(1.0).timeout
+		var mabel := world.get_node("Villagers/Mabel") as NPC
+		Progress.bag.clear()
+		Progress.add_to_bag("apple")
+		Progress.add_to_bag("apple")
+		Progress.add_to_bag("stone")
+		var ui2 := world.get_node("DialogueUI")
+		ui2.open(mabel)
+		await get_tree().create_timer(0.3).timeout
+		var labels: Array = []
+		for b in ui2.get("_options").get_children():
+			labels.append((b as Button).text)
+		var offered: bool = labels.any(func(s: String) -> bool: return s.begins_with("Give from bag"))
+		var kinds: Array = (ui2.call("bag_gifts") as Array).map(func(g: Dictionary) -> String: return g["id"])
+		var aff0 := mabel.player_affinity
+		ui2.call("_give_menu")
+		await get_tree().create_timer(0.2).timeout
+		var picker: Array = []
+		for b in ui2.get("_options").get_children():
+			picker.append([(b as Button).text, (b as Button).icon != null])
+		ui2.call("give_from_bag", "apple", "Apple")
+		await get_tree().create_timer(0.3).timeout
+		var reply := String(ui2.get("_text").text)
+		var good_g: bool = offered and kinds == ["apple"] and Progress.bag_count("apple") == 1 and Progress.bag_count("stone") == 1 and mabel.player_affinity > aff0 and reply != "" and get_tree().get_nodes_in_group("fish").is_empty()
+		print("GIVETEST: offered %s, giftable %s, picker %s, apples left %d, affinity %.2f -> %.2f, reply \"%s\"" % [offered, kinds, picker, Progress.bag_count("apple"), aff0, mabel.player_affinity, reply])
+		print("GIVETEST: ", "PASS" if good_g else "FAIL")
+		if args.has("shot"):
+			ui2.call("_give_menu")
+	if args.has("trainingtest"):  # (with --training) walk, jump, V: each lesson ticks off in turn
+		var pl2 := get_tree().get_first_node_in_group("player") as Player
+		var tr: Node = null
+		while tr == null:
+			await get_tree().process_frame
+			tr = world.get_node_or_null("Training")
+		await get_tree().create_timer(0.5).timeout
+		var steps: Array = [int(tr.call("step"))]
+		var third_at_start: bool = not pl2.camera_rig.first_person
+		pl2.global_position += Vector3(4, 0, 0)
+		await get_tree().create_timer(0.3).timeout
+		steps.append(int(tr.call("step")))
+		pl2.velocity.y = pl2.jump_velocity
+		for i in 4:
+			await get_tree().physics_frame
+		await get_tree().process_frame
+		steps.append(int(tr.call("step")))
+		pl2.camera_rig._set_first_person(true)  # (also leaves the saved setting as it started: first person)
+		await get_tree().create_timer(0.3).timeout
+		steps.append(int(tr.call("step")))
+		var good_t: bool = third_at_start and steps == [0, 1, 2, 3] and Story.flags.has("trained")
+		print("TRAININGTEST: starts in third person %s, lessons %s, trained flag %s" % [third_at_start, steps, Story.flags.has("trained")])
+		print("TRAININGTEST: ", "PASS" if good_t else "FAIL")
+	if args.has("weathertest"):  # 20 simulated years of weather rolls: dry start, no long dry spells, first-of-winter snow
+		var ok_w := true
+		var worst_gap := 0
+		var rainy_total := 0
+		for run in 20:
+			Weather.reset()
+			var last := 0
+			var early_rain := false
+			var winter_snow := false
+			for d in range(1, 29):
+				TimeManager.day = d
+				for hr in [6, 14]:
+					Weather._last_hour = -1
+					Weather._on_hour(hr)
+					if Weather.kind == "rain":
+						if d <= Weather.DRY_DAYS:
+							early_rain = true
+						if d > Weather.DRY_DAYS:
+							worst_gap = maxi(worst_gap, d - maxi(last, Weather.DRY_DAYS))
+						last = d
+						rainy_total += 1
+						if d == 22:
+							winter_snow = true
+			worst_gap = maxi(worst_gap, 28 - last)
+			ok_w = ok_w and not early_rain and winter_snow
+		TimeManager.day = 1
+		Weather.reset()
+		print("WEATHERTEST: 20 years: longest dry spell %d days (max %d), rain/snow half-days per year %.1f, dry first %d days + snow on day 22 every year: %s" % [worst_gap, Weather.MAX_DRY, rainy_total / 20.0, Weather.DRY_DAYS, ok_w])
+		print("WEATHERTEST: ", "PASS" if ok_w and worst_gap <= Weather.MAX_DRY else "FAIL")
+	if args.has("dogtest"):  # Otis's favour: Biscuit goes missing and stays missing until found
+		await get_tree().create_timer(0.5).timeout
+		var ev2 := world.get_node("TownEvents")
+		var dog2: Dog = null
+		var dl: Array = []
+		(world.get_node("NPCManager") as NPCManager)._find_all(world, "Dog", dl)
+		dog2 = dl[0] if not dl.is_empty() else null
+		Story.accept_favour("good_boy")
+		ev2.call("plan_day", 5)
+		var p1 := dog2.global_position
+		var lost1: bool = ev2.call("is_active", "lost_dog") and dog2.state == Dog.State.LOST
+		ev2.call("plan_day", 6)
+		var lost2: bool = ev2.call("is_active", "lost_dog") and dog2.state == Dog.State.LOST and dog2.global_position.distance_to(p1) < 3.0
+		DiscoveryManager.find_secret("good_boy")
+		var done: bool = not Story.is_active("good_boy")
+		print("DOGTEST: favour taken -> lost next day %s, still lost (same spot) the day after %s, favour done when found %s" % [lost1, lost2, done])
+		print("DOGTEST: ", "PASS" if lost1 and lost2 and done else "FAIL")
+	if args.has("sittalk"):  # aim at a seated villager: the prompt should be them, not the bench
+		var nm2 := world.get_node("NPCManager") as NPCManager
+		while not nm2.ready_done:
+			await get_tree().process_frame
+		await get_tree().create_timer(1.0).timeout
+		var pl := get_tree().get_first_node_in_group("player") as Player
+		pl.camera_rig.first_person = true  # (this check is about aiming, not the camera setting; not saved)
+		var who := world.get_node("Villagers/Mabel") as NPC
+		who.brain.finish_activity()
+		who.brain.set_process(false)
+		var seats: Array = []
+		nm2._find_all(world, "Seat", seats)
+		var sres := []
+		for s: Seat in seats:
+			if s.occupant != null or s.get_body() == null or s.get_body().global_position.distance_to(Vector3(0, 2, 0)) > 40.0:
+				continue
+			who.sit_on(s)
+			var t := s.get_sit_transform()
+			var fwd := (t.basis.z * Vector3(1, 0, 1)).normalized()
+			pl.global_position = t.origin + fwd * 1.5 - Vector3(0, 0.5, 0)
+			pl.velocity = Vector3.ZERO
+			var to_npc := who.global_position + Vector3(0, 0.9, 0) - (pl.global_position + Vector3(0, 1.6, 0))
+			pl.camera_rig.yaw = rad_to_deg(atan2(-to_npc.x, -to_npc.z))
+			pl.camera_rig.pitch = rad_to_deg(atan2(to_npc.y, Vector2(to_npc.x, to_npc.z).length()))
+			for i in 6:
+				await get_tree().physics_frame
+			var it := pl.interactor._scan()
+			sres.append(it != null and Interactable.find_on(who) == it)
+			print("SITTALK: %s on %s -> focus %s" % [who.name, s.get_body().name, it.get_parent().name if it else "nothing"])
+			who.stand_up()
+			if sres.size() >= 3:
+				break
+		print("SITTALK: ", "PASS" if not sres.is_empty() and not sres.has(false) else "FAIL")
+	if args.has("chatsave"):  # two villagers chatting when you save pick the conversation up again on load
+		var nm := world.get_node("NPCManager") as NPCManager
+		while not nm.ready_done:
+			await get_tree().process_frame
+		await get_tree().create_timer(1.0).timeout
+		var ok := true
+		var a := world.get_node("Villagers/Mabel") as NPC
+		var b := world.get_node("Villagers/Gerald") as NPC
+		for order in [[a, b], [b, a]]:
+			for n: NPC in [a, b]:
+				n.brain.finish_activity()
+				n.brain.set_process(false)
+			var fountain := (world.get_node("Locations/Fernhollow/Fountain") as Node3D).global_position
+			var spot := fountain + Vector3(10, 0, 6)
+			a.place_at(fountain + Vector3(3, 0, 0), null)
+			b.place_at(a.global_position + Vector3(1.3, 0, 0), null)
+			b.brain.hold_for(a)
+			a.brain.activity = {"name": "socialize", "area": "", "poi": null, "partner": b, "arrived": true, "next_line": 0.0, "rounds": 2, "end": TimeManager.total_minutes() + 30.0}
+			a.talk_partner = b
+			var sa := a.brain.snapshot()
+			var sb := b.brain.snapshot()
+			var pa := a.global_position
+			# Pretend we loaded: everyone elsewhere, resumes pending.
+			for n: NPC in [a, b]:
+				n.brain.finish_activity()
+				n.brain.release_hold(a)
+				n.talk_partner = null
+				n.place_at(spot, null)
+			a.brain.pending_resume = sa
+			b.brain.pending_resume = sb
+			var res: Array = []
+			for n: NPC in order:
+				res.append(n.brain.resume(n.brain.pending_resume))
+				n.brain.pending_resume = {}
+			var good: bool = sa.get("act") == "socialize" and sb.get("act") == "held" and res == [true, true] \
+				and a.brain.current_activity_name() == "socialize" and b.talk_partner == a and a.talk_partner == b \
+				and a.global_position.distance_to(pa) < 0.5 and a.global_position.distance_to(b.global_position) < 3.0
+			print("CHATSAVE: order %s first: saved %s/%s resumed %s -> %s" % [order[0].name, sa.get("act"), sb.get("act"), res, "ok" if good else "BROKEN"])
+			ok = ok and good
+		# Someone relaxing at home goes back to sitting at home (not re-planned).
+		var relaxer: NPC = null
+		for h in [3.0, 8.0, 13.0, 18.0, 21.0]:
+			TimeManager.skip_to_hour(h)
+			for n: NPC in nm.npcs:
+				n.brain._block = n.brain._block_at(TimeManager.get_hours())
+				if n.brain._allowed_now("relax") and nm.get_building(n.profile.home_building) != null:
+					relaxer = n
+					break
+			if relaxer:
+				break
+		if relaxer == null:
+			print("CHATSAVE: relax resume: no one may relax at the tried hours (skipped)")
+		else:
+			relaxer.brain.finish_activity()
+			var started := relaxer.brain._start("relax", "", true)
+			var sr := relaxer.brain.snapshot()
+			relaxer.brain.finish_activity()
+			relaxer.place_at(Vector3(0, 3, 40), null)
+			var back := relaxer.brain.resume(sr)
+			var rgood: bool = started and sr.get("act") == "relax" and back and relaxer.brain.current_activity_name() == "relax" \
+				and relaxer.current_building == nm.get_building(relaxer.profile.home_building)
+			print("CHATSAVE: %s relaxing at home: saved %s, resumed %s, home again %s -> %s" % [relaxer.name, sr.get("act"), back, relaxer.current_building != null, "ok" if rgood else "BROKEN"])
+			ok = ok and rgood
+		print("CHATSAVE: ", "PASS" if ok else "FAIL")
+		get_tree().quit()
+	if args.has("croptest"):  # every crop: seeds exist, grows, harvests into a real item; every recipe's items exist
+		await get_tree().create_timer(1.0).timeout
+		var ok := true
+		for crop in Story.defs["crops"]:
+			var cs := Story.crop_spec(crop)
+			Story.plant(0, crop)
+			var grow := Story.grow_days(crop)
+			var growing := Story.plot_state(0)
+			TimeManager.day += grow
+			var ready := Story.plot_state(0)
+			var got := Story.harvest(0)
+			var rb := Progress.spawn_item(String(got[0]), "", world, player.global_position + Vector3(0, 2, 2))
+			var good := growing == "growing" and ready == "ready" and Progress.ITEMS.has(cs["seed"]) and rb != null
+			print("CROPTEST: %s grows %d nights, harvest %d x %s %s" % [crop, grow, int(got[1]), got[0], "ok" if good else "BROKEN"])
+			ok = ok and good
+			if rb:
+				rb.queue_free()
+		for dish in Progress.RECIPES:
+			for it in Progress.RECIPES[dish]:
+				if not Progress.ITEMS.has(it):
+					print("CROPTEST: recipe %s needs unknown %s" % [dish, it])
+					ok = false
+		TimeManager.day = 22  # winter: leeks are hardy, carrots slow down
+		print("CROPTEST: winter grow days leek %d carrot %d" % [Story.grow_days("leek"), Story.grow_days("carrot")])
+		ok = ok and Story.grow_days("leek") < Story.grow_days("carrot") + 1
+		var rw := [world.get_node_or_null("Revival")]
+		if rw[0] and not rw[0].has_node("FarmBed1"):
+			rw[0].call("_build_plots")
+		print("CROPTEST: farm beds built: ", rw[0] != null and rw[0].has_node("FarmBed1"))
+		if rw[0] and rw[0].has_node("FarmBed1"):
+			Story.plant(1, "leek")
+			Story.changed.emit()
+			await get_tree().process_frame
+			var top := (rw[0].get_node("FarmBed1/Tops").get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+			print("CROPTEST: leek bed leaf colour ", top.albedo_color if top else "(default)")
+			ok = ok and top != null
+		# The orchard: young -> ripe in season -> resting after picking -> bare in winter; saved with the story.
+		TimeManager.day = 8  # first day of summer
+		Story.upgrades["orchard"] = true
+		Story.orchard = {"planted": 8, "picked": {}}
+		rw[0].call("_apply_upgrade", "orchard")
+		var states: Array = [Story.tree_state(0)]
+		TimeManager.day = 11
+		states.append(Story.tree_state(0))
+		var picked := Story.pick_tree(0)
+		states.append(Story.tree_state(0))
+		var saved := Story.to_dict()
+		Story.from_dict(JSON.parse_string(JSON.stringify(saved)))
+		states.append(Story.tree_state(0))
+		TimeManager.day = 13
+		states.append(Story.tree_state(0))
+		TimeManager.day = 23  # winter
+		states.append(Story.tree_state(0))
+		var bad_jobs: Array = []
+		for job in Story.defs["jobs"]:
+			var g := String(job["goal"]).split(":")
+			var known_npc := false
+			for n in get_tree().get_nodes_in_group("npc"):
+				known_npc = known_npc or (n as NPC).profile.id == g[1]
+			if g[0] == "give" and (not Progress.ITEMS.has(g[2]) or not known_npc):
+				bad_jobs.append(job["id"])
+		Story.projects["farm_fields"] = 1
+		Story.flags["bakery_open"] = true
+		TimeManager.day = 9
+		Story.bakery = {}
+		var summer_pool := {}
+		for d in range(8, 15):
+			TimeManager.day = d
+			Story.bakery = {}
+			for it in Story.bakery_order()["need"]:
+				summer_pool[it] = true
+		print("CROPTEST: bad jobs %s, summer bakery asks for %s, season job ok %s" % [bad_jobs, summer_pool.keys(), Story.meets("season:summer|autumn") and not Story.meets("season:winter")])
+		ok = ok and bad_jobs.is_empty() and (summer_pool.has("strawberries") or summer_pool.has("cherries") or summer_pool.has("pear") or summer_pool.has("plum"))
+		# Mastery: every crop grown + every fish caught -> two keepsake jackets, once each.
+		Story._running = true
+		for crop in Story.defs["crops"]:
+			Story.flags["grew_" + crop] = true
+		for fish in Progress.FISH:
+			Progress.fish_log[fish] = {"count": 1, "best": 1.0}
+		var before_m := Progress.jackets.size()
+		Story.check_mastery()
+		Story.check_mastery()
+		var got_m: bool = Progress.jackets.has("m_grower") and Progress.jackets.has("m_angler") and Progress.jackets.size() == before_m + 2 and not Progress.jackets.has("m_fernhollow")
+		print("CROPTEST: mastery jackets grower+angler only once: ", got_m)
+		ok = ok and got_m
+		var trees_built: bool = rw[0].has_node("FruitTree3")
+		print("CROPTEST: orchard states %s, picked %s, trees built %s" % [states, picked, trees_built])
+		ok = ok and states == ["young", "ready", "resting", "resting", "ready", "bare"] and picked.size() == 2 and trees_built and Progress.ITEMS.has("plum")
+		print("CROPTEST: ", "PASS" if ok else "FAIL")
+		get_tree().quit()
+	if args.has("bondtest"):  # friendship: gift falloff, birthdays, milestone keepsakes, save round-trip
+		await get_tree().create_timer(1.0).timeout
+		var ok := true
+		var mabel := world.get_node("Villagers/Mabel") as NPC
+		mabel.memory["met"] = true
+		var w: Array = [Bonds.gift_weight(mabel), Bonds.gift_weight(mabel), Bonds.gift_weight(mabel)]
+		print("BONDTEST: gift weights today ", w)
+		ok = ok and (w == [1.0, 0.5, 0.0] or w == [2.0, 0.5, 0.0])
+		var bd := 0
+		for d in range(1, 29):
+			if Bonds.is_birthday("mabel", d):
+				bd = d
+		print("BONDTEST: Mabel's birthday is day %d (%s)" % [bd, Bonds.birthday_text("mabel")])
+		ok = ok and bd == 3 and Bonds.is_birthday("mabel", 31) and not Bonds.is_birthday("mabel", 4)
+		var furn_before := int(Progress.furniture.get("armchair", 0))
+		mabel.player_affinity = 0.35
+		mabel.change_affinity(0.1)
+		var line1 := Bonds.take_moment(mabel)
+		mabel.change_affinity(0.4)
+		var line2 := Bonds.take_moment(mabel)
+		var again := Bonds.take_moment(mabel)
+		print("BONDTEST: friend moment: %s | close moment: %s | repeat: '%s'" % [line1.left(40), line2.left(40), again])
+		ok = ok and line1 != "" and line2 != "" and again == ""
+		ok = ok and int(Progress.furniture.get("armchair", 0)) == furn_before + 1 and Progress.jackets.has("mabel")
+		var missing: Array = []
+		for n: NPC in get_tree().get_nodes_in_group("npc"):
+			var s := Bonds.spec(n.profile.id)
+			if n.profile.id != "visitor" and (s.is_empty() or not Progress.JACKETS.has(String(s["close"]["jacket"])) or not Progress.FURNITURE.has(String(s["friend"]["furniture"]))):
+				missing.append(n.profile.id)
+		print("BONDTEST: villagers missing bond data: ", missing)
+		ok = ok and missing.is_empty()
+		var snap := SaveGame.collect(world)
+		var text := JSON.stringify(snap)
+		mabel.memory.erase("bond_close")
+		Progress.jackets.erase("mabel")
+		var parsed: Variant = JSON.parse_string(text)
+		SaveGame.apply(world, parsed)
+		ok = ok and mabel.memory.has("bond_close") and Progress.jackets.has("mabel")
+		print("BONDTEST: after reload bond_close=%s jacket=%s" % [mabel.memory.get("bond_close"), Progress.jackets.has("mabel")])
+		print("BONDTEST: ", "PASS" if ok else "FAIL")
+		get_tree().quit()
 	if args.has("savesafety"):  # a save survives being damaged: the backup takes over
 		await get_tree().create_timer(1.0).timeout
 		var p := SaveGame.path()
@@ -303,7 +818,7 @@ func on_world_ready(world: Node) -> void:
 				Input.parse_input_event(ev)
 				presses += 1
 			await get_tree().create_timer(2.0).timeout
-			print("EPILOGUE: end screen after %d presses, completed flag %s, save says %s" % [presses, Story.flags.has("the_end"), SaveGame.describe(SaveGame.peek()).get_slice("·", 0)])
+			print("EPILOGUE: end screen after %d presses, completed flag %s, save says %s" % [presses, Story.flags.has("the_end"), SaveGame.describe(SaveGame.peek()).get_slice("Â·", 0)])
 			epi._keep_playing()
 			await get_tree().create_timer(2.5).timeout
 			print("EPILOGUE: keep playing -> input unlocked %s, player camera %s, time running %s, overlay gone %s" % [not EventBus.input_locked, player.camera_rig.camera.current, TimeManager.running, not epi.visible])
@@ -328,6 +843,16 @@ func on_world_ready(world: Node) -> void:
 		for pid in Story.defs["projects"]:
 			if want == "all" or want.split(",").has(pid):
 				Story.fund(pid)
+	if args.has("friends"):  # everyone met, friendships spread from new to good friend (journal screenshots)
+		var nm := get_tree().get_first_node_in_group("npc_manager") as NPCManager
+		while nm and nm.npcs.is_empty():
+			await get_tree().physics_frame
+		var i := 0
+		for n: NPC in get_tree().get_nodes_in_group("npc"):
+			if n.profile.id != "visitor":
+				n.memory["met"] = true
+				n.player_affinity = 0.1 + 0.07 * i
+				i += 1
 	if args.has("collectall"):  # every collectible found, Project Lantern donated (museum screenshots)
 		Story.flags["lantern_exhibit"] = true
 		for set_id in DiscoveryManager.COLLECTIONS:
@@ -336,8 +861,11 @@ func on_world_ready(world: Node) -> void:
 	if args.has("farmdemo"):  # all upgrades, beds full of ripe carrots and pumpkins (for screenshots)
 		for uid in Story.defs["upgrades"]:
 			Story.buy_upgrade(uid)
+		if Story.upgrades.has("orchard"):
+			Story.orchard["planted"] = -10  # long settled in
 		for i in Story.plot_count():
-			Story.plant(i, "pumpkin" if i % 2 == 0 else "carrot")
+			var crops: Array = Story.defs["crops"].keys()
+			Story.plant(i, String(crops[i % crops.size()]))
 			Story.plots[i]["planted"] = 0  # long enough ago to be ripe
 		Story.changed.emit()
 		for it in ["carrot", "carrot", "apple", "apple", "bread", "fish", "pumpkin"]:
@@ -517,6 +1045,13 @@ func on_world_ready(world: Node) -> void:
 	if args.has("shop"):  # --shop=mabel|nell : the shop window (screenshots)
 		Progress.add_coins(60)
 		world.get_node("ShopUI").call("open_vendor", "mabel" if String(args["shop"]) in ["", "true"] else String(args["shop"]))
+	if args.has("cam"):  # --cam=x,y,z,lookx,looky,lookz : a free camera for screenshots
+		var cv := String(args["cam"]).split(",")
+		var fc := Camera3D.new()
+		world.add_child(fc)
+		fc.global_position = Vector3(float(cv[0]), float(cv[1]), float(cv[2]))
+		fc.look_at(Vector3(float(cv[3]), float(cv[4]), float(cv[5])))
+		fc.make_current()
 	if args.has("kitchen"):  # the farmhouse stove's cooking window (screenshots)
 		for it in ["carrot", "carrot", "apple", "apple", "bread", "fish"]:
 			Progress.add_to_bag(it)
@@ -593,7 +1128,21 @@ func on_world_ready(world: Node) -> void:
 		player.camera_rig.pitch = -8.0
 		player.camera_rig.set_distance(3.0)
 		await get_tree().create_timer(0.3).timeout
+		if args.has("talkwall"):  # back up against the wall behind you first (conversation camera check)
+			if args.has("thirdperson"):
+				player.camera_rig.first_person = false
+				player.camera_rig._hide_body(false)
+			var away := (player.global_position - npc.global_position) * Vector3(1, 0, 1)
+			var from := player.global_position + Vector3(0, 1.0, 0)
+			var hit := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + away.normalized() * 12.0, 1, [player.get_rid()]))
+			if not hit.is_empty():
+				player.global_position = (hit["position"] as Vector3) - away.normalized() * 0.45 - Vector3(0, 1.0, 0) + Vector3(0, 0.1, 0)
+				print("DevTools: backed up %.1f m from %s" % [player.global_position.distance_to(npc.global_position), npc.name])
+			await get_tree().create_timer(0.3).timeout
 		world.get_node("DialogueUI").open(npc)
+		if args.has("talkwall"):
+			await get_tree().create_timer(1.0).timeout
+			print("DevTools: conversation camera face-to-face = %s, side %.0f, room R %.1f L %.1f, spring hit %.1f" % [player.camera_rig._talk_close, player.camera_rig._talk_side, player.camera_rig._shoulder_room(1.0), player.camera_rig._shoulder_room(-1.0), player.camera_rig.spring.get_hit_length()])
 	if args.has("thirdperson"):  # this shot only: doesn't change the saved setting
 		player.camera_rig.first_person = false
 		player.camera_rig._hide_body(false)
@@ -939,7 +1488,8 @@ func _story_test(world: Node, player: Player) -> void:
 		var offered := Story.available_favours(hattie).has("clover")
 		Story.accept_favour("clover")
 		var apple := _spawn_item(world, "res://scenes/props/apple.tscn", player.global_position + Vector3(0, 1, 0))
-		player.interactor.pick_up(Interactable.find_on(apple) as Carryable)
+		var ac := Interactable.find_on(apple) as Carryable
+		player.interactor.pick_up(ac)
 		await get_tree().physics_frame
 		var offer_prompt := horse._prompt()
 		horse._use(player)
@@ -1233,6 +1783,7 @@ func _story_test(world: Node, player: Player) -> void:
 	# The finale.
 	Story._start("radio_sings")
 	TimeManager.skip_to_hour(1.0)
+	check.call("finale: the radio step comes first (no waiting)", Story.current_step("radio_sings").get("goal", "") == "flag:radio_sang")
 	var radio := world.get_node("Locations/ForestCabin/Radio")
 	for c in radio.get_children():
 		if c is Radio:
@@ -1376,7 +1927,16 @@ func _test_items(world: Node, player: Player) -> void:
 		player.global_position = p
 		await get_tree().physics_frame
 		player._on_footstep()
-	print("SELFTEST: footsteps ok")
+	var snow_was := Weather.snow_cover
+	Weather.snow_cover = 0.95
+	player.global_position = Vector3(30, 3, 50)
+	await get_tree().physics_frame
+	player._on_footstep()
+	Weather.snow_cover = snow_was
+	print("SELFTEST: snow footstep played: ", SoundBank._last_played.has("step_snow"))
+	var on_bus := SoundBank.get_children().filter(func(c): return c is AudioStreamPlayer3D and c.bus == "Footsteps").size()
+	var fb := AudioServer.get_bus_index("Footsteps")
+	print("SELFTEST: footsteps ok (%d on the Footsteps bus, sends to %s)" % [on_bus, AudioServer.get_bus_send(fb) if fb >= 0 else "none"])
 	await _test_npcs(world, player)
 	await _test_m3(world, player)
 	await _test_m5(world, player)
@@ -2086,10 +2646,10 @@ func _test_m3(world: Node, player: Player) -> void:
 	rod.set("_timer", 0.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var fish_before := get_tree().get_nodes_in_group("fish").size()
+	var bag_before := Progress.bag.size()
 	rod.on_use(player)
 	await _frames(3)
-	print("SELFTEST: reeled in (fish %d -> %d, secrets angler/fashion: %s/%s)" % [fish_before, get_tree().get_nodes_in_group("fish").size(), DiscoveryManager.has_secret("angler"), DiscoveryManager.has_secret("fashion")])
+	print("SELFTEST: reeled in: straight into the bag %s (bag %d -> %d), secrets angler/fashion: %s/%s" % ["ok" if Progress.bag.size() == bag_before + 1 else "FAIL", bag_before, Progress.bag.size(), DiscoveryManager.has_secret("angler"), DiscoveryManager.has_secret("fashion")])
 	it.drop()
 	# Drawer -> apple -> cook it -> give it to Mabel.
 	var drawer := world.get_node("Locations/Fernhollow/HouseForSale/Dresser/DrawerBottom/Openable") as Openable
@@ -2288,6 +2848,7 @@ func _float_check(world: Node) -> void:
 		if r:
 			bodies.append_array(r.find_children("*", "PhysicsBody3D", true, false))
 	var found := 0
+	var sunk_n := 0
 	for b: PhysicsBody3D in bodies:
 		if b is CharacterBody3D or not b.is_visible_in_tree():
 			continue
@@ -2320,7 +2881,41 @@ func _float_check(world: Node) -> void:
 			for c in b.get_children():
 				kids.append(String(c.name))
 			print("FLOAT %5.2f m  %s at %s  %s  over %s, bottom y=%.2f" % [low, String(world.get_path_to(b)), b.global_position.snapped(Vector3.ONE * 0.1), kids.slice(0, 4), b.get_meta("_under", "?"), aabb.position.y])
-	print("FLOATCHECK: %d bodies checked, %d hovering" % [bodies.size(), found])
+		# Sunk: a floor or other solid surface (not the ground, which slopes) cuts through the body.
+		var sunk := 0.0
+		var into := ""
+		for off in [Vector2(0, 0), Vector2(0.3, 0.3), Vector2(-0.3, -0.3)]:
+			var p2 := aabb.get_center() + Vector3(aabb.size.x * off.x, 0, aabb.size.z * off.y)
+			p2.y = aabb.end.y + 0.01
+			var q2 := PhysicsRayQueryParameters3D.create(p2, Vector3(p2.x, aabb.position.y - 0.5, p2.z), 1 | 4)
+			q2.exclude = [b.get_rid()]
+			var h2 := space.intersect_ray(q2)
+			if h2.is_empty() or (h2["collider"] as Node).name == "TerrainBody" or (h2["collider"] as Node).name == "Nature":
+				continue
+			var d2: float = (h2["position"] as Vector3).y - aabb.position.y
+			if d2 > sunk and (h2["position"] as Vector3).y < aabb.end.y - 0.15 and (h2["normal"] as Vector3).y > 0.9:
+				sunk = d2
+				into = String((h2["collider"] as Node).name)
+		if sunk > 0.06 and not (into in ["Deed", "FarmLedger", "Photo"]) and into != "GullRock":
+			sunk_n += 1
+			print("SUNK %5.2f m  %s at %s  into %s" % [sunk, String(world.get_path_to(b)), b.global_position.snapped(Vector3.ONE * 0.1), into])
+	# Ground coming up through a building's floor (a building on a slope).
+	var terr3 := world.get_node("Terrain") as Terrain
+	var blds: Array = []
+	(world.get_node("NPCManager") as NPCManager)._find_all(world, "Building", blds)
+	var poke := 0
+	for bl: Building in blds:
+		if not bl.is_visible_in_tree():
+			continue
+		var worst := -INF
+		for fx in [-0.4, 0.0, 0.4]:
+			for fz in [-0.4, 0.0, 0.4]:
+				var w := bl.global_transform * Vector3(bl.size.x * fx, 0, bl.size.z * fz)
+				worst = maxf(worst, terr3.sample_height(w.x, w.z) - bl.get_floor_y())
+		if worst > -0.02:
+			poke += 1
+			print("GROUND UP THROUGH FLOOR %.2f m  %s" % [worst + 0.02, world.get_path_to(bl)])
+	print("FLOATCHECK: %d bodies checked, %d hovering, %d sunk, %d buildings with ground through the floor" % [bodies.size(), found, sunk_n, poke])
 	get_tree().quit()
 
 

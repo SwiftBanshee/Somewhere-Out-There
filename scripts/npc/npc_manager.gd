@@ -15,6 +15,10 @@ const AREAS := {
 	"cove": [Vector3(310, 0, -10), 85.0],
 }
 const LINK_DISTANCE := 19.0
+## Waypoints along the town -> farm road, then round the north side of the farmhouse (clear of
+## the beds on the south side) to the open ground east of it.
+const FARM_WAYPOINTS := [Vector2(49, 18.5), Vector2(60, 22), Vector2(70, 25), Vector2(80, 28), Vector2(88, 25),
+	Vector2(92, 19.5), Vector2(98, 19), Vector2(104, 19.5), Vector2(108, 23), Vector2(110, 29)]
 
 const CHAT_FRIENDLY := [
 	["Lovely day, isn't it?", "Couldn't ask for better.", "friendly"],
@@ -64,6 +68,12 @@ const DEEDS := {
 	"house": {"tone": 0.9, "text": "the newcomer bought the corner house! They're staying!", "public": true},
 	"adopt": {"tone": 0.8, "text": "the newcomer took in %s. That stray finally has a home!", "public": true},
 	"project": {"tone": 1.0, "text": "the newcomer paid for '%s' out of their own pocket!", "public": true},
+	# Big moments: the whole town hears, and says so (reply replaces "That was really nice of you.").
+	"fair": {"tone": 0.8, "text": "the newcomer won first prize at the fair! Beat Hattie and everything!", "public": true, "reply": "Hattie's pretending she doesn't mind. She minds."},
+	"big_fish": {"tone": 0.5, "text": "the newcomer landed %s! Gerald's been after that one for years!", "public": true, "reply": "You'll be on the wall of the Kipper next."},
+	"stag": {"tone": 0.4, "text": "the newcomer saw the white stag up in the woods!", "public": true, "reply": "My nan used to say it only shows itself to people the valley's decided to keep."},
+	"master": {"tone": 0.5, "text": "the newcomer is the best %s in the valley now. Properly good at it!", "public": true, "reply": "You'll have to teach me some time."},
+	"good_friend": {"tone": 0.3, "text": "the newcomer and %s are thick as thieves these days.", "public": true, "reply": "It's lovely to see, honestly."},
 }
 
 var _terrain: Terrain
@@ -71,6 +81,17 @@ var _terrain: Terrain
 
 func _ready() -> void:
 	add_to_group("npc_manager")
+	TimeManager.hour_changed.connect(_birthday_reminder)
+
+
+## One quiet note in the morning when a friend's birthday comes round.
+func _birthday_reminder(hour: int) -> void:
+	if hour != 8:
+		return
+	for n: NPC in npcs:
+		if n.active and Bonds.is_birthday(n.profile.id) and Bonds.knows_birthday(n) and n.player_affinity >= 0.15:
+			EventBus.notify.emit("It's %s's birthday today. A present would go down well." % DialogueBank.first_name(n))
+			return
 
 
 ## Called by the World once everything else is set up.
@@ -131,10 +152,44 @@ func area_of(pos: Vector3) -> String:
 	return "wild"
 
 
+## Seats in the garden you've laid out (Homes): friends may come and sit ("garden_visit").
+var garden_visit_day := -1   ## one visitor a day
+
+
+func register_garden_seats(root: Node3D) -> void:
+	if root == null or (Progress.FURNITURE.get(String(root.get_meta("furniture_id", "")), {}) as Dictionary).get("outdoor", false) == false:
+		return
+	var seats: Array = []
+	_find_all(root, "Seat", seats)  # (find_children can't match script classes)
+	for s in seats:
+		var p := POI.new()
+		p.kind = "garden_visit"
+		p.area = "garden"
+		p.seat = s as Seat
+		p.arrive_lines = PackedStringArray(["What a lovely spot you've made.", "Ooh, this is nice. Mind if I sit a while?", "You've done wonders with the place.", "I could get used to this view."])
+		add_child(p)
+		p.global_position = (s as Seat).get_body().global_position
+		p.set_meta("garden_root", root)
+		pois.append(p)
+
+
+## Packing furniture away: its visitors get up and go.
+func unregister_garden_seats(root: Node3D) -> void:
+	for p in pois.duplicate():
+		if p.has_meta("garden_root") and p.get_meta("garden_root") == root:
+			if p.reserved_by is NPC and is_instance_valid(p.reserved_by):
+				(p.reserved_by as NPC).brain.finish_activity()
+			pois.erase(p)
+			p.queue_free()
+
+
 ## Every outdoor Seat (bench, picnic table, log...) becomes a "bench" POI.
 func _create_seat_pois(node: Node) -> void:
 	if node is Building:
 		return  # skip furniture inside houses
+	if node.has_meta("placed_uid"):
+		register_garden_seats(node as Node3D)  # your own garden furniture: for visitors only
+		return
 	if node is Seat:
 		var seat := node as Seat
 		var p := POI.new()
@@ -158,6 +213,8 @@ func _build_graph() -> void:
 			if _terrain:
 				p.y = _terrain.sample_height(p.x, p.z)
 			points.append(p)
+	for w in FARM_WAYPOINTS:  # out along the east road to Hollow Farm (garden visits)
+		points.append(Vector3(w.x, _terrain.sample_height(w.x, w.y) if _terrain else 0.0, w.y))
 	for i in points.size():
 		astar.add_point(i, points[i])
 	for i in points.size():
@@ -258,7 +315,7 @@ func find_poi(kinds: Array, area: String, npc: NPC) -> POI:
 			continue
 		if area != "" and p.area != area:
 			continue
-		if area == "" and p.area == "wild" and not p.kind.begins_with("home") and not p.kind in ["stargaze", "dog_search", "visitor_spot", "duck_feed"]:
+		if area == "" and p.area == "wild" and not p.kind.begins_with("home") and not p.kind in ["stargaze", "dog_search", "visitor_spot", "duck_feed", "garden_visit"]:
 			continue
 		if not p.is_available(npc):
 			continue
@@ -388,7 +445,7 @@ func _on_player_deed(kind: String, data: Dictionary, pos: Vector3) -> void:
 	var text: String = spec["text"]
 	if text.contains("%s"):
 		text = text % String(data.get("target", "someone"))
-	var item := {"text": text, "tone": float(spec["tone"]), "about": "player", "known": {}, "told_player": {}, "kind": kind}
+	var item := {"text": text, "tone": float(spec["tone"]), "about": "player", "known": {}, "told_player": {}, "kind": kind, "reply": String(spec.get("reply", ""))}
 	var victim: Node = data.get("victim")
 	for n in npcs:
 		var saw: bool = spec.get("public", false) or n == victim

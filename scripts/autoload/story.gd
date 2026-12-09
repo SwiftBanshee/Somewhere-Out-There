@@ -40,6 +40,7 @@ var deliveries: Dictionary = {}  ## today's parcels: villager id -> pay
 var delivery_day := -1
 var museum: Dictionary = {}    ## {takings}: visitors' donations waiting in the box
 var fair: Dictionary = {}      ## this week's Harvest Fair entry: {day, item, name, score, judged}
+var orchard: Dictionary = {}   ## fruit trees at Hollow Farm: {planted: day, picked: {tree index (string): day}}
 
 signal upgrade_bought(id: String)
 
@@ -58,6 +59,9 @@ func _ready() -> void:
 	DiscoveryManager.location_discovered.connect(func(_id: String) -> void: check())
 	Progress.changed.connect(check)
 	TimeManager.day_changed.connect(func(_d: int) -> void: _new_day())
+	# Mastery: checked when your things change (a new fish...) and every hour (friends, wildlife).
+	Progress.changed.connect(_queue_mastery)
+	TimeManager.hour_changed.connect(func(_h: int) -> void: _queue_mastery())
 	reset()
 
 
@@ -79,6 +83,7 @@ func reset() -> void:
 	museum = {"takings": 0}
 	bakery = {}
 	boat = {}
+	orchard = {}
 
 
 ## Called by the world once everything is loaded. `fresh` = a brand-new game.
@@ -213,14 +218,61 @@ func completion() -> Array:
 		people += 1
 		if npc.player_affinity >= 0.4:
 			friends += 1
-	out.append(["Villagers who call you a friend", friends, people])
+	out.append(["Villagers who call you a friend", friends, people, "beloved"])
 	var w := get_tree().get_first_node_in_group("wildlife") as Wildlife
 	if w:
-		out.append(["Field guide: animals spotted", mini(w.seen.size(), Species.GUIDE.size()), Species.GUIDE.size()])
-	out.append(["Kinds of fish caught", Progress.fish_log.size(), Progress.FISH.size()])
+		out.append(["Field guide: animals spotted", mini(w.seen.size(), Species.GUIDE.size()), Species.GUIDE.size(), "naturalist"])
+	out.append(["Kinds of fish caught", Progress.fish_log.size(), Progress.FISH.size(), "angler"])
+	var grown := 0
+	for crop in defs.get("crops", {}):
+		if flags.has("grew_" + String(crop)):
+			grown += 1
+	out.append(["Kinds of crop grown at Hollow Farm", grown, (defs.get("crops", {}) as Dictionary).size(), "grower"])
 	out.append(["Secrets found", DiscoveryManager.secret_count(), DiscoveryManager.secret_total()])
 	return out
 
+
+## Long-term goals: finish one of these lists for a keepsake jacket (Progress.JACKETS "reward").
+## "fernhollow" = every list on the 100% page except secrets (those stay optional).
+const MASTERY := {"naturalist": "Field guide complete", "angler": "Every fish in the valley", "beloved": "Everyone's friend",
+	"grower": "Every crop grown", "fernhollow": "Fernhollow, completed"}
+
+
+## Hand out any mastery rewards newly earned (once each; flag "mastery_<id>").
+var _mastery_queued := false
+
+
+func _queue_mastery() -> void:
+	if not _mastery_queued:
+		_mastery_queued = true
+		(func() -> void:
+			_mastery_queued = false
+			check_mastery()).call_deferred()
+
+
+func check_mastery() -> void:
+	if not _running:
+		return
+	var all_done := true
+	for r in completion():
+		var done: bool = int(r[1]) >= int(r[2])
+		if r[0] != "Secrets found" and not done:
+			all_done = false
+		if r.size() > 3 and done:
+			_grant_mastery(String(r[3]))
+	if all_done:
+		_grant_mastery("fernhollow")
+
+
+func _grant_mastery(id: String) -> void:
+	if flags.has("mastery_" + id):
+		return
+	flags["mastery_" + id] = true
+	var jacket := "m_" + id
+	if Progress.JACKETS.has(jacket) and not Progress.jackets.has(jacket):
+		Progress.jackets.append(jacket)
+		Progress.changed.emit()
+	EventBus.achievement.emit(String(MASTERY.get(id, id)), "Reward: %s (wear it from your bag: Outfit)" % Progress.JACKETS.get(jacket, {}).get("name", "a keepsake"), "achievement")
 
 func set_flag(flag: String) -> void:
 	if flags.has(flag):
@@ -256,6 +308,8 @@ func _goal_met(goal: String) -> bool:
 		"project": return projects.has(arg)
 		"upgrade": return upgrades.has(arg)
 		"home": return Progress.owns(arg)
+		"season": return TimeManager.season_name().to_lower() in arg.split("|")  # season:summer|autumn
+		"day": return TimeManager.day >= int(arg)  # day:22 (on or after day 22)
 	return false  # talk / give are events, not states
 
 
@@ -500,6 +554,13 @@ func suggestion() -> String:
 				"empty": empty += 1
 		if ready > 0:
 			return "%d farm bed%s ready to harvest at Hollow Farm." % [ready, "" if ready == 1 else "s"]
+		if upgrades.has("orchard"):
+			var ripe := 0
+			for i in orchard_trees().size():
+				if tree_state(i) == "ready":
+					ripe += 1
+			if ripe > 0:
+				return "%d fruit tree%s ready to pick in your orchard." % [ripe, " is" if ripe == 1 else "s are"]
 		if empty > 0 and TimeManager.get_hours() < 20.0:
 			return "%d empty farm bed%s - plant seeds from Mabel's shop." % [empty, "" if empty == 1 else "s"]
 	if has_project("produce_stall") and (stall["stock"] as Array).is_empty():
@@ -555,6 +616,15 @@ func bakery_order() -> Dictionary:
 		var pool := ["carrot", "apple"]
 		if has_project("farm_fields"):
 			pool.append("pumpkin")
+			# Rowan bakes with the seasons: whatever's growing well right now.
+			for crop in defs["crops"]:
+				var cs: Dictionary = defs["crops"][crop]
+				if String(cs.get("best_season", "")) == TimeManager.season_name() and not pool.has(String(cs["item"])):
+					pool.append(String(cs["item"]))
+		if upgrades.has("orchard"):
+			for tree in orchard_trees():
+				if (tree["seasons"] as Array).has(TimeManager.season_name()) and not pool.has(String(tree["fruit"])):
+					pool.append(String(tree["fruit"]))
 		pool.shuffle()
 		var need := {}
 		for id in pool.slice(0, 2):
@@ -689,7 +759,7 @@ func plot_count() -> int:
 
 
 func grow_days(crop: String) -> int:
-	var winter := 1 if TimeManager.season() == 3 else 0  # everything's slower in the cold
+	var winter := 1 if TimeManager.season() == 3 and not crop_spec(crop).get("hardy", false) else 0  # most things are slower in the cold
 	return maxi(1, int(crop_spec(crop)["days"]) + winter - (1 if upgrades.has("sprinklers") else 0))
 
 
@@ -718,10 +788,42 @@ func harvest(i: int) -> Array:
 	return [String(spec["item"]), n]
 
 
+# --- The orchard (upgrade "orchard") ---------------------------------------------
+
+const ORCHARD_SETTLE := 3  ## days before young trees first fruit
+const ORCHARD_REST := 2    ## days between pickings
+
+
+func orchard_trees() -> Array:
+	return defs.get("orchard_trees", [])
+
+
+## "young", "bare" (out of season), "resting" (picked lately) or "ready".
+func tree_state(i: int) -> String:
+	if orchard.is_empty() or TimeManager.day - int(orchard.get("planted", 0)) < ORCHARD_SETTLE:
+		return "young"
+	var spec: Dictionary = orchard_trees()[i]
+	if not (spec["seasons"] as Array).has(TimeManager.season_name()):
+		return "bare"
+	var picked := int((orchard.get("picked", {}) as Dictionary).get(str(i), -99))
+	return "ready" if TimeManager.day - picked >= ORCHARD_REST else "resting"
+
+
+## Pick a tree. Returns [item id, how many] ([] if nothing to pick).
+func pick_tree(i: int) -> Array:
+	if tree_state(i) != "ready":
+		return []
+	if not orchard.has("picked"):
+		orchard["picked"] = {}
+	orchard["picked"][str(i)] = TimeManager.day
+	changed.emit()
+	return [String(orchard_trees()[i]["fruit"]), 3 + (1 if Progress.level("foraging") >= 3 else 0)]
+
+
 # --- Your stall and daily demand ------------------------------------------------
 
-const STALL_FOOD := ["apple", "baked_apple", "carrot", "bread", "fish", "cooked_fish", "pumpkin", "carrot_soup", "fish_supper", "apple_crumble", "pumpkin_pie", "berries", "bramble_pie", "mushrooms", "mushroom_soup"]
-const DEMAND_POOL := ["carrot", "pumpkin", "apple", "fish", "bread", "carrot_soup", "apple_crumble", "fish_supper", "pumpkin_pie"]
+const STALL_FOOD := ["apple", "baked_apple", "carrot", "bread", "fish", "cooked_fish", "pumpkin", "carrot_soup", "fish_supper", "apple_crumble", "pumpkin_pie", "berries", "bramble_pie", "mushrooms", "mushroom_soup", "strawberries", "potato", "leek", "strawberry_tart", "leek_potato_soup", "cherries", "pear", "plum", "orchard_jam"]
+const DEMAND_POOL := ["carrot", "pumpkin", "apple", "fish", "bread", "carrot_soup", "apple_crumble", "fish_supper", "pumpkin_pie", "strawberry_tart", "leek_potato_soup"]
 
 
 func stall_capacity() -> int:
@@ -782,6 +884,8 @@ func buy_upgrade(id: String) -> bool:
 	if not can_buy_upgrade(id) or not Progress.spend(int(upgrade_spec(id)["cost"])):
 		return false
 	upgrades[id] = true
+	if id == "orchard":
+		orchard = {"planted": TimeManager.day, "picked": {}}
 	EventBus.big_title.emit(String(upgrade_spec(id)["name"]), "Your business grows")
 	upgrade_bought.emit(id)
 	add_revival(2)
@@ -901,7 +1005,7 @@ func judge_fair() -> String:
 func to_dict() -> Dictionary:
 	return {"state": state.duplicate(true), "flags": flags.keys(), "revival": revival,
 		"projects": projects.duplicate(), "jobs": jobs.duplicate(true), "stall": stall.duplicate(true), "plots": plots.duplicate(true),
-		"upgrades": upgrades.keys(), "deliveries": deliveries.duplicate(), "delivery_day": delivery_day, "fair": fair.duplicate(), "museum": museum.duplicate(), "bakery": bakery.duplicate(true), "boat": boat.duplicate(true)}
+		"upgrades": upgrades.keys(), "deliveries": deliveries.duplicate(), "delivery_day": delivery_day, "fair": fair.duplicate(), "museum": museum.duplicate(), "bakery": bakery.duplicate(true), "boat": boat.duplicate(true), "orchard": orchard.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -935,4 +1039,5 @@ func from_dict(d: Dictionary) -> void:
 	museum = {"takings": int((d.get("museum", {}) as Dictionary).get("takings", 0))}
 	bakery = (d.get("bakery", {}) as Dictionary).duplicate(true)
 	boat = (d.get("boat", {}) as Dictionary).duplicate(true)
+	orchard = (d.get("orchard", {}) as Dictionary).duplicate(true)
 	changed.emit()

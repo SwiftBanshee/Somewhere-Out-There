@@ -13,6 +13,16 @@ const ZONE_SCRIPT := preload("res://scripts/world/discovery_zone.gd")
 
 
 func _ready() -> void:
+	# Black until the world is built: otherwise the first frames show the half-built world
+	# through your own eyes (from inside your head, before your body is hidden).
+	var cover := CanvasLayer.new()
+	cover.layer = 120
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.add_child(black)
+	add_child(cover)
 	get_tree().paused = false
 	EventBus.input_locked = false
 	DiscoveryManager.reset()
@@ -108,6 +118,16 @@ func _ready() -> void:
 	add_child(cutscene)
 	if ((DevTools.args.is_empty() or DevTools.args.has("asnew")) and save.is_empty()) or DevTools.args.has("intro"):
 		cutscene.play_arrival()  # how you got here: the letter, the bus, the stop
+	if (save.is_empty() and not Story.flags.has("trained") and (DevTools.args.is_empty() or DevTools.args.has("asnew"))) or DevTools.args.has("training"):
+		var training := Training.new()
+		training.name = "Training"
+		add_child(training)  # walk, jump, first person: after the intro
+	player.camera_rig.refresh_body()  # (the model's all there now: hide it again if you're in first person)
+	player.camera_rig.snap_to_target()
+	await get_tree().process_frame
+	var lift := create_tween()
+	lift.tween_property(black, "modulate:a", 0.0, 0.35)
+	lift.tween_callback(cover.queue_free)
 	if DevTools.args.has("reveal"):  # dev: --projects=square --reveal=square
 		cutscene.play_reveal(String(DevTools.args["reveal"]))
 	if DevTools.args.has("moment"):  # dev: --moment=chapter:decline | dot

@@ -9,16 +9,17 @@ extends Node3D
 ## Also hooks Mabel's shop up to the General Store counter.
 
 const HOMES := {
-	"cabin": {"name": "R.'s Cabin", "path": "Locations/ForestCabin"},
-	"farm": {"name": "Hollow Farm", "path": "Locations/HollowFarm/Farmhouse"},
+	"cabin": {"name": "R.'s Cabin", "path": "Locations/ForestCabin", "garden": 9.0},
+	"farm": {"name": "Hollow Farm", "path": "Locations/HollowFarm/Farmhouse", "garden": 24.0},
 	"corner_house": {"name": "The Corner House", "path": "Locations/Fernhollow/HouseForSale", "price": 150,
 		"blurb": "Two rooms (one room). Cosy (small). Full of character (creaks). In the middle of Fernhollow.",
 		"title": "home, sweet (small, creaky) home", "deed": "Dresser/DrawerTop/Contents/Deed/Readable", "secret": "homeowner"},
 	"seaview": {"name": "Seaview Cottage", "path": "Locations/BrindleCove/SeaviewCottage", "price": 250,
 		"blurb": "A white cottage in Brindle Cove. Sea views (if you lean). Gulls included at no extra charge.",
-		"title": "the sea is right there", "secret": "sea_views"},
+		"title": "the sea is right there", "secret": "sea_views", "garden": 6.0},
 }
-const YARD := 3.0  ## How far outside the walls still counts as your place.
+const YARD := 3.0  ## How far outside the walls still counts as your place (indoor furniture).
+## Garden pieces (FURNITURE "outdoor") can go further out: each home's "garden" (metres past the walls).
 
 var placing := ""            ## furniture id being placed, or ""
 var _ghost: Node3D
@@ -72,14 +73,15 @@ func building(home_id: String) -> Building:
 	return _world.get_node(String(HOMES[home_id]["path"])) as Building
 
 
-## Which of your homes is this point in (or its yard)? "" if none.
-func home_at(pos: Vector3) -> String:
+## Which of your homes is this point in (or its yard; or, with garden = true, its garden)? "" if none.
+func home_at(pos: Vector3, garden := false) -> String:
 	for id in HOMES:
 		if not Progress.owns(id):
 			continue
 		var b := building(id)
 		var local := b.to_local(pos)
-		if absf(local.x) < b.size.x * 0.5 + YARD and absf(local.z) < b.size.z * 0.5 + YARD and local.y > -2.0 and local.y < b.size.y + 1.0:
+		var reach: float = float(HOMES[id].get("garden", YARD)) if garden else YARD
+		if absf(local.x) < b.size.x * 0.5 + reach and absf(local.z) < b.size.z * 0.5 + reach and local.y > (-4.0 if garden else -2.0) and local.y < b.size.y + 1.0:
 			return id
 	return ""
 
@@ -137,8 +139,8 @@ func _find_all(node: Node, cls: String) -> Array:
 func start_placing(furn_id: String) -> void:
 	if int(Progress.furniture.get(furn_id, 0)) <= 0:
 		return
-	if home_at(_player.global_position) == "":
-		EventBus.notify.emit("You can only arrange furniture inside (or just outside) a home you own.")
+	if home_at(_player.global_position, true) == "":
+		EventBus.notify.emit("You can only arrange furniture at a home you own (garden pieces can go out in the garden).")
 		return
 	cancel_placing()
 	if _player.interactor.is_carrying():
@@ -194,13 +196,16 @@ func _spawn_placed(p: Dictionary) -> Node3D:
 	n.set_meta("placed_uid", p["uid"])
 	n.set_meta("furniture_id", p["id"])
 	n.add_to_group("placed_furniture")
+	var nm := get_tree().get_first_node_in_group("npc_manager") as NPCManager
+	if nm and nm.ready_done:
+		nm.register_garden_seats(n)  # (before that, the manager finds it itself)
 	return n
 
 
 func place_ghost() -> void:
 	if _ghost == null or not _ghost_ok:
 		return
-	var entry := {"id": placing, "home": home_at(_ghost_xform.origin), "pos": _ghost_xform.origin, "rot": _ghost_rot}
+	var entry := {"id": placing, "home": home_at(_ghost_xform.origin, true), "pos": _ghost_xform.origin, "rot": _ghost_rot}
 	Progress.placed.append(entry)
 	Progress.add_furniture(placing, -1)
 	_spawn_placed(entry)
@@ -219,6 +224,9 @@ func pack_up(n: Node3D) -> void:
 			Progress.add_furniture(String(Progress.placed[i]["id"]), 1)
 			Progress.placed.remove_at(i)
 			break
+	var nm := get_tree().get_first_node_in_group("npc_manager") as NPCManager
+	if nm:
+		nm.unregister_garden_seats(n)
 	SoundBank.play("pickup", n.global_position, -6.0, 0.7)
 	EventBus.notify.emit("Packed up. It's back in storage (bag -> Home).")
 	n.queue_free()
@@ -231,7 +239,7 @@ func _physics_process(_delta: float) -> void:
 	if _ghost:
 		_update_ghost()
 		hint = "[Left Mouse] Place   [R] Turn   [Right Mouse] Cancel" if _ghost_ok else "Can't put it there (aim at the floor of your home)"
-	elif not _player.interactor.is_carrying() and not EventBus.input_locked and home_at(_player.global_position) != "":
+	elif not _player.interactor.is_carrying() and not EventBus.input_locked and home_at(_player.global_position, true) != "":
 		var hit := _aim(4.0)
 		var n := _placed_root(hit.get("collider"))
 		if n:
@@ -264,7 +272,8 @@ func _update_ghost() -> void:
 	if not hit.is_empty():
 		var pos: Vector3 = hit["position"]
 		var normal: Vector3 = hit["normal"]
-		_ghost_ok = normal.y > 0.7 and home_at(pos) != "" and pos.distance_to(_player.global_position) < 6.5
+		var outdoor: bool = Progress.FURNITURE[placing].get("outdoor", false)
+		_ghost_ok = normal.y > 0.7 and home_at(pos, outdoor) != "" and pos.distance_to(_player.global_position) < 6.5
 		_ghost_xform = Transform3D(Basis(Vector3.UP, _ghost_rot), pos)
 		_ghost.global_transform = _ghost_xform
 		_ghost.visible = true
@@ -297,7 +306,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("rotate_item"):
 			_ghost_rot += PI / 4.0
 			get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("pack_up") and home_at(_player.global_position) != "":
+	elif event.is_action_pressed("pack_up") and home_at(_player.global_position, true) != "":
 		var n := _placed_root(_aim(4.0).get("collider"))
 		if n:
 			pack_up(n)

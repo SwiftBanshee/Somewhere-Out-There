@@ -25,6 +25,15 @@ const DEFAULT_GIFTS := {
 	"apple_crumble": ["Crumble! With proper lumpy bits! You're spoiling me.", 0.2, true],
 	"fish_supper": ["A fish supper! Like the old days. Thank you, really.", 0.22, true],
 	"pumpkin_pie": ["A whole pumpkin pie?! I may weep. I may also eat it all tonight.", 0.25, true],
+	"strawberries": ["Strawberries! Proper ones, still warm from the sun. Thank you!", 0.1, true],
+	"potato": ["A potato. Honest, solid, dependable. Like you. Thank you!", 0.04, true],
+	"leek": ["A leek in the middle of winter! You must have a green thumb. Thank you.", 0.08, true],
+	"strawberry_tart": ["A strawberry tart?! It's like summer on a plate. You're too kind.", 0.2, true],
+	"leek_potato_soup": ["Leek and potato soup! My gran made this. You've made my whole week.", 0.2, true],
+	"cherries": ["Cherries! I'll try not to eat them all at once. I will fail.", 0.1, true],
+	"pear": ["A ripe pear! Lovely and juicy. Thank you.", 0.07, true],
+	"plum": ["A plum! Perfectly ripe, too. Thank you!", 0.07, true],
+	"orchard_jam": ["Homemade jam! From your own trees? That's going on everything.", 0.2, true],
 	"boot": ["A wet boot. For me? You shouldn't have. Really, you shouldn't have.", -0.02, true],
 }
 
@@ -393,7 +402,13 @@ func place_at(pos: Vector3, building: Building) -> void:
 	_last_pos = global_position
 
 
+var _tick_pos := Vector3.ZERO
+
+
 func _physics_process(delta: float) -> void:
+	if global_position.distance_to(_tick_pos) > 1.0:
+		reset_physics_interpolation()  # placed somewhere (sat down, went indoors...): no slide
+	_tick_pos = global_position
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Player
 	var dist_p := global_position.distance_to(_player.global_position) if _player else 999.0
@@ -769,6 +784,7 @@ func end_talk() -> void:
 
 func change_affinity(delta: float) -> void:
 	player_affinity = clampf(player_affinity + delta, -1.0, 1.0)
+	Bonds.check(self)
 
 
 static func relationship_label(value: float, met: bool) -> String:
@@ -788,12 +804,18 @@ static func relationship_label(value: float, met: bool) -> String:
 # --- Gifts -------------------------------------------------------------------
 
 func accepts_gift(item: Carryable) -> bool:
-	if item.item_id == "parcel":  # only the parcel with their name on it
-		return can_talk() and Story.parcel_for(profile.id, item.display_name, DialogueBank.first_name(self))
-	return can_talk() and (DEFAULT_GIFTS.has(item.item_id) or profile.gift_reactions.has(item.item_id) or Story.wants(profile.id, item.item_id))
+	return can_talk() and accepts_item(item.item_id, item.display_name)
 
 
-func receive_gift(item: Carryable) -> void:
+## Would they take this (by id and name - e.g. something still in your bag)?
+func accepts_item(item_id: String, item_name: String) -> bool:
+	if item_id == "parcel":  # only the parcel with their name on it
+		return Story.parcel_for(profile.id, item_name, DialogueBank.first_name(self))
+	return DEFAULT_GIFTS.has(item_id) or profile.gift_reactions.has(item_id) or Story.wants(profile.id, item_id)
+
+
+## Returns what they said. `in_talk`: handed over in a conversation (the window shows the reply).
+func receive_gift(item: Carryable, in_talk := false) -> String:
 	var reaction: Array = profile.gift_reactions.get(item.item_id, DEFAULT_GIFTS.get(item.item_id, ["Oh! Thank you.", 0.05, true]))
 	var text: String = reaction[0]
 	var story_line := Story.deliver(profile.id) if item.item_id == "parcel" else Story.on_give(profile.id, item.item_id)  # post, a favour or an odd job
@@ -802,13 +824,28 @@ func receive_gift(item: Carryable) -> void:
 		memory["favours"] = int(memory.get("favours", 0)) + 1
 	var change: float = reaction[1] if reaction.size() > 1 else 0.05
 	var consume: bool = reaction[2] if reaction.size() > 2 else true
+	if story_line == "" and item.item_id != "gnome" and change > 0.0:
+		# Presents: the first each day counts fully (double on their birthday), then less.
+		var weight := Bonds.gift_weight(self)
+		var thanks := Bonds.birthday_thanks(self) if weight >= 2.0 else ""
+		if thanks != "":
+			text = thanks
+			change = maxf(change, 0.1)
+		elif weight <= 0.0:
+			var no: String = ["You've spoiled me enough for one day! Keep it for tomorrow.", "Oh, I couldn't! Not another one today. Save it.", "Any more and I'll have to start a shop. Tomorrow, perhaps?"][randi() % 3]
+			if not in_talk:
+				say(no, 4.0)
+			return no
+		change *= weight
 	memory["met"] = true
 	memory["gifts"] += 1
 	change_affinity(change)
-	say(text, 5.0)
+	if not in_talk:
+		say(text, 5.0)
 	if model and (change >= 0.1 or story_line != "") and seat == null:
 		model.play_once("Victory", 1.1)  # a little cheer
-	EventBus.notify.emit("%s: \"%s\"" % [profile.npc_name, text])
+	if not in_talk:
+		EventBus.notify.emit("%s: \"%s\"" % [profile.npc_name, text])
 	DiscoveryManager.find_secret("generous")
 	EventBus.player_deed.emit("gnome" if item.item_id == "gnome" else "gift", {"target": profile.npc_name, "victim": self}, global_position)
 	if reaction.size() > 3:
@@ -823,6 +860,7 @@ func receive_gift(item: Carryable) -> void:
 			body.global_position = home.get_door_outside() + home.global_basis.x * 2.0 + Vector3(0, 0.5, 0)
 	elif consume:
 		item.consume()
+	return text
 
 
 # --- Reactions ---------------------------------------------------------------

@@ -252,7 +252,14 @@ func _refresh_journal() -> void:
 	if met.is_empty():
 		_add(_journal, "   I haven't met anyone yet. Say hello!", "dim")
 	for n: NPC in met:
-		_add(_journal, "   %s - %s  (%s)" % [n.profile.npc_name, n.profile.title, NPC.relationship_label(n.player_affinity, true)])
+		var heart_n := clampi(int((n.player_affinity + 0.05) / 0.2), 0, 5)
+		var hearts := (" " + "♥".repeat(heart_n)) if heart_n > 0 else ""
+		var bday := ""
+		if Bonds.is_birthday(n.profile.id):
+			bday = "   - birthday TODAY!"
+		elif Bonds.knows_birthday(n) and Bonds.birthday_text(n.profile.id) != "":
+			bday = "   - birthday " + Bonds.birthday_text(n.profile.id)
+		_add(_journal, "   %s - %s  (%s%s)%s" % [n.profile.npc_name, n.profile.title, NPC.relationship_label(n.player_affinity, true), hearts, bday], "done" if Bonds.is_birthday(n.profile.id) else "")
 	_gap(_journal)
 	var w := get_tree().get_first_node_in_group("wildlife") as Wildlife
 	if w == null:

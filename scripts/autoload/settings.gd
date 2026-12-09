@@ -17,6 +17,7 @@ var master_volume := 1.0
 var music_volume := 0.7
 var effects_volume := 1.0
 var voice_volume := 0.8
+var footstep_volume := 0.6  ## Your own footsteps (part of sound effects).
 var ui_scale := 1.0        ## Makes all text and menus bigger or smaller.
 var toggle_run := false    ## Tap Shift to start/stop running instead of holding it.
 var custom_keys: Dictionary = {}  ## action -> physical keycode the player chose
@@ -24,7 +25,7 @@ var shadow_quality := 2    ## 0 low, 1 medium, 2 high (shadow map size and softn
 var first_person := true   ## Look through your own eyes (V or scroll to switch).
 
 const SAVED := ["mouse_sensitivity", "invert_y", "fov", "fullscreen", "show_fps", "master_volume",
-	"music_volume", "effects_volume", "voice_volume", "ui_scale", "toggle_run", "custom_keys", "shadow_quality",
+	"music_volume", "effects_volume", "voice_volume", "footstep_volume", "ui_scale", "toggle_run", "custom_keys", "shadow_quality",
 	"first_person"]
 ## Per shadow quality: [sun shadow map size, sun softness filter, lamp softness filter].
 const SHADOW_LEVELS := [[2048, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW],
@@ -54,6 +55,10 @@ func _make_buses() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, bus_name)
 			AudioServer.set_bus_send(i, "Master")
+	if AudioServer.get_bus_index("Footsteps") == -1:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, "Footsteps")
+		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Effects")
 
 
 func _ready() -> void:
@@ -80,7 +85,7 @@ func apply() -> void:
 	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != mode and DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(mode)
-	for bus in [["Master", master_volume], ["Music", music_volume], ["Effects", effects_volume], ["Voices", voice_volume]]:
+	for bus in [["Master", master_volume], ["Music", music_volume], ["Effects", effects_volume], ["Voices", voice_volume], ["Footsteps", footstep_volume]]:
 		var i := AudioServer.get_bus_index(bus[0])
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(float(bus[1]), 0.0001)))

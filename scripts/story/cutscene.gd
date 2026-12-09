@@ -142,7 +142,7 @@ func _reveal_spot(id: String) -> Array:
 			var n := world.get_node_or_null("Locations/HollowFarm/Farmhouse") as Node3D
 			if n:
 				at = n.global_position
-		"farm_fields": at = Vector3(95.5, 0, 34.5); r = 11.0; h = 6.0
+		"farm_fields": at = Vector3(110.0, 0, 43.5); r = 11.0; h = 6.0
 		"produce_stall": at = Vector3(7.5, 0, 22.0); r = 8.0; h = 3.0
 		"square": at = Vector3(0, 0, 15.0); r = 12.0; h = 4.5
 		"post_office":
@@ -398,7 +398,8 @@ func _look(from: Vector3, at: Vector3) -> void:
 # --- The arrival ---------------------------------------------------------------------
 
 const STOP := Vector3(8.0, 0, 90.5)          ## where the bus pulls up (door side faces the shelter)
-const ARRIVE_ROAD := [Vector2(1, 152), Vector2(3, 120), Vector2(7.5, 100), Vector2(8.0, 90.5)]
+## (Starts where the valley opens out: further back the road runs through a dark gorge.)
+const ARRIVE_ROAD := [Vector2(2, 134), Vector2(3, 120), Vector2(7.5, 100), Vector2(8.0, 90.5)]
 ## Pulls out from the stop and drives straight on up the road towards town - no turning
 ## round (every U-turn on this narrow road looked wrong). Road centres from --areamap.
 const LEAVE_ROAD := [Vector2(8.0, 90.5), Vector2(7.6, 86), Vector2(6.8, 80), Vector2(5.2, 70), Vector2(3.2, 60),
@@ -459,8 +460,16 @@ func play_arrival() -> void:
 		var bus_at := bus.global_position + Vector3(0, 1.8, 0)
 		if t < 9.0:
 			place_bus.call(arrive, 1.0 - pow(1.0 - t / 9.0, 2.0))  # slowing for the stop
-			var h := terrain.sample_height(26, 128)
-			_look(Vector3(26, h + 14.0 - t * 0.6, 128 - t * 2.2), bus_at)
+			# High over the open valley, drifting down towards the stop (not down in the gorge
+			# the road comes through - that looked like a cave). Kept well above any slope nearby.
+			# Behind and above the bus, looking ahead over it into the open, sunny valley.
+			var cx := bus_at.x + 4.0
+			var cz := bus_at.z + 13.0 - t * 0.4
+			var ground := terrain.sample_height(cx, cz)
+			for o: Vector2 in [Vector2(5, 0), Vector2(-5, 0), Vector2(0, 5), Vector2(0, -5)]:
+				ground = maxf(ground, terrain.sample_height(cx + o.x, cz + o.y))
+			var cam_y := maxf(ground + 5.0, bus_at.y + 9.0 - t * 0.5)
+			_look(Vector3(cx, cam_y, cz), bus_at + Vector3(-1.0, 1.0, -14.0 + t * 1.2))
 			say("Two trains, three buses and one very long night later...")
 		elif t < 13.5:
 			place_bus.call(arrive, 1.0)

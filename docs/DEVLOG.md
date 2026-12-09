@@ -1,5 +1,88 @@
 # Development Log
 
+## 2026-12-09 - Lost dog, weather, a year-long story
+
+- Lost Dog: Biscuit always went home the next morning, and Lost Dog days were random, so Otis's favour could stall.
+  While the favour is open he's lost every day, in the same spot, until found (`--dogtest`).
+- Weather: at most 5 dry days in a row after the dry start; winter opens with snow (`--weathertest`, 20 years).
+- (A winter wait for the finale was tried and taken out again: speedruns should be possible.)
+- Shore fishing: the catch goes straight into the bag (Progress.collect; a full bag drops it at your feet).
+- Cutscenes show your body even in first person (the camera rig shows it whenever another camera is live).
+- Conversations: "Give from bag" (only if they'd take something in it) lists those items with pixel icons;
+  NPC.accepts_item(id, name), receive_gift(item, in_talk) returns the reply; refused items go back in the bag (`--givetest`).
+- Intro: the opening bus shot no longer starts down in the dark gorge (looked like a cave); it follows the bus
+  from behind and above, looking into the open valley. The bus starts where the valley opens (z 134, was 152).
+- Start of play: black until the world is built (the first frames showed the inside of your own head in first
+  person), then the body is re-hidden and the view fades in (`--eyecheck`). The training's third-person start no
+  longer overwrites your saved view setting.
+- New games start in third person and teach walk / jump / V in three lessons (Training, `--training --trainingtest`).
+
+## 2026-12-09 - Playtest fixes (movement, farm, icons, stove, cove)
+
+- Smoother movement: physics interpolation on; the camera follows the interpolated player every frame (was 60 Hz).
+  Teleports reset interpolation (player, villagers). Daytime fill light brighter and less blue; softer SSAO.
+- Cat meow lower and quieter. Clover takes a treat even once you may ride her. Seated villagers can be talked to
+  (aiming at them or their bench). E/F hints moved from mid-screen to above the bottom edge.
+- Farm beds were on the farm road: moved to a cleared, flattened field south of the road; orchard north of it.
+- Route 0 depot sat on a slope (ground through the floor, bed sunk): flat pad. `--floatcheck` now also reports sunk
+  props and buildings with ground through the floor (none left).
+- Hand-made 16x16 pixel icons for every item (PixelIcons), no emojis in the bag. Stove: recipe cards with dish and
+  ingredient pictures, have/need counts, cookable first.
+- Chapter 3 now goes through Wendell at the Brindle Cove lighthouse.
+
+## 2026-12-09 - Quieter footsteps
+
+- Footsteps were too loud: new muffled step sounds, about 11 dB quieter, on their own Footsteps bus (Settings slider,
+  default 60%, still under Sound effects). Snow crunch when the ground is snowy.
+- Villagers relaxing at home when you save sit back down at home on load instead of picking something new.
+
+## 2026-12-08 - Garden visits, mastery jackets
+
+- Villagers at 2+ hearts may walk out to sit at one of your outdoor seats (10 AM-6 PM, dry days, one a day); the first
+  visit gets one note. Hollow Farm joined the villagers' path graph so they can get there.
+- New town lines about your garden and visitors (dialogue conditions `visited_garden`, `garden:n`, `furnished:n`).
+- Finishing a list on the Board's Everything tab (field guide, fish, friends, every crop) gives a mastery jacket; all
+  lists gives *Fernhollow, completed*. Harvests now record which crops you've grown.
+
+## 2026-12-08 - Produce in town life, gardens
+
+- Odd jobs for the new crops and fruit (7 new, some seasonal: new `season:summer|autumn` requirement in `Story.meets`).
+  Rowan's daily bakery order now asks for whatever's in season (best-season crops, ripe orchard fruit).
+- **Gardens:** `Progress.FURNITURE` `outdoor` pieces (bench, flower box, barrel + new picnic table, garden lamp, fence
+  panel, scarecrow, garden tent) can be placed anywhere in a home's `garden` (`Homes.HOMES`: farm 24 m, cabin 9 m,
+  Seaview 6 m); indoor furniture still needs the 3 m yard. Shop lists GARDEN separately. `--gardentest` PASS,
+  `--garden` for screenshots.
+
+## 2026-12-08 - Conversations survive saving, the orchard
+
+- **Saving mid-chat:** the talker saves `socialize` (with whom, rounds, time left) and the listener saves `held`. On load,
+  `NPCBrain._resume_chat` puts both back only if both halves were saved, in either order. `--chatsave` PASS.
+- **Orchard** (upgrade `orchard`, 90 coins, needs the farm fields): four fruit trees east of the beds (`story.json`
+  `orchard_trees`): three days to settle, fruit every other day in season, bare in winter. `Story.orchard` saved.
+  New items cherries / pear / plum, recipe Orchard Jam, quest-card hint when trees are ripe. Tested in `--croptest`.
+
+## 2026-12-08 - Walls, town talk, new crops
+
+- **Conversation camera:** picks the shoulder with room (rays both sides); walled in on both, it switches to a face-to-face
+  eye view for that conversation (`CameraRig._talk_close`). Checked with `--talk=mabel --talkwall --thirdperson`.
+- **Town talk:** the fair win already sent a `fair` deed but `NPCManager.DEEDS` had no entry, so nobody mentioned it (fixed).
+  New deeds: legendary fish, the white stag, maxing a skill, becoming Good friends with someone. Each has its own reply.
+- **Crops:** strawberries (summer), potatoes, leeks (winter, hardy: no winter slowdown) in `story.json` with a `look`
+  (tops/round, colours, size) so beds draw any crop. Seeds at Mabel's. Recipes: strawberry tart, leek & potato soup.
+  `--croptest` PASS; `--farmdemo` now plants every crop.
+
+## 2026-12-08 - Friendships that mean something
+
+- **Bonds** (`scripts/npc/bonds.gd`, `data/story/bonds.json`): reaching *Friend* / *Good friend* with a villager queues a
+  personal moment at your next hello, with a keepsake (a furniture piece, then their own jacket; 13 new reward jackets
+  in `Progress.JACKETS`, never sold). Achievement card each time.
+- **Birthdays:** every villager has one (season + day). The journal lists them once they like you; 8 AM note on the
+  day; the first present that day counts double and gets a birthday thank-you.
+- **Gift limit:** first present each day counts fully, the second half, then villagers politely refuse (item kept).
+  Stops apple-spamming to Good friend in a minute.
+- Journal *People*: hearts + birthdays. Settings: Display/Shadows moved to the top.
+- Secrets 88 (*Many Happy Returns*, *Kindred Spirits*). Dev flags `--bondtest` (PASS), `--friends`.
+
 ## 2026-12-04 - Pedalling, talking hands, conversation camera
 
 - **Pedalling:** `PoseTweaks.pedal` - each foot follows its crank in a circle (two-bone IK from the hip,

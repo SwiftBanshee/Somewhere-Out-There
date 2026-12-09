@@ -34,6 +34,8 @@ const SECRETS := {
 	"beacon": {"title": "Signal Sent", "hint": "Some things belong in stone, when the stones are awake."},
 	"local": {"title": "Practically a Local", "hint": "Introduce yourself to everyone in Fernhollow."},
 	"generous": {"title": "Thoughtful", "hint": "Villagers appreciate a little gift."},
+	"many_happy_returns": {"title": "Many Happy Returns", "hint": "Everyone has a special day. Friends know when."},
+	"kindred": {"title": "Kindred Spirits", "hint": "Some friendships come with a keepsake."},
 	"gnome_home": {"title": "Gnome Sweet Gnome", "hint": "Someone in town is missing a gnome."},
 	"rude": {"title": "Not Very Neighbourly", "hint": "Villagers do not enjoy being hit with things."},
 	"last_stop": {"title": "Last Stop", "hint": "Something is jammed shut at the old farm. Maybe there's another way in."},

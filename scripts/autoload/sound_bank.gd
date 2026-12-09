@@ -37,13 +37,15 @@ func _ready() -> void:
 	_streams["paper"] = _wav(_concat([_noise_burst(0.09, 0.6, true, 0.25), _noise_burst(0.12, 0.5, true, 0.2)]))
 	_streams["chirp"] = _wav(_concat([_sweep(2800.0, 4200.0, 0.06, 20.0, 0.25), _silence(0.04), _sweep(3000.0, 4400.0, 0.05, 20.0, 0.22), _silence(0.05), _sweep(3200.0, 3900.0, 0.07, 18.0, 0.2)]))
 	_streams["hoot"] = _wav(_concat([_soft_tone(380.0, 0.35), _silence(0.12), _soft_tone(360.0, 0.5)]))
-	_streams["step_grass"] = _wav(_noise_burst(0.09, 0.25, true, 0.3))
-	_streams["step_gravel"] = _wav(_concat([_noise_burst(0.03, 0.7, false, 0.3), _noise_burst(0.07, 0.55, true, 0.25)]))
-	_streams["step_wood"] = _wav(_thud(190.0, 140.0, 0.09))
-	_streams["step_water"] = _wav(_noise_burst(0.16, 0.35, true, 0.3))
+	# Footsteps: soft, dark and short (played many times a minute right under the listener).
+	_streams["step_grass"] = _wav(_soft_step(0.08, 0.06))
+	_streams["step_gravel"] = _wav(_concat([_soft_step(0.025, 0.22), _soft_step(0.06, 0.12)]))
+	_streams["step_wood"] = _wav(_thud(150.0, 110.0, 0.07))
+	_streams["step_water"] = _wav(_soft_step(0.14, 0.1))
+	_streams["step_snow"] = _wav(_concat([_soft_step(0.03, 0.3), _soft_step(0.09, 0.16)]))
 	_streams["smash"] = _wav(_smash())
 	# Animals (Milestone 6)
-	_streams["meow"] = _wav(_voiced(0.55, func(t: float) -> float: return 520.0 + 260.0 * sin(PI * minf(t / 0.4, 1.0)) - 200.0 * t, 0.22, 3))
+	_streams["meow"] = _wav(_voiced(0.5, func(t: float) -> float: return 330.0 + 120.0 * sin(PI * minf(t / 0.4, 1.0)) - 90.0 * t, 0.22, 3))
 	_streams["purr"] = _wav(_purr())
 	_streams["bark"] = _wav(_concat([_voiced(0.13, func(t: float) -> float: return 380.0 - 900.0 * t, 0.35, 6), _silence(0.12), _voiced(0.12, func(t: float) -> float: return 400.0 - 900.0 * t, 0.3, 6)]))
 	_streams["yip"] = _wav(_concat([_voiced(0.09, func(t: float) -> float: return 900.0 + 3000.0 * t, 0.2, 4), _silence(0.08), _voiced(0.12, func(t: float) -> float: return 1100.0 - 1500.0 * t, 0.2, 4)]))
@@ -263,6 +265,10 @@ func babble(text: String, index: int, p: NPCProfile, at: Variant = null, volume_
 		p2.play()
 
 ## Play a sound by name. Pass a Vector3 as `at` for a positional 3D sound.
+## Per-sound level trims, on top of the loudness levelling (by ear / player feedback).
+const TRIM_DB := {"meow": -9.0}
+
+
 func play(sound_name: String, at: Variant = null, volume_db := 0.0, pitch := 1.0) -> void:
 	var s: AudioStream = _streams.get(sound_name)
 	if s == null:
@@ -281,10 +287,12 @@ func play(sound_name: String, at: Variant = null, volume_db := 0.0, pitch := 1.0
 		s = _streams["swell"]
 	_last_played[sound_name] = [now, at]
 	_playing[sound_name] = int(_playing.get(sound_name, 0)) + 1
-	volume_db += float(s.get_meta("gain_db", 0.0))
+	volume_db += float(s.get_meta("gain_db", 0.0)) + float(TRIM_DB.get(sound_name, 0.0))
+	if sound_name == "meow":
+		pitch = minf(pitch, 1.0)  # (callers nudge animal voices up; a cat is shrill enough)
 	if at is Vector3:
 		var p := AudioStreamPlayer3D.new()
-		p.bus = "Effects"
+		p.bus = "Footsteps" if sound_name.begins_with("step_") else "Effects"
 		p.stream = s
 		p.volume_db = volume_db
 		p.pitch_scale = pitch
@@ -447,6 +455,21 @@ func _thud(f0: float, f1: float, dur: float) -> PackedFloat32Array:
 		phase += TAU * lerpf(f0, f1, t / dur) / RATE
 		var click := _rng.randf_range(-1.0, 1.0) * exp(-t * 300.0) * 0.3
 		out[i] = (sin(phase) * exp(-t * 18.0) * 0.7) + click
+	return out
+
+
+## A muffled footstep: noise through two low-pass stages, quick attack, soft tail.
+func _soft_step(dur: float, bright: float) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var y1 := 0.0
+	var y2 := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		y1 += bright * (_rng.randf_range(-1.0, 1.0) - y1)
+		y2 += bright * (y1 - y2)
+		out[i] = y2 * minf(t / 0.008, 1.0) * exp(-t * 5.0 / dur)
 	return out
 
 

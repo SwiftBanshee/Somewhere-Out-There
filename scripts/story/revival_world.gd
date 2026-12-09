@@ -10,7 +10,7 @@ const STALL := preload("res://scenes/props/market_stall.tscn")
 const FLOWERS := preload("res://scenes/props/flower_box.tscn")
 const LAMP := preload("res://scenes/props/lamp_post.tscn")
 
-const PLOT_ORIGIN := Vector3(92.5, 0, 33.0)
+const PLOT_ORIGIN := Vector3(104.0, 0, 42.0)  ## south of the farm road, east of the barn (clear of every path)
 const STALL_POS := Vector3(7.5, 0, 22.0)
 const COVE_LAMPS := [Vector2(292, 11), Vector2(316, 11), Vector2(322, -16), Vector2(331, -32), Vector2(338, -44)]
 ## Flower boxes in a neat ring round the fountain (0, 15), on the diagonals, clear of the paths.
@@ -33,6 +33,8 @@ func start(world: Node) -> void:
 	Story.project_funded.connect(_apply)
 	Story.upgrade_bought.connect(_apply_upgrade)
 	Story.changed.connect(_refresh_plots)
+	Story.changed.connect(_refresh_trees)
+	TimeManager.day_changed.connect(func(_d: int) -> void: _refresh_trees())
 	_build_fair_table()
 	TimeManager.hour_changed.connect(_on_hour)
 
@@ -194,6 +196,108 @@ func _apply_upgrade(id: String) -> void:
 	match id:
 		"kitchen": _build_stove()
 		"more_beds": _refresh_plots()
+		"orchard": _build_orchard()
+
+
+# --- The orchard -----------------------------------------------------------------
+
+const ORCHARD_ROW := [Vector2(110.0, 15.0), Vector2(114.0, 15.5), Vector2(118.0, 16.5), Vector2(117.5, 21.0)]  ## north of the farm road, east of the farmhouse
+var _trees: Array[Node3D] = []
+
+
+func _build_orchard() -> void:
+	var foliage := ShaderMaterial.new()
+	foliage.shader = preload("res://assets/shaders/foliage.gdshader")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var trees: Array = Story.orchard_trees()
+	for i in mini(trees.size(), ORCHARD_ROW.size()):
+		var spec: Dictionary = trees[i]
+		var body := StaticBody3D.new()
+		body.name = "FruitTree%d" % i
+		add_child(body)
+		body.global_position = _ground(ORCHARD_ROW[i].x, ORCHARD_ROW[i].y)
+		body.rotation.y = rng.randf() * TAU
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = 0.22
+		cyl.height = 2.0
+		cs.shape = cyl
+		cs.position.y = 1.0
+		body.add_child(cs)
+		# A small, round fruit tree: short trunk, low wide crown (the crown follows the seasons).
+		var k := MeshKit.new()
+		k.cylinder(Vector3.ZERO, 0.17, 0.12, 1.5, 6, Color(0.4, 0.28, 0.18))
+		k.blob(Vector3(0, 2.1, 0), Vector3(1.35, 1.0, 1.35), Color(0.34, 0.58, 0.27), rng, 0.12)
+		k.blob(Vector3(0.55, 2.5, 0.2), Vector3(0.8, 0.7, 0.8), Color(0.38, 0.62, 0.3), rng, 0.12)
+		var mesh := k.commit()
+		var ring := MeshKit.new()  # a tended ring of dark soil round the trunk
+		ring.cylinder(Vector3(0, -0.03, 0), 0.95, 0.9, 0.08, 10, Color(0.3, 0.2, 0.13))
+		var ring_mi := MeshInstance3D.new()
+		ring_mi.mesh = ring.commit()
+		ring_mi.material_override = MeshKit.material()
+		body.add_child(ring_mi)
+		mesh.surface_set_material(0, foliage)
+		var mi := MeshInstance3D.new()
+		mi.name = "Crown"
+		mi.mesh = mesh
+		body.add_child(mi)
+		var fruit := Node3D.new()
+		fruit.name = "Fruit"
+		body.add_child(fruit)
+		var c: Array = spec.get("color", [0.8, 0.1, 0.1])
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = Color(float(c[0]), float(c[1]), float(c[2]))
+		var sm := SphereMesh.new()
+		sm.radius = 0.13
+		sm.height = 0.26
+		sm.radial_segments = 8
+		sm.rings = 4
+		sm.material = fm
+		for f in 10:
+			var a := TAU * f / 10.0 + rng.randf_range(-0.2, 0.2)
+			var p := MeshInstance3D.new()
+			p.mesh = sm
+			var r := rng.randf_range(1.05, 1.25)
+			p.position = Vector3(cos(a) * r, rng.randf_range(1.8, 2.4), sin(a) * r)
+			fruit.add_child(p)
+		var idx := i
+		_callback(body, "%s Tree" % spec["name"], func() -> String: return _tree_prompt(idx), func(_by: Node) -> void: _pick_tree(idx))
+		_trees.append(body)
+	_refresh_trees()
+
+
+func _tree_prompt(i: int) -> String:
+	var tree_name := String(Story.orchard_trees()[i]["name"]).to_lower()
+	match Story.tree_state(i):
+		"ready": return "Pick %s" % Progress.item_display_name(String(Story.orchard_trees()[i]["fruit"])).to_lower() + ("s" if not String(Story.orchard_trees()[i]["fruit"]).ends_with("s") else "")
+		"young": return "Young %s tree (settling in)" % tree_name
+		"bare": return "%s tree (fruits in %s)" % [tree_name.capitalize(), " and ".join(Story.orchard_trees()[i]["seasons"]).to_lower()]
+	return "%s tree (more fruit soon)" % tree_name.capitalize()
+
+
+func _pick_tree(i: int) -> void:
+	var got := Story.pick_tree(i)
+	if got.is_empty():
+		EventBus.notify.emit(_tree_prompt(i).capitalize() + ".")
+		return
+	var item_id := String(got[0])
+	for k in int(got[1]):
+		if Progress.bag_full():
+			Progress.spawn_item(item_id, "", _world, _trees[i].global_position + Vector3(randf_range(-1.0, 1.0), 1.2, randf_range(-1.0, 1.0)))
+		else:
+			Progress.add_to_bag(item_id)
+	Progress.add_xp("foraging", 1)
+	SoundBank.play("pickup", _trees[i].global_position)
+	EventBus.notify.emit("Picked %d %s%s." % [int(got[1]), Progress.item_display_name(item_id).to_lower(), "" if not Progress.bag_full() else " (bag's full, some are on the ground)"])
+
+
+func _refresh_trees() -> void:
+	for i in _trees.size():
+		var fruit := _trees[i].get_node("Fruit") as Node3D
+		var s := Story.tree_state(i)
+		fruit.visible = s == "ready"
+		(_trees[i].get_node("Crown") as Node3D).scale = Vector3.ONE * (0.7 if s == "young" else 1.0)  # (not the body: physics hates scaled bodies)
 
 
 # --- Farm beds ------------------------------------------------------------------
@@ -324,7 +428,7 @@ func _use_plot(i: int, by: Node) -> void:
 			elif Progress.spend(2):
 				choice = "carrot"
 			else:
-				EventBus.notify.emit("You need seeds. Mabel sells them (carrots 1 coin, pumpkins 5).")
+				EventBus.notify.emit("You need seeds. Mabel sells them: carrots, potatoes, strawberries, leeks, pumpkins.")
 				return
 			Story.plant(i, choice)
 			SoundBank.play("plip", _plots[i].global_position)
@@ -332,6 +436,7 @@ func _use_plot(i: int, by: Node) -> void:
 		"growing":
 			EventBus.notify.emit("Not yet. Patience is most of farming.")
 		"ready":
+			Story.set_flag("grew_" + String(Story.plots[i]["crop"]))  # (for the 100% list)
 			var got := Story.harvest(i)
 			var item_id := String(got[0])
 			for k in int(got[1]):
@@ -339,7 +444,7 @@ func _use_plot(i: int, by: Node) -> void:
 					Progress.spawn_item(item_id, "", _world, _plots[i].global_position + Vector3(randf_range(-0.6, 0.6), 0.9, randf_range(-0.6, 0.6)))
 				else:
 					Progress.add_to_bag(item_id)
-			Progress.add_xp("foraging", 1 + (1 if item_id == "pumpkin" else 0))
+			Progress.add_xp("foraging", 1 + (1 if int(Story.crop_spec(String(Story.plots[i]["crop"]))["days"]) >= 2 else 0))
 			if item_id == "pumpkin":
 				DiscoveryManager.find_secret("green_thumb")
 			SoundBank.play("pickup", _plots[i].global_position)
@@ -355,12 +460,37 @@ func _refresh_plots() -> void:
 		var pumpkins := _plots[i].get_node("Pumpkins") as Node3D
 		var s := Story.plot_state(i)
 		var crop := String(Story.plots[i]["crop"])
-		tops.visible = s != "empty" and crop == "carrot"
-		pumpkins.visible = s != "empty" and crop == "pumpkin"
+		var spec := Story.crop_spec(crop)
+		# How a crop looks in the bed (story.json "look"): leafy "tops" or "round" fruit that colours as it ripens.
+		var look := String(spec.get("look", "round" if crop == "pumpkin" else "tops"))
+		tops.visible = s != "empty" and look == "tops"
+		pumpkins.visible = s != "empty" and look == "round"
 		tops.scale = Vector3.ONE * (1.0 if s == "ready" else 0.45)
+		var size := float(spec.get("size", 1.0))
 		pumpkins.scale = Vector3.ONE * (1.0 if s == "ready" else 0.5)
 		for p in pumpkins.get_children():
-			(p as MeshInstance3D).material_override = pumpkins.get_meta("orange" if s == "ready" else "leaf")
+			(p as Node3D).scale = Vector3.ONE * size  # (small fruit still sit on the soil)
+		var top_mat: Material = _crop_mat(spec.get("top", []), null)
+		for t in tops.get_children():
+			(t as MeshInstance3D).material_override = top_mat
+		var ripe: Material = _crop_mat(spec.get("ripe", []), pumpkins.get_meta("orange"))
+		for p in pumpkins.get_children():
+			(p as MeshInstance3D).material_override = ripe if s == "ready" else pumpkins.get_meta("leaf")
+
+
+var _crop_mats := {}
+
+
+## A plain material in a story.json colour ([r, g, b]); `fallback` when none is given.
+func _crop_mat(rgb: Variant, fallback: Material) -> Material:
+	if not rgb is Array or (rgb as Array).size() < 3:
+		return fallback
+	var key := str(rgb)
+	if not _crop_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(float(rgb[0]), float(rgb[1]), float(rgb[2]))
+		_crop_mats[key] = m
+	return _crop_mats[key]
 
 
 # --- Your stall -------------------------------------------------------------------

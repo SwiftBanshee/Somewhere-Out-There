@@ -1,3 +1,10 @@
+| `--gardentest` | Through the real placing flow: a picnic table can go out in the farm garden, an armchair can't. Prints GARDENTEST: PASS. Add `--gardenwalk` to also watch a friend walk out and sit (slow) |
+| `--garden` | Lay out a furnished garden east of the farmhouse (screenshots; try `--hour=19.7 --cam=107,5,33 --look=107,1.5,22`) |
+| `--chatsave` | Two villagers mid-conversation are snapshotted, scattered and resumed (both orders); they must be talking again where they were. Prints CHATSAVE: PASS |
+| `--croptest` | Every crop grows and harvests into a real item, recipes use known items, leeks stay quick in winter, bed colours apply. Prints CROPTEST: PASS |
+| `--talkwall` | With `--talk=<id>` (and `--thirdperson`): back up against the wall first and report whether the conversation camera went face to face |
+| `--bondtest` | Friendship check: gift falloff, birthdays, Friend/Good-friend keepsakes, bond data for every villager, save round-trip. Prints BONDTEST: PASS |
+| `--friends` | Meet everyone with friendships spread from new to Good friend (journal screenshots, try with `--pause=Notes`) |
 # Somewhere Out There - developer notes
 
 How the project is put together, where things live, and the test and screenshot flags. For playing, see the main [README](../README.md).
@@ -239,4 +246,14 @@ godot --path . -- --world --hour=21
 
 Every milestone is checked with the self-test, simulated villager days and screenshots before it's called done.
 
----
+| `--croptest` | Every crop grows and harvests into a real item, recipes use known items, leeks stay quick in winter, bed colours apply, the orchard goes young / ripe / resting / bare and saves. Prints CROPTEST: PASS |
+| `--sittalk` | Aim at a seated villager: the prompt must be them. Prints SITTALK: PASS |
+| `--roadcheck` | Farm beds and orchard trees clear of roads, trails and wild trees (`--roadgrid` adds a map of the farm). Prints ROADCHECK: PASS |
+| `--icons[=sheet.png]` | Checks every pixel icon sprite and optionally saves a contact sheet. Prints ICONS: ... PASS |
+| `--cam=x,y,z,lx,ly,lz` | A free camera for screenshots |
+| `--depotcheck` | Depot floor height vs the ground under it |
+| `--dogtest` | Otis's favour keeps Biscuit lost (same spot) until found. Prints DOGTEST: PASS |
+| `--weathertest` | 20 simulated years of weather: dry start, max dry spell, snow on day 22. Prints WEATHERTEST: PASS |
+| `--training` | Show the first-minute lessons (add `--trainingtest` to run through them: TRAININGTEST: PASS) |
+| `--givetest` | Give an apple from the bag in a conversation (GIVETEST: PASS) |
+| `--eyecheck` | First person from the first frames: your own body never in view (EYECHECK: PASS) |

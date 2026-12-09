@@ -43,6 +43,18 @@ const ITEMS := {
 	"seeds_carrot": {"scene": "res://scenes/props/seed_packet.tscn", "name": "Carrot Seeds", "tint": Color(0.95, 0.55, 0.15), "sell": 0, "buy": 1},
 	"seeds_pumpkin": {"scene": "res://scenes/props/seed_packet.tscn", "name": "Pumpkin Seeds", "tint": Color(0.35, 0.6, 0.25), "sell": 0, "buy": 5},
 	"pumpkin": {"scene": "res://scenes/props/crop_pumpkin.tscn", "sell": 9},
+	"seeds_strawberry": {"scene": "res://scenes/props/seed_packet.tscn", "name": "Strawberry Runners", "tint": Color(0.85, 0.2, 0.25), "sell": 0, "buy": 3},
+	"seeds_potato": {"scene": "res://scenes/props/seed_packet.tscn", "name": "Seed Potatoes", "tint": Color(0.62, 0.48, 0.3), "sell": 0, "buy": 2},
+	"seeds_leek": {"scene": "res://scenes/props/seed_packet.tscn", "name": "Leek Seedlings", "tint": Color(0.5, 0.7, 0.45), "sell": 0, "buy": 2},
+	"strawberries": {"scene": "res://scenes/props/berries.tscn", "name": "Strawberries", "tint": Color(0.88, 0.14, 0.17), "sell": 3},
+	"potato": {"scene": "res://scenes/props/apple.tscn", "name": "Potato", "tint": Color(0.66, 0.5, 0.32), "sell": 2},
+	"leek": {"scene": "res://scenes/props/carrot.tscn", "name": "Leek", "tint": Color(0.72, 0.85, 0.6), "sell": 4},
+	"cherries": {"scene": "res://scenes/props/berries.tscn", "name": "Cherries", "tint": Color(0.55, 0.05, 0.12), "sell": 4},
+	"pear": {"scene": "res://scenes/props/apple.tscn", "name": "Pear", "tint": Color(0.75, 0.8, 0.3), "sell": 3},
+	"plum": {"scene": "res://scenes/props/apple.tscn", "name": "Plum", "tint": Color(0.38, 0.16, 0.45), "sell": 3},
+	"orchard_jam": {"scene": "res://scenes/props/dish.tscn", "name": "Orchard Jam", "tint": Color(0.6, 0.1, 0.25), "sell": 14, "cooked": true},
+	"strawberry_tart": {"scene": "res://scenes/props/dish.tscn", "name": "Strawberry Tart", "tint": Color(0.9, 0.3, 0.35), "sell": 16, "cooked": true},
+	"leek_potato_soup": {"scene": "res://scenes/props/dish.tscn", "name": "Leek & Potato Soup", "tint": Color(0.86, 0.84, 0.66), "sell": 15, "cooked": true},
 	"parcel": {"scene": "res://scenes/props/parcel.tscn", "sell": 0},
 	"logbook": {"scene": "res://scenes/props/logbook.tscn", "sell": 0},
 	# Home cooking (made in the farmhouse kitchen, see RECIPES).
@@ -60,6 +72,9 @@ const RECIPES := {
 	"pumpkin_pie": {"pumpkin": 1, "apple": 1},
 	"bramble_pie": {"berries": 2, "bread": 1},
 	"mushroom_soup": {"mushrooms": 2, "carrot": 1},
+	"strawberry_tart": {"strawberries": 2, "bread": 1},
+	"leek_potato_soup": {"leek": 1, "potato": 2},
+	"orchard_jam": {"cherries": 1, "plum": 1, "pear": 1},
 }
 
 ## Every fish you can catch. water: lake or sea. value: what it sells for.
@@ -88,11 +103,17 @@ const FURNITURE := {
 	"table": {"name": "Table", "scene": "res://scenes/props/table.tscn", "price": 20},
 	"table_lamp": {"name": "Table Lamp", "scene": "res://scenes/props/table_lamp.tscn", "price": 10},
 	"armchair": {"name": "Armchair", "scene": "res://scenes/props/armchair.tscn", "price": 28},
-	"bench": {"name": "Bench", "scene": "res://scenes/props/bench.tscn", "price": 18},
-	"flower_box": {"name": "Flower Box", "scene": "res://scenes/props/flower_box.tscn", "price": 8},
+	"bench": {"name": "Bench", "scene": "res://scenes/props/bench.tscn", "price": 18, "outdoor": true},
+	"flower_box": {"name": "Flower Box", "scene": "res://scenes/props/flower_box.tscn", "price": 8, "outdoor": true},
 	"shelf": {"name": "Shelf", "scene": "res://scenes/props/shelf.tscn", "price": 22},
 	"bed": {"name": "Bed", "scene": "res://scenes/props/bed.tscn", "price": 35},
-	"barrel": {"name": "Barrel", "scene": "res://scenes/props/barrel.tscn", "price": 6},
+	"barrel": {"name": "Barrel", "scene": "res://scenes/props/barrel.tscn", "price": 6, "outdoor": true},
+	# Garden pieces ("outdoor"): can go anywhere in a home's garden, not just inside.
+	"picnic_table": {"name": "Picnic Table", "scene": "res://scenes/props/picnic_table.tscn", "price": 40, "outdoor": true},
+	"lamp_post": {"name": "Garden Lamp", "scene": "res://scenes/props/lamp_post.tscn", "price": 30, "outdoor": true},
+	"fence": {"name": "Fence Panel", "scene": "res://scenes/props/fence.tscn", "price": 5, "outdoor": true},
+	"scarecrow": {"name": "Scarecrow", "scene": "res://scenes/props/scarecrow.tscn", "price": 25, "outdoor": true},
+	"tent": {"name": "Garden Tent", "scene": "res://scenes/props/tent.tscn", "price": 45, "outdoor": true},
 }
 
 ## Hats. "secret" ones can't be bought: they're rewards.
@@ -118,6 +139,26 @@ const JACKETS := {
 	"green": {"name": "Forest Green", "color": Color(0.27, 0.5, 0.3), "price": 8},
 	"purple": {"name": "Twilight Purple", "color": Color(0.45, 0.3, 0.6), "price": 8},
 	"cream": {"name": "Oatmeal", "color": Color(0.9, 0.85, 0.72), "price": 8},
+	# Keepsakes from Good friends (Bonds): never sold.
+	"mabel": {"name": "Mabel's Cardigan", "color": Color(0.78, 0.45, 0.52), "price": 0, "reward": "mabel"},
+	"gerald": {"name": "Gerald's Lucky Coat", "color": Color(0.42, 0.45, 0.3), "price": 0, "reward": "gerald"},
+	"hattie": {"name": "Hattie's Garden Smock", "color": Color(0.55, 0.68, 0.42), "price": 0, "reward": "hattie"},
+	"otis": {"name": "Honorary Postie Jacket", "color": Color(0.75, 0.13, 0.12), "price": 0, "reward": "otis"},
+	"juniper": {"name": "Juniper's Night Coat", "color": Color(0.16, 0.18, 0.36), "price": 0, "reward": "juniper"},
+	"toby": {"name": "Toby's Camping Jacket", "color": Color(0.82, 0.48, 0.18), "price": 0, "reward": "toby"},
+	"ada": {"name": "Ada's Oilskin", "color": Color(0.85, 0.75, 0.15), "price": 0, "reward": "ada"},
+	"nell": {"name": "Penhallow Apron-Coat", "color": Color(0.22, 0.42, 0.45), "price": 0, "reward": "nell"},
+	"wendell": {"name": "Keeper's Coat", "color": Color(0.12, 0.14, 0.18), "price": 0, "reward": "wendell"},
+	"rowan": {"name": "Baker's Jacket", "color": Color(0.96, 0.93, 0.86), "price": 0, "reward": "rowan"},
+	"silas": {"name": "Silas's Reefer Jacket", "color": Color(0.1, 0.16, 0.3), "price": 0, "reward": "silas"},
+	"teddy": {"name": "Archivist's Coat", "color": Color(0.48, 0.32, 0.22), "price": 0, "reward": "teddy"},
+	"dot": {"name": "Route 0 Driver's Jacket", "color": Color(0.2, 0.35, 0.62), "price": 0, "reward": "dot"},
+	# Mastery rewards (Story.MASTERY): finishing the long lists.
+	"m_naturalist": {"name": "Naturalist's Field Coat", "color": Color(0.36, 0.42, 0.24), "price": 0, "reward": "naturalist"},
+	"m_angler": {"name": "Master Angler's Jacket", "color": Color(0.12, 0.38, 0.42), "price": 0, "reward": "angler"},
+	"m_beloved": {"name": "Fernhollow Colours", "color": Color(0.7, 0.18, 0.22), "price": 0, "reward": "beloved"},
+	"m_grower": {"name": "Grower's Smock", "color": Color(0.48, 0.55, 0.3), "price": 0, "reward": "grower"},
+	"m_fernhollow": {"name": "Golden Hour Jacket", "color": Color(0.95, 0.72, 0.3), "price": 0, "reward": "fernhollow"},
 }
 
 const SKILLS := {
@@ -274,6 +315,8 @@ func log_fish(species: String, kg: float) -> String:
 		DiscoveryManager.find_secret("seasoned_angler")
 	if species == "Glimmerfin":
 		DiscoveryManager.find_secret("glimmerfin")
+	if result == "new" and float(FISH.get(species, {}).get("chance", 9.0)) < 1.0:  # the legends: the town hears
+		EventBus.player_deed.emit("big_fish", {"target": species}, Vector3.ZERO)
 	changed.emit()
 	return result
 
@@ -376,6 +419,18 @@ func spawn_item(item_id: String, item_name: String, parent: Node, at: Vector3) -
 	return b
 
 
+## Something you've just caught, picked or dug up goes straight into the bag. If the bag's
+## full it's set down at `at` instead (and you're told). Returns true if it was bagged.
+func collect(item_id: String, item_name: String, parent: Node, at: Vector3) -> bool:
+	if not bag_full():
+		add_to_bag(item_id, item_name)
+		SoundBank.play("pickup", null, -14.0, 1.25)
+		return true
+	spawn_item(item_id, item_name, parent, at)
+	EventBus.notify.emit("Your bag's full, so it's on the ground by you.")
+	return false
+
+
 ## Turn a fresh item into a particular kind (baked apple, bucket of water...).
 func restore_kind(c: Carryable, item_id: String, item_name: String) -> void:
 	if c == null:
@@ -387,6 +442,8 @@ func restore_kind(c: Carryable, item_id: String, item_name: String) -> void:
 		c.display_name = item_name
 	if spec.has("tint"):
 		c.tint(spec["tint"])
+	if item_id == "fish" and FISH.has(item_name) and (FISH[item_name] as Dictionary).has("tint"):
+		c.tint(FISH[item_name]["tint"])  # a fish from the bag keeps its colours
 
 
 ## Take an item out of the bag, straight into the player's hands.
@@ -419,6 +476,8 @@ func add_xp(skill: String, amount: int) -> void:
 	if after > before:
 		EventBus.achievement.emit("%s - level %d" % [SKILLS[skill]["name"], after], String(SKILLS[skill]["perk"]), "achievement")
 		SoundBank.play("chime", null, -8.0, 1.5)
+		if after == LEVEL_XP.size():
+			EventBus.player_deed.emit("master", {"target": ({"fishing": "angler", "cooking": "cook", "foraging": "forager", "animals": "friend to animals"} as Dictionary).get(skill, skill)}, Vector3.ZERO)
 		if _all_skills_at_least(3):
 			DiscoveryManager.find_secret("jack_of_all")
 

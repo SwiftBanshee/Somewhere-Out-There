@@ -39,6 +39,9 @@ var rain := 0.0
 var fog := 0.0
 ## 0..1 how much snow is lying on the ground (set by WeatherView; it only snows in winter).
 var snow_cover := 0.0
+## The last day it rained (or snowed): a long dry spell ends in rain, and winter opens with snow.
+var last_rain_day := 0
+const MAX_DRY := 5
 
 
 ## Rain in winter falls as snow.
@@ -55,6 +58,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	snow_cover = 0.0
+	last_rain_day = 0
 	set_now("clear")
 	_last_hour = TimeManager.get_hour()
 
@@ -80,6 +84,13 @@ func _on_hour(h: int) -> void:
 	if h == 6 or h == 14:
 		if TimeManager.day == 1:
 			return  # the first day is always fine: a proper welcome
+		var day := TimeManager.day
+		var season_start := day - ((day - 1) % TimeManager.SEASON_DAYS)
+		var first_snow := TimeManager.season() == 3 and last_rain_day < season_start and h == 14
+		var dry_spell := day - maxi(last_rain_day, DRY_DAYS) >= MAX_DRY and h == 14
+		if day > DRY_DAYS and kind != "rain" and (first_snow or dry_spell):
+			_become("rain")  # every season gets its showers; winter opens with snow
+			return
 		var options: Dictionary = (NEXT[kind] as Dictionary).duplicate()
 		if TimeManager.day <= DRY_DAYS:
 			options.erase("rain")  # settling-in days: clouds at most, no rain or fog yet
@@ -95,11 +106,19 @@ func _on_hour(h: int) -> void:
 			r -= float(options[k])
 			if r <= 0.0:
 				if k != kind:
-					kind = k
-					changed.emit(kind)
-					var lines := {"clear": "The clouds are clearing.", "cloudy": "Clouds are rolling in.", "rain": "It's starting to snow." if TimeManager.season() == 3 else "It's starting to rain.", "fog": "A soft fog is settling over the valley."}
-					EventBus.notify.emit(lines[kind])
+					_become(k)
+				elif k == "rain":
+					last_rain_day = TimeManager.day
 				break
+
+
+func _become(k: String) -> void:
+	kind = k
+	if k == "rain":
+		last_rain_day = TimeManager.day
+	changed.emit(kind)
+	var lines := {"clear": "The clouds are clearing.", "cloudy": "Clouds are rolling in.", "rain": "It's starting to snow." if TimeManager.season() == 3 else "It's starting to rain.", "fog": "A soft fog is settling over the valley."}
+	EventBus.notify.emit(lines[kind])
 
 
 func _process(delta: float) -> void:
@@ -114,7 +133,7 @@ func _process(delta: float) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"kind": kind, "cloud": cloud, "rain": rain, "fog": fog}
+	return {"kind": kind, "cloud": cloud, "rain": rain, "fog": fog, "last_rain": last_rain_day}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -124,4 +143,5 @@ func from_dict(d: Dictionary) -> void:
 	cloud = float(d.get("cloud", 0.1))
 	rain = float(d.get("rain", 0.0))
 	fog = float(d.get("fog", 0.0))
+	last_rain_day = int(d.get("last_rain", TimeManager.day))  # (older saves: count the dry spell from now)
 	changed.emit(kind)

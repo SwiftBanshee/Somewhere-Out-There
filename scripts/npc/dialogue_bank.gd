@@ -11,7 +11,8 @@ extends RefCounted
 ##   time   morning afternoon evening night      weather  rain fog clear
 ##   season spring summer autumn winter
 ##   you    stranger new friendly friend close cold   (how they feel about you)
-##   memory gifted hit favoured talked_today
+##   memory gifted hit favoured talked_today visited_garden (came and sat in your garden)
+##   home   garden:<n> (garden pieces you've put out)  furnished:<n> (pieces placed anywhere)
 ##   story  stage1..stage4  done:<quest or favour> (also favour:<id>)  active:<quest>  flag:<f>  project:<p>  secret:<s>  owns:<home>
 ##   world  event:<market|festival|lost_dog|power_cut|visitor>  doing:<activity>  at:<area>
 ## More specific lines (more conditions) win more often. Recently said lines
@@ -119,6 +120,7 @@ static func _test(npc: NPC, c: String, extra: Dictionary) -> bool:
 		"hit": return int(npc.memory.get("hits", 0)) > 0
 		"favoured": return int(npc.memory.get("favours", 0)) > 0
 		"talked_today": return int(npc.memory.get("last_chat_day", -1)) == TimeManager.day
+		"visited_garden": return int(npc.memory.get("garden_visits", 0)) > 0
 		"spring", "summer", "autumn", "winter": return TimeManager.season_name().to_lower() == c
 	var p := c.split(":")
 	if c.begins_with("stage") and p.size() == 1:
@@ -140,6 +142,12 @@ static func _test(npc: NPC, c: String, extra: Dictionary) -> bool:
 			var ev := npc.get_tree().get_first_node_in_group("town_events") as TownEvents
 			return ev != null and ev.is_active(arg)
 		"with": return String(extra.get("with", "")) == arg
+		"garden", "furnished":
+			var n := 0
+			for e in Progress.placed:
+				if p[0] == "furnished" or bool(Progress.FURNITURE.get(String(e["id"]), {}).get("outdoor", false)):
+					n += 1
+			return n >= int(arg)
 	return false
 
 

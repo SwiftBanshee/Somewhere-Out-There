@@ -60,7 +60,12 @@
 			"summary": "R. went up Lookout Hill to watch 'the lights' and never came down. Juniper says the lights are real.",
 			"steps": [
 				{"text": "Ask Juniper about R. and the lights", "goal": "talk:juniper",
-					"line": "R.? R. was the only other person who believed me. We'd sit on the hill with a flask and count the lights. Then one night R. went up alone and... didn't come down.\n\nIf you want to know where R. went, start at the cabin in the forest. R. kept notes. R. kept everything."},
+					"line": "R.? R. was the only other person who believed me. We'd sit on the hill with a flask and count the lights. Then one night R. went up alone and... didn't come down.\n\nR. spent half that last summer out at Brindle Cove, up in the lighthouse with old Wendell. Lighthouse keepers write down every light they see. Go and ask him. Follow the road east, past your farm and over the pass."
+				},
+				{
+					"text": "Ask Wendell at the Brindle Cove lighthouse what R. saw (the road east, past Hollow Farm)",
+					"goal": "talk:wendell",
+					"line": "R.? Sat right there in the lamp room most of last summer. Filled two of my logbooks with lights that weren't ships.\n\nThey always came down the same way. Inland. Over the forest, behind that old cabin. R. went to look the week before the hill. Kept everything in that cabin, R. did. Start there."},
 				{"text": "Find what R. was looking for (try the cabin, and the trail behind it)", "goal": "secret:fragment"},
 				{"text": "Work out what the fragment is for (Lookout Hill, after midnight)", "goal": "secret:beacon"}
 			],
@@ -203,8 +208,17 @@
 	},
 	"crops": {
 		"carrot": {"name": "carrots", "seed": "seeds_carrot", "days": 1, "yield": 3, "item": "carrot", "best_season": "Spring"},
-		"pumpkin": {"name": "pumpkins", "seed": "seeds_pumpkin", "days": 2, "yield": 2, "item": "pumpkin", "best_season": "Autumn"}
+		"pumpkin": {"name": "pumpkins", "seed": "seeds_pumpkin", "days": 2, "yield": 2, "item": "pumpkin", "best_season": "Autumn"},
+		"strawberry": {"name": "strawberries", "seed": "seeds_strawberry", "days": 2, "yield": 4, "item": "strawberries", "best_season": "Summer", "look": "round", "size": 0.45, "ripe": [0.88, 0.12, 0.16]},
+		"potato": {"name": "potatoes", "seed": "seeds_potato", "days": 2, "yield": 5, "item": "potato", "look": "tops", "top": [0.22, 0.4, 0.16]},
+		"leek": {"name": "leeks", "seed": "seeds_leek", "days": 2, "yield": 3, "item": "leek", "best_season": "Winter", "hardy": true, "look": "tops", "top": [0.78, 0.9, 0.62]}
 	},
+	"orchard_trees": [
+		{"fruit": "apple", "name": "Apple", "seasons": ["Summer", "Autumn"], "color": [0.8, 0.12, 0.1]},
+		{"fruit": "cherries", "name": "Cherry", "seasons": ["Spring", "Summer"], "color": [0.55, 0.05, 0.12]},
+		{"fruit": "pear", "name": "Pear", "seasons": ["Summer", "Autumn"], "color": [0.72, 0.78, 0.25]},
+		{"fruit": "plum", "name": "Plum", "seasons": ["Summer", "Autumn"], "color": [0.35, 0.15, 0.42]}
+	],
 	"upgrades": {
 		"kitchen": {"name": "Farmhouse Kitchen", "cost": 45, "requires": "project:farm_repair",
 			"desc": "A proper stove. Cook soups, pies and suppers from what you grow and catch - they sell for far more than raw food, and people adore them."},
@@ -216,6 +230,8 @@
 			"desc": "Crops grow a day faster (never less than one night) and every bed gives one extra."},
 		"more_beds": {"name": "Six More Beds", "cost": 130, "requires": "project:farm_fields",
 			"desc": "Dig the old south field: six more farm beds."},
+		"orchard": {"name": "Hollow Farm Orchard", "cost": 90, "requires": "project:farm_fields",
+			"desc": "Four young fruit trees by the farm: apple, cherry, pear and plum. They take three days to settle in, then fruit every other day in their seasons (bare in winter)."},
 		"parcel_bag": {"name": "Postbag", "cost": 30, "requires": "project:post_office",
 			"desc": "A proper postbag. Otis gives you five parcels a round instead of three, and the cove pays extra."}
 	},
@@ -234,6 +250,13 @@
 		{"id": "pie_juniper", "text": "Juniper forgot to eat again - a baked apple, please", "goal": "give:juniper:baked_apple", "pay": 12},
 		{"id": "fish_ada", "text": "Captain Ada wants a fish for the harbour cat", "goal": "give:ada:fish", "pay": 12},
 		{"id": "carrot_wendell", "text": "Wendell needs carrots ('for night vision')", "goal": "give:wendell:carrot:2", "pay": 11},
+		{"id": "strawberries_rowan", "text": "Rowan's testing a summer tart - bring 3 strawberries", "goal": "give:rowan:strawberries:3", "pay": 15, "requires": "flag:bakery_open,project:farm_fields,season:summer"},
+		{"id": "potatoes_nell", "text": "Nell's frying chips at the Kipper - she needs 3 potatoes", "goal": "give:nell:potato:3", "pay": 12, "requires": "project:farm_fields"},
+		{"id": "leeks_gerald", "text": "Gerald swears by leeks for a winter cough - bring 2", "goal": "give:gerald:leek:2", "pay": 13, "requires": "project:farm_fields,season:winter"},
+		{"id": "soup_mabel", "text": "Mabel's snowed in: bring her leek & potato soup", "goal": "give:mabel:leek_potato_soup", "pay": 22, "requires": "upgrade:kitchen,season:winter"},
+		{"id": "pears_juniper", "text": "Juniper wants 2 pears to paint (and then eat)", "goal": "give:juniper:pear:2", "pay": 12, "requires": "upgrade:orchard,season:summer|autumn"},
+		{"id": "cherries_wendell", "text": "Wendell wants cherries for the long night watch", "goal": "give:wendell:cherries:2", "pay": 14, "requires": "upgrade:orchard,season:spring|summer"},
+		{"id": "jam_otis", "text": "Otis has run out of jam for his toast. Disaster!", "goal": "give:otis:orchard_jam", "pay": 24, "requires": "upgrade:orchard,upgrade:kitchen"},
 		{"id": "bread_hattie", "text": "Hattie's baking - bring her a loaf to compare", "goal": "give:hattie:bread", "pay": 7}
 	]
 }

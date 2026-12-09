@@ -1,0 +1,81 @@
+{
+	"_about": "Friendship bonds (scripts/npc/bonds.gd). birthday: [season 0-3, day 1-7]. friend/close: said once when you first become Friends / Good friends, with a keepsake (furniture id -> storage, jacket id -> wardrobe). bday: their thanks for a birthday present.",
+	"mabel": {
+		"birthday": [0, 3],
+		"bday": "You remembered?! Nobody's remembered since Arthur. Oh, don't mind me, it's just the dust in here. Thank you, dear. Truly.",
+		"friend": {"t": "I've something for you. Arthur's armchair. It's been sitting under a sheet in the back since he went. It ought to be sat in by somebody who's staying. Go on, it's in your storage. No arguing.", "furniture": "armchair"},
+		"close": {"t": "I knitted this. Took me all winter, and the cat helped, which is why one sleeve is longer. You're family now, love. Family gets a cardigan. Those are the rules.", "jacket": "mabel"}
+	},
+	"gerald": {
+		"birthday": [1, 2],
+		"bday": "For me? On my birthday? Well I'll be. Seventy-three and still getting presents. The gnome got me nothing, by the way. As usual.",
+		"friend": {"t": "Here. Old bench off my jetty. Thirty years of sitting and waiting for bites. It's good for waiting on. Put it somewhere with a view.", "furniture": "bench"},
+		"close": {"t": "My lucky fishing coat. Caught nothing in it for forty years, so the luck must be saved up by now. It's yours. Don't wash it. That's where the luck lives.", "jacket": "gerald"}
+	},
+	"hattie": {
+		"birthday": [0, 6],
+		"bday": "Oh! Otis forgot again. He always forgets, then panics, then picks me the neighbour's tulips. You didn't forget. I'm putting this on the tally.",
+		"friend": {"t": "I made you a flower box. Plant something in your window. A house with flowers in the window is a house that means to stay.", "furniture": "flower_box"},
+		"close": {"t": "My gardening smock. The good one, with the pockets. Every good thing that's grown in this valley lately grew with you in it. Wear it while you dig.", "jacket": "hattie"}
+	},
+	"otis": {
+		"birthday": [1, 5],
+		"bday": "A PRESENT! On my BIRTHDAY! I'm going to ring the bell about this. Hattie, don't stop me. Nobody stop me!",
+		"friend": {"t": "Got you a lamp! Well. It was in the lost-property sack for nine years. That's long enough, legally. Probably. It lights up the whole room. And my heart. Mostly the room.", "furniture": "table_lamp"},
+		"close": {"t": "Official Fernhollow Post Office jacket! Honorary. I had a badge made but I stamped it by accident. You're one of the team now. Always were.", "jacket": "otis"}
+	},
+	"juniper": {
+		"birthday": [3, 2],
+		"bday": "You knew? I didn't think anyone knew. I don't even celebrate it. ...I might now. Thank you. This is going in a painting.",
+		"friend": {"t": "I painted you a shelf. Well, I painted ON a shelf. There are stars on the underside. You'll only see them lying on the floor, which is where you should look at stars from anyway.", "furniture": "shelf"},
+		"close": {"t": "My night coat. It's the colour of the sky about ten minutes after the last light goes. You were the only one who ever looked up with me. Keep looking up.", "jacket": "juniper"}
+	},
+	"toby": {
+		"birthday": [1, 7],
+		"bday": "Is it my birthday? Huh. It is. I lose track. Thanks, friend. I'm going to have a celebratory nap about this.",
+		"friend": {"t": "I've got a spare barrel. Don't ask where from. It makes a decent table, a decent seat, and a decent drum. That's three furnitures for the price of none.", "furniture": "barrel"},
+		"close": {"t": "My camping jacket. It's slept under more stars than anyone in the valley. Waterproof-ish. Smells of woodsmoke. You're the best friend this campsite's had.", "jacket": "toby"}
+	},
+	"ada": {
+		"birthday": [2, 1],
+		"bday": "Birthday? Who told you? Was it Nell? It was Nell. ...Well. Thank you. Don't tell the gulls. They'll want cake.",
+		"friend": {"t": "Here. A proper chair. Salvaged from the old harbour office. Nobody's sat in it since the boats stopped. Seemed a waste. Good chair. Sit in it and shout at things, like I do.", "furniture": "chair"},
+		"close": {"t": "My old oilskin. Fifty years on the water, never once let the sea in. Not many I'd trust with it. You keep this place afloat, these days. Wear it.", "jacket": "ada"}
+	},
+	"nell": {
+		"birthday": [2, 4],
+		"bday": "Well now! A birthday present! Nobody's done that since my mother. I'll have to name a fish after you. A good one. Not a mullet.",
+		"friend": {"t": "Got you a table. Off the old fish-gutting bench, scrubbed. Scrubbed twice. Fine, three times. It doesn't smell. Much.", "furniture": "table"},
+		"close": {"t": "Proper Kipper apron-coat. Family pattern. Only Penhallows get these. Well. And you, now. Don't let Silas see, he'll sulk for a week.", "jacket": "nell"}
+	},
+	"wendell": {
+		"birthday": [3, 5],
+		"bday": "A gift. For me. I keep a log of the important things that happen at the light. Ships, storms. This goes in the log. Underlined.",
+		"friend": {"t": "A lamp from the light. A small one. The old spare lens. It's never steered a ship home, but it'll see you home of an evening. Take it.", "furniture": "table_lamp"},
+		"close": {"t": "My keeper's coat. Warm on the worst nights. I've watched the sea in it for twenty years, and lately I've watched the town light up. You did that. Wear it well.", "jacket": "wendell"}
+	},
+	"rowan": {
+		"birthday": [0, 1],
+		"bday": "No WAY. You got me something? On my birthday? I have to sit down. On a flour sack. I'm fine. I'm not crying, it's the oven.",
+		"friend": {"t": "I built you a shelf! Out of old bread crates. It wobbles a tiny bit but it's held fourteen loaves so it'll hold anything you've got. Thank you for being the first person here who bought a bun.", "furniture": "shelf"},
+		"close": {"t": "I made us matching baker's jackets. Well, I made you one, and mine's covered in flour so you can't see it matches. I couldn't have done any of this without you. Any of it.", "jacket": "rowan"}
+	},
+	"silas": {
+		"birthday": [2, 6],
+		"bday": "Birthday present? Fifty-two years old and someone still remembers. I sailed round the whole world and nobody did that once.",
+		"friend": {"t": "Made you a bench. Ship's oak, from a hull that went round the Horn twice. It'll outlast both of us. Good timber wants to be sat on.", "furniture": "bench"},
+		"close": {"t": "My reefer jacket. Wore it in every port on every sea. Turns out the best harbour I ever found was the one I started in. And the best crew. Take it, shipmate.", "jacket": "silas"}
+	},
+	"teddy": {
+		"birthday": [3, 7],
+		"bday": "Oh, my. A birthday gift. I'm going to catalogue it. Item one, donated with great kindness. Thank you, my dear.",
+		"friend": {"t": "An armchair from the reading room, before it was a museum. Deaccessioned, officially. Unofficially, I wanted you to have it. Read something in it.", "furniture": "armchair"},
+		"close": {"t": "My archivist's coat. I ran from this valley once, in a coat like this. I came back because of what you were building. You gave me a reason to stop running.", "jacket": "teddy"}
+	},
+	"dot": {
+		"birthday": [3, 4],
+		"bday": "Well I never. Thirty-one years on Route 0 and the passengers never got me a thing. You're my favourite passenger. Don't tell the others.",
+		"friend": {"t": "Got a bus seat out of the old double-decker. Front row, top deck. Best seat in the valley. It's in your storage as a chair. Same thing really.", "furniture": "chair"},
+		"close": {"t": "My driver's jacket. Brought you in on the last bus. Glad I did. Gladder than I've been about most things. You keep it. I've got a new one, anyway. The route's running again.", "jacket": "dot"}
+	}
+}

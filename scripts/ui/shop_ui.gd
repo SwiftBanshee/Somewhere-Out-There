@@ -73,11 +73,14 @@ func _refresh() -> void:
 		_note(buy, "Bicycle - yours already. (\"Treat her gently, she's older than me.\")")
 	else:
 		_row(buy, "Bicycle  -  %d coins  (left outside the shop)" % Progress.BIKE_PRICE, "Buy", _buy_bike, Progress.coins >= Progress.BIKE_PRICE)
-	_heading(buy, "FURNITURE  (for a home you own)")
-	for f in Progress.FURNITURE:
-		var fp := int(Progress.FURNITURE[f]["price"])
-		var have := int(Progress.furniture.get(f, 0))
-		_row(buy, "%s  -  %d coins%s" % [Progress.FURNITURE[f]["name"], fp, ("   (%d in storage)" % have) if have > 0 else ""], "Buy", _buy_furniture.bind(String(f), fp), Progress.coins >= fp)
+	for outdoor in [false, true]:
+		_heading(buy, "GARDEN  (anywhere round a home you own)" if outdoor else "FURNITURE  (for a home you own)")
+		for f in Progress.FURNITURE:
+			if bool(Progress.FURNITURE[f].get("outdoor", false)) != outdoor:
+				continue
+			var fp := int(Progress.FURNITURE[f]["price"])
+			var have := int(Progress.furniture.get(f, 0))
+			_row(buy, "%s  -  %d coins%s" % [Progress.FURNITURE[f]["name"], fp, ("   (%d in storage)" % have) if have > 0 else ""], "Buy", _buy_furniture.bind(String(f), fp), Progress.coins >= fp)
 	_refresh_sell()
 	_refresh_clothes()
 	_refresh_property()
@@ -152,6 +155,8 @@ func _refresh_clothes() -> void:
 	_heading(list, "JACKETS")
 	for j in Progress.JACKETS:
 		var js: Dictionary = Progress.JACKETS[j]
+		if js.has("reward"):
+			continue
 		if Progress.jackets.has(j):
 			_row(list, "%s  (yours)" % js["name"], "", Callable())
 		else:

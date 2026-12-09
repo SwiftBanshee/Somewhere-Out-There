@@ -103,8 +103,27 @@ func _scan() -> Interactable:
 		return null
 	var it := Interactable.find_on(hit["collider"])
 	if it == null or not it.can_interact(player):
-		return null
+		# A villager sitting down has no body to hit: aiming at them (or their bench) means them.
+		var sitter := _seated_npc_near(hit["position"])
+		return sitter
 	return it
+
+
+func _seated_npc_near(p: Vector3) -> Interactable:
+	var best: Interactable = null
+	var best_d := 0.9
+	for n in get_tree().get_nodes_in_group("npc"):
+		var npc := n as NPC
+		if npc == null or npc.seat == null:
+			continue
+		var c := npc.global_position + Vector3(0, 0.9, 0)  # (seated: chest height)
+		var d := Vector2(c.x - p.x, c.z - p.z).length() + absf(c.y - p.y) * 0.3
+		if d < best_d:
+			var it := Interactable.find_on(npc)
+			if it and it.can_interact(player):
+				best = it
+				best_d = d
+	return best
 
 
 ## While carrying: is the player aiming at something the item can be used on?

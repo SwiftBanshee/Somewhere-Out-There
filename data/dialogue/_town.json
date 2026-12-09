@@ -1,5 +1,8 @@
 {
 	"greet": [
+		{"t": "Thank you for having me round the other day. I sat in your garden and didn't think about anything at all. Bliss.", "if": "visited_garden,friend"},
+		{"t": "There they are, the gardener of Hollow Farm! I walked past your place. Lamps and everything!", "if": "garden:4,friendly"},
+		{"t": "I hear you've made the old farm look like a proper home. About time somebody loved that place.", "if": "furnished:6,friendly"},
 		{"t": "Lovely spring morning. Everything's trying its best.", "if": "spring,morning"},
 		{"t": "Hot one, isn't it? Even the ducks look tired.", "if": "summer,afternoon,clear"},
 		{"t": "Smell that? Leaves and woodsmoke. Best smell of the year.", "if": "autumn"},
@@ -26,6 +29,8 @@
 		{"t": "Thank you. For the town, I mean. Somebody had to say it.", "if": "stage3,friend"}
 	],
 	"news": [
+		{"t": "Have you seen Hollow Farm lately? Picnic table out the front, lamps, flowers. The newcomer's made it lovely.", "if": "garden:3"},
+		{"t": "I went and sat in the newcomer's garden. Nobody minded. That's the sort of place it is now.", "if": "visited_garden"},
 		{"t": "The museum's open! There's a woman called Teddy in there who knows EVERYTHING. It's unsettling.", "if": "project:museum"},
 		{"t": "Have you heard? The council knew about the lights since 1977. Teddy put the whole report in a glass case. Mabel cried. Hattie wrote a letter to the newspaper.", "if": "favour:lantern_files"},
 		{"t": "Gerald's been going out to some garden in the woods every morning with a flask. He comes back smiling. Nobody dares ask.", "if": "favour:secret_garden"},

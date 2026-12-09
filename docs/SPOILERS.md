@@ -28,6 +28,8 @@ Try playing first! The pause menu's Journal gives vague hints for secrets you ha
 | Not From Around Here | Pick up the Strange Fragment in the cave |
 | Practically a Local | Talk to all six villagers |
 | Thoughtful | Give any villager a gift (an apple from the stall works) |
+| Many Happy Returns | Give a villager a present on their birthday (journal lists birthdays once they like you) |
+| Kindred Spirits | Become Good friends with any villager (they give you a jacket) |
 | Gnome Sweet Gnome | Catch the garden gnome and give it to Gerald |
 | Not Very Neighbourly | Hit a villager with something you threw |
 | Last Stop | Pull the rusty lever beside the barn at Hollow Farm, go inside, and look at what's parked there |

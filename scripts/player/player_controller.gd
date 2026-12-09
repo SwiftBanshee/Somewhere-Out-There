@@ -70,9 +70,11 @@ func _on_footstep() -> void:
 			var z := global_position.z
 			if terrain.road_distance_fast(x, z) < terrain.road_width or terrain.trail_distance_fast(x, z) < terrain.trail_width + 0.3:
 				sound = "step_gravel"
+			elif Weather.snow_cover > 0.4:
+				sound = "step_snow"  # (cleared roads stay gravel)
 		elif collider and collider.name != "Nature":
 			sound = "step_wood"
-	var vol := -16.0 if not is_sprinting() else -12.0
+	var vol := -27.0 if not is_sprinting() else -23.0
 	SoundBank.play(sound, global_position, vol, randf_range(0.85, 1.15))
 
 
@@ -85,7 +87,13 @@ func spawn_at(pos: Vector3, yaw_radians: float) -> void:
 	camera_rig.snap_to_target()
 
 
+var _tick_pos := Vector3.ZERO
+
+
 func _physics_process(delta: float) -> void:
+	if global_position.distance_to(_tick_pos) > 1.5:
+		reset_physics_interpolation()  # moved by a teleport (sit, door, load...): jump there, don't slide
+	_tick_pos = global_position
 	_splash_cooldown -= delta
 	match state:
 		State.NORMAL:

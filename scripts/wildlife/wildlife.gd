@@ -212,6 +212,7 @@ func _update_stag() -> void:
 				stag_seen = true
 				EventBus.notify.emit("A white stag. It looks right at you... and then it simply isn't there.")
 				DiscoveryManager.find_secret("white_stag")
+				EventBus.player_deed.emit("stag", {}, Vector3.ZERO)
 			_stag.vanish()
 			_stag = null
 		elif not dawn:

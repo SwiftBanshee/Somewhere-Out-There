@@ -3,12 +3,6 @@ extends MenuWindow
 ## your outfit and your skills.
 
 
-## A little picture for each kind of thing (matched on its id, first match wins).
-const ICONS := [["key", "🔑"], ["rod", "🎣"], ["soup", "🍲"], ["pie", "🥧"], ["crumble", "🥧"], ["supper", "🍽"],
-	["baked_apple", "🍎"], ["apple", "🍎"], ["seeds", "🌱"], ["carrot", "🥕"], ["bread", "🍞"], ["fish", "🐟"],
-	["boot", "🥾"], ["firewood", "🌲"], ["fragment", "💠"], ["bucket", "🧺"], ["stone", "⚫"], ["bedroll", "🛏"],
-	["berr", "🍇"], ["mushroom", "🍄"], ["kite", "🪁"], ["marshmallow", "🍡"], ["bait", "🐛"], ["pumpkin", "🎃"],
-	["parcel", "📦"], ["logbook", "📓"], ["letter", "✉"], ["shell", "🐚"], ["feather", "🍃"], ["flower", "🌼"]]
 
 
 func _ready() -> void:
@@ -30,13 +24,6 @@ func _ready() -> void:
 	_panel.offset_right = 440
 	_panel.offset_top = -350
 	_panel.offset_bottom = 350
-
-
-static func icon_for(item_id: String) -> String:
-	for pair in ICONS:
-		if item_id.contains(String(pair[0])):
-			return String(pair[1])
-	return "✦"
 
 
 ## One square pocket in the bag: a picture, the name and what it's worth. Click to take it out.
@@ -64,9 +51,8 @@ func _slot(grid: GridContainer, e: Dictionary, index: int) -> void:
 	v.add_theme_constant_override("separation", 0)
 	b.add_child(v)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
-	var icon := UITheme.make_label(icon_for(id), 40)
-	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon := PixelIcons.rect(id, 48)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(icon)
 	var name_l := UITheme.make_label(String(e["name"]), 14)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -106,7 +92,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
-	_line.text = "💰 %s      ·      %d / %d pockets used" % [UITheme.coins(Progress.coins), Progress.bag.size(), Progress.BAG_SIZE]
+	_line.text = "%s      ·      %d / %d pockets used" % [UITheme.coins(Progress.coins), Progress.bag.size(), Progress.BAG_SIZE]
 	var bag := _clear("Bag")
 	_note(bag, "Empty. Hold something small and press Q to put it in your bag." if Progress.bag.is_empty() else "Click something to take it out.")
 	var grid := GridContainer.new()
@@ -141,7 +127,7 @@ func _homes() -> Homes:
 func _refresh_home() -> void:
 	var list := _clear("Home")
 	var homes := _homes()
-	var here := homes.home_at(_player().global_position) if homes else ""
+	var here := homes.home_at(_player().global_position, true) if homes else ""
 	var owned: Array = []
 	for id in Homes.HOMES:
 		if Progress.owns(id):
@@ -198,7 +184,7 @@ func _refresh_skills() -> void:
 	for f in Progress.FISH:
 		if Progress.fish_log.has(f):
 			var e: Dictionary = Progress.fish_log[f]
-			_note(list, "   🐟 %s  -  caught %d, best %.2f kg  (%s)" % [f, int(e["count"]), float(e["best"]), Progress.FISH[f]["water"]])
+			_note(list, "   %s  -  caught %d, best %.2f kg  (%s)" % [f, int(e["count"]), float(e["best"]), Progress.FISH[f]["water"]])
 	if Progress.fish_log.size() < Progress.FISH.size():
 		_note(list, "   %d still to catch (clues: Esc > Hidden (???))" % (Progress.FISH.size() - Progress.fish_log.size()))
 	_heading(list, "STONE SKIPPING")
